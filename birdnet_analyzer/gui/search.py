@@ -142,7 +142,7 @@ def build_search_tab() -> None:
                         rtl=True,
                         elem_classes="path-textbox",
                     )
-                with gr.Group():
+                with gr.Group(elem_classes="search-database-facts"):
                     with gr.Row():
                         db_embedding_count_number = gr.Number(
                             interactive=False,

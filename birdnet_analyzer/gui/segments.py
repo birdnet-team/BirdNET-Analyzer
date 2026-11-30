@@ -285,7 +285,7 @@ def build_segments_tab() -> None:
         extract_segments_btn = gr.Button(
             loc.localize("segments-tab-extract-button-label"), variant="primary"
         )
-        result_grid = gr.List(headers=[""], visible=False)
+        result_grid = gr.List(headers=[""], buttons=[], visible=False)
 
         extract_segments_btn.click(
             lambda: gr.update(visible=True),

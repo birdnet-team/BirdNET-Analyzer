@@ -1,4 +1,5 @@
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 from string import Formatter
@@ -141,4 +142,30 @@ def test_language_files_are_canonically_formatted():
         + ", ".join(unformatted)
         + "\nRewrite them with json.dump(data, f, ensure_ascii=False, indent=4, "
         "sort_keys=True)."
+    )
+
+
+def test_info_boxes_name_controls_by_their_label():
+    named = 0
+    unknown = []
+
+    for language_file in sorted(Path(LANG_DIR).glob("*.json")):
+        texts: dict = json.loads(language_file.read_text(encoding="utf-8"))
+        labels = set(texts.values())
+
+        for key, text in texts.items():
+            if not key.endswith("-info-text"):
+                continue
+
+            for phrase in re.findall(r"\*\*(.+?)\*\*", text):
+                named += 1
+
+                if phrase not in labels:
+                    unknown.append(f"{language_file.stem}: '{key}' names '{phrase}'")
+
+    assert named, "No info box names a control, so nothing was checked."
+    assert not unknown, (
+        "An info box prints the controls of its tab in bold, worded as the interface "
+        "shows them. These are no labels of the same language file:\n"
+        + "\n".join(unknown)
     )
