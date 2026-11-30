@@ -194,7 +194,7 @@ def build_embeddings_tab() -> None:
                 interactive=True,
             )
 
-            with gr.Column(scale=2), gr.Group():
+            with gr.Column(scale=2), gr.Group(elem_classes="embeddings-file-output"):
                 select_file_output_directory_btn = gr.Button(
                     loc.localize(
                         "embeddings-select-file-output-directory-button-label"
