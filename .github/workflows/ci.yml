@@ -74,21 +74,28 @@ jobs:
           EOF
       # Must stay after checkout: the path is gitignored, and checkout's default
       # `clean` (`git clean -ffdx`) would delete the restored models.
-      - name: Cache birdnet models
-        uses: actions/cache@v6
+      - name: Restore birdnet models
+        id: models-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BIRDNET_APP_DATA }}
-          # An exact hit skips the save, so the key has to cover everything that
-          # decides the contents - the installed birdnet and the model list. The
-          # files are identical across Python versions, so all matrix jobs on an OS
-          # share one entry, and birdnet re-fetches only what a prefix hit missed.
-          key: birdnet-models-${{ runner.os }}-${{ steps.models.outputs.key }}
-          restore-keys: |
-            birdnet-models-${{ runner.os }}-
+          # An exact hit skips the save below, so the key has to cover everything
+          # that decides the contents - the installed birdnet and the model list.
+          # The files are identical across Python versions, so all matrix jobs on
+          # an OS share one entry. No restore-keys: birdnet keeps the files a
+          # release replaces, so an entry built on an older one would carry them.
+          key: birdnet-app-data-${{ runner.os }}-${{ steps.models.outputs.key }}
       # Outside pytest: a cold download can exceed the per-test 120s timeout.
       - name: Pre-download birdnet models
         shell: bash
         run: python -c "$PREDOWNLOAD"
+      # Before the tests, so that a run whose tests fail keeps its download too.
+      - name: Save birdnet models
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.BIRDNET_APP_DATA }}
+          key: ${{ steps.models-cache.outputs.cache-primary-key }}
       - name: Run tests
         run: |
           python -m pytest --durations=25
