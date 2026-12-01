@@ -5,7 +5,7 @@
  * tags whose conf.py predates it). Reads versions.json, generated at deploy
  * time from the version directories that actually exist on gh-pages.
  *
- * The dropdown fills the version slot of the BirdNET theme's header, or replaces
+ * A dropdown fills every version slot of the BirdNET theme (header and menu), or replaces
  * the version line the sphinx_rtd_theme of older versions prints under the
  * project name in the sidebar; if neither exists it falls back to a small
  * floating box.
@@ -72,11 +72,13 @@
     return select;
   }
 
-  function mountBirdnet(select) {
-    var slot = document.querySelector(".bn-version-slot");
-    if (!slot) return false;
-    slot.textContent = "";
-    slot.appendChild(select);
+  function mountBirdnet(versions) {
+    var slots = document.querySelectorAll(".bn-version-slot");
+    if (!slots.length) return false;
+    Array.prototype.forEach.call(slots, function (slot) {
+      slot.textContent = "";
+      slot.appendChild(build(versions));
+    });
     return true;
   }
 
@@ -176,8 +178,10 @@
     .then(function (versions) {
       if (!versions || versions.length < 2) return;
       whenReady(function () {
-        var select = build(versions);
-        if (!mountBirdnet(select) && !mount(select)) mountFallback(select);
+        if (!mountBirdnet(versions)) {
+          var select = build(versions);
+          if (!mount(select)) mountFallback(select);
+        }
         banner(versions);
       });
     })

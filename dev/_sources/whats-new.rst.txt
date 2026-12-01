@@ -163,6 +163,7 @@ What's new in BirdNET-Analyzer 3.0
          </div>
          <details class="bn-table-view">
            <summary>Show as a table</summary>
+           <div class="bn-table-scroll">
            <table class="bn-data">
              <thead><tr><th>Computer</th><th>2.4.0 with BirdNET 2.4</th><th>3.0.0 with BirdNET 2.4</th><th>3.0.0 with BirdNET 3.0</th></tr></thead>
              <tbody>
@@ -171,6 +172,7 @@ What's new in BirdNET-Analyzer 3.0
                <tr><td>Linux desktop (Intel Core i7-12700F), Python package</td><td>38.6 s</td><td>10.3 s</td><td>20.7 s</td></tr>
              </tbody>
            </table>
+           </div>
          </details>
        </figure>
      </div>
