@@ -1,4 +1,3 @@
-# The Python the installers ship
 FROM python:3.14-slim
 
 # uv installs the (large scientific) dependency tree far faster than pip via
