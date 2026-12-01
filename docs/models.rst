@@ -27,7 +27,9 @@ Perch v2
 * 14,795 classes: 14,597 species, named by their scientific name only, and 198 sound classes such as Aircraft and Dog
 * 32 kHz sampling rate, 5-second segments
 * embedding size of 1536
-* confidences are softmax probabilities, and the sensitivity setting does not apply
+* confidences are softmax probabilities, which add up to 1 over all classes of a
+  segment; like the BirdNET scores, they are not the probability that a detection is
+  correct. The sensitivity setting does not apply
 * runs on TensorFlow
 
 
@@ -52,7 +54,7 @@ Technical Details
 * both spectrograms have a final resolution of 96x511 pixels
 * raw audio will be normalized between -1 and 1 before spectrogram conversion
 * we use non-linear magnitude scaling as mentioned in `Schlüter 2018 <http://ceur-ws.org/Vol-2125/paper_181.pdf>`_
-* V2.4 uses an EfficienNetB0-like backbone with a final embedding size of 1024
+* V2.4 uses an EfficientNetB0-like backbone with a final embedding size of 1024
 * See `this comment <https://github.com/birdnet-team/BirdNET-Analyzer/issues/177#issuecomment-1772538736>`_ for more details
 
 Species range model V2.4 - V2, Jan 2024

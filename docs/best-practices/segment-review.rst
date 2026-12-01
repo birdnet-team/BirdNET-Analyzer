@@ -67,7 +67,7 @@ Using the Review Tab in the GUI
 
 The resulting audio segments can be manually reviewed to assess the accuracy of the predictions.
 It is important to note that BirdNET *confidence values are not probabilities* but a measure of the algorithm's prediction reliability.
-We recommended to start with the highest confidence scores and work down to the lower scores.
+We recommend starting with the highest confidence scores and work down to the lower scores.
 
 The review tab in the GUI allows you to systematically review and label the extracted segments.
 It provides tools for visualizing spectrograms, listening to audio segments, and categorizing them as positive or negative detections.
