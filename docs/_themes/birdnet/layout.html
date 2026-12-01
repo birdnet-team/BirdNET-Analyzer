@@ -50,6 +50,7 @@
         {{ icon("search") }}
         <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
       </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">{{ version }}</span></p>
       <nav class="bn-drawer-sections" aria-label="Sections">
         <a href="{{ pathto(root_doc) }}">Home</a>
         {%- for s in bn_sections %}

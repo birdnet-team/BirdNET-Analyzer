@@ -407,8 +407,36 @@ img {
 }
 
 .bn-drawer-sections,
-.bn-drawer-search {
+.bn-drawer-search,
+.bn-drawer-version {
   display: none;
+}
+
+.bn-drawer-version {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0 12px;
+  color: var(--bn-muted);
+  font-size: 14px;
+}
+
+.bn-drawer-version .bn-version-slot {
+  color: var(--bn-strong);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.bn-drawer-version .bn-version-slot:not(:has(select)) {
+  border-color: #cbd5e1;
+}
+
+.bn-drawer-version .bn-version-slot select {
+  padding: 7px 30px 7px 12px;
+  border-color: #cbd5e1;
+  background: var(--bn-slate-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23334155'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0'/%3E%3C/svg%3E") no-repeat right 11px center / 10px;
+  color: var(--bn-strong);
 }
 
 .bn-tree-title {
@@ -1562,6 +1590,7 @@ a.bn-feature:hover .bn-tile {
 }
 
 .bn-table-view summary {
+  padding: 4px 0;
   color: var(--bn-blue);
   font-weight: 600;
   cursor: pointer;
@@ -1602,11 +1631,17 @@ a.bn-feature:hover .bn-tile {
   max-width: 520px;
 }
 
-.bn-table-scroll {
+.bn-table-scroll,
+.bn-table-wrap {
   overflow-x: auto;
+  background:
+    linear-gradient(to right, #fff 30%, rgba(255, 255, 255, 0)) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, rgba(255, 255, 255, 0)) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0)) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0)) right center / 12px 100% no-repeat scroll;
 }
 
-.bn-table-scroll td:first-child {
+.bn-table-scroll .bn-data:not(.bn-data-narrow) td:first-child {
   min-width: 9.5em;
 }
 
@@ -1804,7 +1839,7 @@ span.highlighted {
 
   .bn-search input,
   .bn-search input:focus {
-    width: 150px;
+    width: 120px;
   }
 
   .bn-topnav-link {
@@ -1852,6 +1887,7 @@ span.highlighted {
     z-index: 1030;
     width: min(320px, 86vw);
     height: auto;
+    align-self: auto;
     padding: 0 12px;
     background: #fff;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
@@ -1867,6 +1903,11 @@ span.highlighted {
 
   .bn-sidebar-inner {
     padding: 16px 0 32px;
+  }
+
+  .bn-tree-title {
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 
   .bn-drawer-sections {
@@ -1935,8 +1976,43 @@ span.highlighted {
 }
 
 @media (max-width: 639.98px) {
-  .bn-search {
+  .bn-search,
+  .bn-header .bn-version-slot {
     display: none;
+  }
+
+  .bn-drawer-version {
+    display: flex;
+  }
+
+  .bn-footer li {
+    margin-bottom: 2px;
+  }
+
+  .bn-footer-col a {
+    padding: 4px 0;
+  }
+
+  /* A table with pictures in its first column: the picture goes above the text. */
+  .bn-article table.docutils:has(td:first-child img) :is(tbody, tr, td) {
+    display: block;
+    width: auto;
+  }
+
+  .bn-article table.docutils:has(td:first-child img) colgroup {
+    display: none;
+  }
+
+  .bn-article table.docutils:has(td:first-child img) td:first-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .bn-article table.docutils:has(td:first-child img) td:first-child img {
+    width: auto;
+    max-width: 140px;
+    max-height: 72px;
+    margin: 0;
   }
 
   .bn-header-icon {
@@ -1956,7 +2032,9 @@ span.highlighted {
     color: var(--bn-muted);
   }
 
+  /* iOS zooms the page when a field with a smaller font gets the focus. */
   .bn-drawer-search input {
+    font-size: 16px;
     width: 100%;
     border: 1px solid #cbd5e1;
     background: var(--bn-slate-50);
@@ -2007,9 +2085,17 @@ span.highlighted {
   }
 }
 
-@media (max-width: 379.98px) {
-  .bn-version-slot {
-    display: none;
+@media (hover: none) {
+  .bn-search input {
+    font-size: 16px;
+  }
+
+  .bn-copy {
+    opacity: 1;
+  }
+
+  div.highlight pre {
+    padding-right: 56px;
   }
 }
 
