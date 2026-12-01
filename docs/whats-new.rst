@@ -44,8 +44,8 @@ What's new in BirdNET-Analyzer 3.0
            <h2>Classes of BirdNET 3.0 and BirdNET 2.4</h2>
            <p>BirdNET 3.0 has 11,725 classes, BirdNET 2.4 has 6,522. Besides more bird
              species, BirdNET 3.0 covers insects, amphibians, mammals, fish and reptiles, and
-             other sounds such as engines and sirens. It has no classes for human voices,
-             which BirdNET 2.4 has.</p>
+             other sounds such as engines and sirens. People are one class, <em>Human</em>,
+             where BirdNET 2.4 has three classes for human sounds.</p>
          </div>
          <p class="bn-note">BirdNET 3.0 analyzes 3-second segments at a sample rate of
            32 kHz. BirdNET 2.4 and Perch v2 remain available under
@@ -274,8 +274,9 @@ results afterwards. See :ref:`upgrade-other-animals`.
 A project that looks for human voices
 """""""""""""""""""""""""""""""""""""
 
-Yes, with BirdNET 2.4, which version 3.0 still offers. BirdNET 3.0 has no classes for
-human voices. See :ref:`upgrade-human-voices`.
+Yes. BirdNET 3.0 has one class for people, *Human*, where BirdNET 2.4 has *Human vocal*,
+*Human whistle* and *Human non-vocal*; look for the new name, or keep analyzing with
+BirdNET 2.4, which version 3.0 still offers. See :ref:`upgrade-human-voices`.
 
 .. _faq-update-classifiers:
 
