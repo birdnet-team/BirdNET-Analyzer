@@ -130,187 +130,242 @@
       
   <section id="models">
 <h1>Models<a class="headerlink" href="#models" title="Link to this heading">#</a></h1>
-<section id="v3-0">
-<h2>V3.0<a class="headerlink" href="#v3-0" title="Link to this heading">#</a></h2>
+<p>BirdNET-Analyzer offers three models. Choose one under <span class="guilabel">Model selection</span> in the GUI
+or with an option on the command line. A classifier you trained yourself is a further
+choice, see <a class="reference internal" href="best-practices/training.html"><span class="doc">Training custom classifiers</span></a>.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 26.0%" />
+<col style="width: 26.0%" />
+<col style="width: 26.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head stub"></th>
+<th class="head"><p>BirdNET 3.0</p></th>
+<th class="head"><p>BirdNET 2.4</p></th>
+<th class="head"><p>Perch v2</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>Command line</p></th>
+<td><p>the default</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--birdnet</span> <span class="pre">2.4</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">--use_perch</span></code></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>Classes</p></th>
+<td><p>11,725</p></td>
+<td><p>6,522</p></td>
+<td><p>14,795</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>Species</p></th>
+<td><p>11,709, of them 9,788 birds</p></td>
+<td><p>6,511, of them 6,421 birds</p></td>
+<td><p>14,597</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>Other sounds</p></th>
+<td><p>16 classes, such as engines and sirens</p></td>
+<td><p>11 classes, three of them for human sounds</p></td>
+<td><p>198 classes</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>Segment length</p></th>
+<td><p>3 s</p></td>
+<td><p>3 s</p></td>
+<td><p>5 s</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>Label languages</p></th>
+<td><p>29</p></td>
+<td><p>27</p></td>
+<td><p>scientific names only</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>Sensitivity setting</p></th>
+<td><p>applies</p></td>
+<td><p>applies</p></td>
+<td><p>does not apply</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>Species by location</p></th>
+<td><p>BirdNET 3.0 location model</p></td>
+<td><p>species range model of BirdNET 2.4</p></td>
+<td><p>not offered in the GUI</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>Training a custom classifier</p></th>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>On your computer</p></th>
+<td><p>part of the installers and Linux packages</p></td>
+<td><p>downloaded at first use (77 MB)</p></td>
+<td><p>downloaded at first use (379 MB)</p></td>
+</tr>
+</tbody>
+</table>
+<p>The GUI shows the classes, label languages, segment length and location filter of the
+selected model below the choice. In BirdNET 3.0, people are a species among the mammals,
+<em>Human</em> (<em>Homo sapiens</em>).</p>
+<section id="birdnet-3-0">
+<h2>BirdNET 3.0<a class="headerlink" href="#birdnet-3-0" title="Link to this heading">#</a></h2>
+<p>The default model. The BirdNET team publishes it as <em>BirdNET+ V3.0 Global 12K</em>;
+<a class="reference internal" href="whats-new.html"><span class="doc">What’s new in BirdNET-Analyzer 3.0</span></a> compares it with BirdNET 2.4.</p>
 <ul class="simple">
-<li><p>default model of BirdNET-Analyzer 3.0</p></li>
-<li><p>11,725 classes: 11,709 species (birds, insects, amphibians, mammals and a few others) and 16 sound classes</p></li>
-<li><p>32 kHz sampling rate, 3-second segments</p></li>
+<li><p>32 kHz sampling rate and 3-second segments; recordings with another sampling rate are
+resampled</p></li>
 <li><p>embedding size of 1280</p></li>
-<li><p>species names in 29 languages</p></li>
 <li><p>runs on ONNX Runtime</p></li>
-<li><p>model files on <a class="reference external" href="https://zenodo.org/records/24362980">Zenodo</a></p></li>
-<li><p>location filters and species lists come from the BirdNET 3.0 geolocation model (BirdNET+ Geomodel V3.0.4,
-14,082 classes, from the <a class="reference external" href="https://github.com/birdnet-team/geomodel/releases/tag/v3.0.4">geomodel releases</a>),
-which also predicts species the acoustic model does not have</p></li>
+<li><p>location filters and species lists for a location come from the BirdNET 3.0 location
+model (<em>BirdNET+ Geomodel V3.0.4</em>, 14,082 classes), which also predicts species the
+acoustic model does not have</p></li>
 </ul>
-<p>BirdNET 2.4 (<code class="docutils literal notranslate"><span class="pre">--birdnet</span> <span class="pre">2.4</span></code>) and Perch v2 (<code class="docutils literal notranslate"><span class="pre">--use_perch</span></code>) can be selected instead, in the GUI under
-<strong>Model selection</strong>.</p>
+<p>Where it comes from:</p>
+<ul class="simple">
+<li><p>Model files: <a class="reference external" href="https://doi.org/10.5281/zenodo.24362980">Zenodo, DOI 10.5281/zenodo.24362980</a>.
+BirdNET-Analyzer uses version 3.0.1 of the files.</p></li>
+<li><p>Architecture, training, code examples and benchmarks:
+<a class="reference external" href="https://github.com/birdnet-team/birdnet-V3.0-dev">birdnet-V3.0-dev</a></p></li>
+<li><p>Location model: <a class="reference external" href="https://github.com/birdnet-team/geomodel">geomodel</a>, release
+<a class="reference external" href="https://github.com/birdnet-team/geomodel/releases/tag/v3.0.4">3.0.4</a></p></li>
+<li><p>Species names and their IDs:
+<a class="reference external" href="https://github.com/birdnet-team/birdnet-taxonomy">BirdNET+ Taxonomy</a></p></li>
+</ul>
+</section>
+<section id="birdnet-2-4">
+<h2>BirdNET 2.4<a class="headerlink" href="#birdnet-2-4" title="Link to this heading">#</a></h2>
+<p>The model of BirdNET-Analyzer 2.x, from June 2023. Use it to continue a project that was
+started with it; see <a class="reference internal" href="upgrading.html"><span class="doc">Upgrading from 2.4</span></a>. The Mac app contains it, elsewhere the first use
+downloads it.</p>
+<ul class="simple">
+<li><p>48 kHz sampling rate and 3-second segments; recordings with another sampling rate are
+resampled</p></li>
+<li><p>EfficientNetB0-like backbone with an embedding size of 1024</p></li>
+<li><p>0.826 GFLOPs, 50.5 MB as FP32</p></li>
+<li><p>runs on TensorFlow Lite</p></li>
+<li><p>a location filter uses the species range model V2.4 - V2 of January 2024, which is based
+on eBird data and downloaded at first use (46 MB); <a class="reference internal" href="best-practices/species-lists.html"><span class="doc">Species lists</span></a>
+describes it and its limits</p></li>
+</ul>
+<p>The model computes two mel spectrograms of each segment as its input:</p>
+<ul class="simple">
+<li><p>the first with fmin = 0 Hz and fmax = 3000 Hz; nfft = 2048; hop size = 278; 96 mel bins</p></li>
+<li><p>the second with fmin = 500 Hz and fmax = 15 kHz; nfft = 1024; hop size = 280; 96 mel bins</p></li>
+</ul>
+<p>Both have a final resolution of 96x511 pixels. The audio is normalized between -1 and 1
+before, and the magnitudes are scaled non-linearly as described by
+<a class="reference external" href="http://ceur-ws.org/Vol-2125/paper_181.pdf">Schlüter 2018</a>.</p>
+<p>Where it comes from:</p>
+<ul class="simple">
+<li><p>Model files: <a class="reference external" href="https://doi.org/10.5281/zenodo.15050749">Zenodo, DOI 10.5281/zenodo.15050749</a></p></li>
+<li><p>Architecture:
+<a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/issues/177#issuecomment-1772538736">this comment</a></p></li>
+<li><p>Species range model:
+<a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions/234">this discussion post</a></p></li>
+</ul>
 </section>
 <section id="perch-v2">
 <h2>Perch v2<a class="headerlink" href="#perch-v2" title="Link to this heading">#</a></h2>
+<p>A bioacoustics model by Google, called Perch 2.0 in its paper.</p>
 <ul class="simple">
-<li><p>downloaded the first time it is used (about 380 MB)</p></li>
-<li><p>14,795 classes: 14,597 species, named by their scientific name only, and 198 sound classes such as Aircraft and Dog</p></li>
-<li><p>32 kHz sampling rate, 5-second segments</p></li>
+<li><p>32 kHz sampling rate and 5-second segments</p></li>
 <li><p>embedding size of 1536</p></li>
+<li><p>14,597 species, named by their scientific name only, and 198 sound classes such as
+Aircraft and Dog</p></li>
 <li><p>confidences are softmax probabilities, which add up to 1 over all classes of a
 segment; like the BirdNET scores, they are not the probability that a detection is
 correct. The sensitivity setting does not apply</p></li>
 <li><p>runs on TensorFlow</p></li>
+<li><p>downloaded the first time it is used (379 MB)</p></li>
 </ul>
-</section>
-<section id="v2-4-june-2023">
-<h2>V2.4, June 2023<a class="headerlink" href="#v2-4-june-2023" title="Link to this heading">#</a></h2>
+<p>Where it comes from:</p>
 <ul class="simple">
-<li><p>more than 6,000 species worldwide</p></li>
-<li><p>covers frequencies from 0 Hz to 15 kHz with two-channel spectrogram (one for low and one for high frequencies)</p></li>
-<li><p>0.826 GFLOPs, 50.5 MB as FP32</p></li>
-<li><p>enhanced and optimized metadata model</p></li>
-<li><p>global selection of species (birds and non-birds) with 6,522 classes (incl. 11 non-event classes)</p></li>
-</ul>
-<section id="technical-details">
-<h3>Technical Details<a class="headerlink" href="#technical-details" title="Link to this heading">#</a></h3>
-<ul>
-<li><p>48 kHz sampling rate (we up- and downsample automatically and can deal with artifacts from lower sampling rates)</p></li>
-<li><p>we compute 2 mel spectrograms as input for the convolutional neural network:</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>first one has fmin = 0 Hz and fmax = 3000; nfft = 2048; hop size = 278; 96 mel bins</p></li>
-<li><p>second one has fmin = 500 Hz and fmax = 15 kHz; nfft = 1024; hop size = 280; 96 mel bins</p></li>
-</ul>
-</div></blockquote>
-</li>
-<li><p>both spectrograms have a final resolution of 96x511 pixels</p></li>
-<li><p>raw audio will be normalized between -1 and 1 before spectrogram conversion</p></li>
-<li><p>we use non-linear magnitude scaling as mentioned in <a class="reference external" href="http://ceur-ws.org/Vol-2125/paper_181.pdf">Schlüter 2018</a></p></li>
-<li><p>V2.4 uses an EfficientNetB0-like backbone with a final embedding size of 1024</p></li>
-<li><p>See <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/issues/177#issuecomment-1772538736">this comment</a> for more details</p></li>
+<li><p>Paper: <a class="reference external" href="https://arxiv.org/abs/2508.04665">Perch 2.0: The Bittern Lesson for Bioacoustics</a></p></li>
+<li><p>Model: <a class="reference external" href="https://www.kaggle.com/models/google/bird-vocalization-classifier">Kaggle</a></p></li>
+<li><p>Code: <a class="reference external" href="https://github.com/google-research/perch-hoplite">perch-hoplite</a></p></li>
 </ul>
 </section>
+<section id="licenses">
+<h2>Licenses<a class="headerlink" href="#licenses" title="Link to this heading">#</a></h2>
+<p>The BirdNET 3.0 models, the acoustic model and its location model, are licensed under the
+<a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md">Apache License 2.0</a>
+and come with an
+<a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md">acceptable use policy</a>.
+BirdNET 2.4 and the older BirdNET models are licensed under the
+<a class="reference external" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)</a>.
+Perch v2 has its own license, which its model page states.</p>
+<p>To cite BirdNET in a publication, see <a class="reference internal" href="index.html#citing"><span class="std std-ref">Citing BirdNET-Analyzer</span></a>.</p>
 </section>
-<section id="species-range-model-v2-4-v2-jan-2024">
-<h2>Species range model V2.4 - V2, Jan 2024<a class="headerlink" href="#species-range-model-v2-4-v2-jan-2024" title="Link to this heading">#</a></h2>
+<section id="older-birdnet-models">
+<h2>Older BirdNET models<a class="headerlink" href="#older-birdnet-models" title="Link to this heading">#</a></h2>
+<p>The models V1.1 to V2.1 and V2.3 can still be used, as a <span class="guilabel">Custom classifier</span> in the
+GUI or with <code class="docutils literal notranslate"><span class="pre">--classifier</span></code> on the command line. V2.2 cannot be loaded, and the App model
+has no TFLite file. Download the model and unzip it.</p>
 <ul class="simple">
-<li><p>updated species range model based on eBird data</p></li>
-<li><p>more accurate (spatial) species range prediction</p></li>
-<li><p>slightly increased long-tail distribution in the temporal resolution</p></li>
-<li><p>see <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions/234">this discussion post</a> for more details</p></li>
-</ul>
-</section>
-<section id="using-older-models">
-<h2>Using older models<a class="headerlink" href="#using-older-models" title="Link to this heading">#</a></h2>
-<p>The models V1.1 to V2.1, V2.3 and V2.4 listed below can also be used as custom classifiers in the GUI or using the <code class="docutils literal notranslate"><span class="pre">--classifier</span></code> argument in the <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.analyze</span></code> command line interface.
-V2.2 cannot be loaded, and the App model has no TFLite file.</p>
-<p>Just download your desired model version and unzip.</p>
-<ul class="simple">
-<li><p>GUI: Copy the <code class="docutils literal notranslate"><span class="pre">*_Labels.txt</span></code> file of the model to the name of the <code class="docutils literal notranslate"><span class="pre">*_Model_FP32.tflite</span></code> file with <code class="docutils literal notranslate"><span class="pre">_Labels.txt</span></code> in place of <code class="docutils literal notranslate"><span class="pre">.tflite</span></code>, for example <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET_GLOBAL_3K_V2.3_Model_FP32_Labels.txt</span></span></code>, then select the <code class="docutils literal notranslate"><span class="pre">*_Model_FP32.tflite</span></code> file under <strong>Model selection / Custom classifier</strong>. The summary shown below the model choice tells you which BirdNET version the classifier’s layout matches, how many classes it has and whether it replaces or extends the official classes, so you can check that the right file was picked.</p></li>
+<li><p>GUI: Copy the <code class="docutils literal notranslate"><span class="pre">*_Labels.txt</span></code> file of the model to the name of the <code class="docutils literal notranslate"><span class="pre">*_Model_FP32.tflite</span></code> file with <code class="docutils literal notranslate"><span class="pre">_Labels.txt</span></code> in place of <code class="docutils literal notranslate"><span class="pre">.tflite</span></code>, for example <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET_GLOBAL_3K_V2.3_Model_FP32_Labels.txt</span></span></code>, then select the <code class="docutils literal notranslate"><span class="pre">*_Model_FP32.tflite</span></code> file under <span class="guilabel">Model selection</span>, <span class="guilabel">Custom classifier</span>. The summary shown below the model choice tells you which BirdNET version the classifier’s layout matches, how many classes it has and whether it replaces or extends the official classes, so you can check that the right file was picked.</p></li>
 <li><p>CLI: <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">birdnet_analyzer.analyze</span> <span class="pre">...</span> <span class="pre">--classifier</span> <span class="pre">'path_to_Model_FP32.tflite'</span> <span class="pre">--cc_species_list</span> <span class="pre">'path_to_Labels.txt'</span></code></p></li>
 </ul>
-</section>
-<section id="model-version-history">
-<h2>Model Version History<a class="headerlink" href="#model-version-history" title="Link to this heading">#</a></h2>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The BirdNET 3.0 models, the acoustic model and its geolocation model, are licensed under the <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md">Apache License 2.0</a> and come with an <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md">acceptable use policy</a>. BirdNET 2.4 and the older BirdNET models are licensed under the <a class="reference external" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)</a>.</p>
-</div>
-<section id="v2-4">
-<h3>V2.4<a class="headerlink" href="#v2-4" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>more than 6,000 species worldwide</p></li>
-<li><p>covers frequencies from 0 Hz to 15 kHz with two-channel spectrogram (one for low and one for high frequencies)</p></li>
-<li><p>0.826 GFLOPs, 50.5 MB as FP32</p></li>
-<li><p>enhanced and optimized metadata model</p></li>
-<li><p>global selection of species (birds and non-birds) with 6,522 classes (incl. 11 non-event classes)</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1ixYBPbZK2Fh1niUQzadE2IWTFZlwATa3">BirdNET-Analyzer-V2.4.zip</a></p></li>
-</ul>
-</section>
-<section id="v2-3">
-<h3>V2.3<a class="headerlink" href="#v2-3" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>slightly larger (36.4 MB vs. 21.3 MB as FP32) but smaller computational footprint (0.698 vs. 1.31 GFLOPs) than V2.2</p></li>
-<li><p>larger embedding size (1024 vs 320) than V2.2 (hence the bigger model)</p></li>
-<li><p>enhanced and optimized metadata model</p></li>
-<li><p>global selection of species (birds and non-birds) with 3,337 classes (incl. 11 non-event classes)</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1hhwQBVBngGnEhmqYeDksIW8ZY1FJmwyi">BirdNET-Analyzer-V2.3.zip</a></p></li>
-</ul>
-</section>
-<section id="v2-2">
-<h3>V2.2<a class="headerlink" href="#v2-2" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>smaller (21.3 MB vs. 29.5 MB as FP32) and faster (1.31 vs 2.03 GFLOPs) than V2.1</p></li>
-<li><p>maintains same accuracy as V2.1 despite more classes</p></li>
-<li><p>global selection of species (birds and non-birds) with 3,337 classes (incl. 11 non-event classes)</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/166w8IAkXGKp6ClKb8vaniG1DmOr8Fwem">BirdNET-Analyzer-V2.2.zip</a></p></li>
-</ul>
-</section>
-<section id="v2-1">
-<h3>V2.1<a class="headerlink" href="#v2-1" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>same model architecture as V2.0</p></li>
-<li><p>extended 2022 training data</p></li>
-<li><p>global selection of species (birds and non-birds) with 2,434 classes (incl. 11 non-event classes)</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/15cvPiezn_6H2tQs1FGMVrVdqiwLjLRms">BirdNET-Analyzer-V2.1.zip</a></p></li>
-</ul>
-</section>
-<section id="v2-0">
-<h3>V2.0<a class="headerlink" href="#v2-0" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>same model design as 1.4 but a bit wider</p></li>
-<li><p>extended 2022 training data</p></li>
-<li><p>global selection of species (birds and non-birds) with 1,328 classes (incl. 11 non-event classes)</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1h2Tbk_29ghNdK62ynrdRWyxT4H1fpFGs">BirdNET-Analyzer-V2.0.zip</a></p></li>
-</ul>
-</section>
-<section id="v1-4">
-<h3>V1.4<a class="headerlink" href="#v1-4" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>smaller, deeper, faster</p></li>
-<li><p>only 30% of the size of V1.3</p></li>
-<li><p>still linear spectrogram and EfficientNet blocks</p></li>
-<li><p>extended 2021 training data</p></li>
-<li><p>1,133 birds and non-birds for North America and Europe</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1h14-Y8dOrPr9XCWfIoUjlWMJ9aWyNkKa">BirdNET-Analyzer-V1.4.zip</a></p></li>
-</ul>
-</section>
-<section id="v1-3">
-<h3>V1.3<a class="headerlink" href="#v1-3" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>Model uses linear frequency scale for spectrograms</p></li>
-<li><p>uses V2 fusion blocks and V1 efficient blocks</p></li>
-<li><p>extended 2021 training data</p></li>
-<li><p>1,133 birds and non-birds for North America and Europe</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1h0nJzPjyJWbkfPyaWpS332xUwzDOygs9">BirdNET-Analyzer-V1.3.zip</a></p></li>
-</ul>
-</section>
-<section id="v1-2">
-<h3>V1.2<a class="headerlink" href="#v1-2" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>Model based on EfficientNet V2 blocks</p></li>
-<li><p>uses V2 fusion blocks and V1 efficient blocks</p></li>
-<li><p>extended 2021 training data</p></li>
-<li><p>1,133 birds and non-birds for North America and Europe</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1h-il_W6t8Tz_XHrRMO1zcp_ThYp9QPLK">BirdNET-Analyzer-V1.2.zip</a></p></li>
-</ul>
-</section>
-<section id="v1-1">
-<h3>V1.1<a class="headerlink" href="#v1-1" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>Model based on Wide-ResNet (aka “App model”)</p></li>
-<li><p>extended 2021 training data</p></li>
-<li><p>1,133 birds and non-birds for North America and Europe</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1gzpwiCAf2HkfcAmlRq1K9Q0KrDsd5nGP">BirdNET-Analyzer-V1.1.zip</a></p></li>
-</ul>
-</section>
-<section id="app-model">
-<h3>App Model<a class="headerlink" href="#app-model" title="Link to this heading">#</a></h3>
-<ul class="simple">
-<li><p>Model based on Wide-ResNet</p></li>
-<li><p>~3,000 species worldwide</p></li>
-<li><p>currently deployed as BirdNET app model</p></li>
-<li><p>Download here: <a class="reference external" href="https://drive.google.com/file/d/1gxkxPFlaTYxHFqAODDHYGUX8uEkZDWaL">BirdNET-Analyzer-App-Model.zip</a></p></li>
-</ul>
-</section>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 12.0%" />
+<col style="width: 22.0%" />
+<col style="width: 46.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Version</p></th>
+<th class="head"><p>Classes</p></th>
+<th class="head"><p>Notes</p></th>
+<th class="head"><p>Download</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>V2.3</p></td>
+<td><p>3,337 worldwide, incl. 11 non-event classes</p></td>
+<td><p>Embedding size of 1024 instead of 320; 36.4 MB as FP32, 0.698 GFLOPs.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1hhwQBVBngGnEhmqYeDksIW8ZY1FJmwyi">V2.3.zip</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>V2.2</p></td>
+<td><p>3,337 worldwide, incl. 11 non-event classes</p></td>
+<td><p>Smaller and faster than V2.1 (21.3 MB as FP32, 1.31 GFLOPs). Cannot be loaded.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/166w8IAkXGKp6ClKb8vaniG1DmOr8Fwem">V2.2.zip</a></p></td>
+</tr>
+<tr class="row-even"><td><p>V2.1</p></td>
+<td><p>2,434 worldwide, incl. 11 non-event classes</p></td>
+<td><p>Architecture of V2.0, extended 2022 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/15cvPiezn_6H2tQs1FGMVrVdqiwLjLRms">V2.1.zip</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>V2.0</p></td>
+<td><p>1,328 worldwide, incl. 11 non-event classes</p></td>
+<td><p>Design of V1.4, but wider; extended 2022 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1h2Tbk_29ghNdK62ynrdRWyxT4H1fpFGs">V2.0.zip</a></p></td>
+</tr>
+<tr class="row-even"><td><p>V1.4</p></td>
+<td><p>1,133 birds and non-birds, North America and Europe</p></td>
+<td><p>Smaller, deeper and faster, 30 % of the size of V1.3; linear spectrogram and
+EfficientNet blocks; extended 2021 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1h14-Y8dOrPr9XCWfIoUjlWMJ9aWyNkKa">V1.4.zip</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>V1.3</p></td>
+<td><p>1,133 birds and non-birds, North America and Europe</p></td>
+<td><p>Linear frequency scale for the spectrograms; V2 fusion blocks and V1 efficient
+blocks; extended 2021 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1h0nJzPjyJWbkfPyaWpS332xUwzDOygs9">V1.3.zip</a></p></td>
+</tr>
+<tr class="row-even"><td><p>V1.2</p></td>
+<td><p>1,133 birds and non-birds, North America and Europe</p></td>
+<td><p>Based on EfficientNet V2 blocks; V2 fusion blocks and V1 efficient blocks; extended
+2021 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1h-il_W6t8Tz_XHrRMO1zcp_ThYp9QPLK">V1.2.zip</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>V1.1</p></td>
+<td><p>1,133 birds and non-birds, North America and Europe</p></td>
+<td><p>Based on Wide-ResNet, like the App model; extended 2021 training data.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1gzpwiCAf2HkfcAmlRq1K9Q0KrDsd5nGP">V1.1.zip</a></p></td>
+</tr>
+<tr class="row-even"><td><p>App model</p></td>
+<td><p>about 3,000 species worldwide</p></td>
+<td><p>Based on Wide-ResNet; made for the BirdNET app. No TFLite file.</p></td>
+<td><p><a class="reference external" href="https://drive.google.com/file/d/1gxkxPFlaTYxHFqAODDHYGUX8uEkZDWaL">App-Model.zip</a></p></td>
+</tr>
+</tbody>
+</table>
 </section>
 </section>
 
@@ -325,27 +380,11 @@ V2.2 cannot be loaded, and the App model has no TFLite file.</p>
     <p class="bn-toc-title">On this page</p>
     <ul>
 <li><a class="reference internal" href="#">Models</a><ul>
-<li><a class="reference internal" href="#v3-0">V3.0</a></li>
+<li><a class="reference internal" href="#birdnet-3-0">BirdNET 3.0</a></li>
+<li><a class="reference internal" href="#birdnet-2-4">BirdNET 2.4</a></li>
 <li><a class="reference internal" href="#perch-v2">Perch v2</a></li>
-<li><a class="reference internal" href="#v2-4-june-2023">V2.4, June 2023</a><ul>
-<li><a class="reference internal" href="#technical-details">Technical Details</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#species-range-model-v2-4-v2-jan-2024">Species range model V2.4 - V2, Jan 2024</a></li>
-<li><a class="reference internal" href="#using-older-models">Using older models</a></li>
-<li><a class="reference internal" href="#model-version-history">Model Version History</a><ul>
-<li><a class="reference internal" href="#v2-4">V2.4</a></li>
-<li><a class="reference internal" href="#v2-3">V2.3</a></li>
-<li><a class="reference internal" href="#v2-2">V2.2</a></li>
-<li><a class="reference internal" href="#v2-1">V2.1</a></li>
-<li><a class="reference internal" href="#v2-0">V2.0</a></li>
-<li><a class="reference internal" href="#v1-4">V1.4</a></li>
-<li><a class="reference internal" href="#v1-3">V1.3</a></li>
-<li><a class="reference internal" href="#v1-2">V1.2</a></li>
-<li><a class="reference internal" href="#v1-1">V1.1</a></li>
-<li><a class="reference internal" href="#app-model">App Model</a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#licenses">Licenses</a></li>
+<li><a class="reference internal" href="#older-birdnet-models">Older BirdNET models</a></li>
 </ul>
 </li>
 </ul>

@@ -13,11 +13,11 @@ How do I install BirdNET-Analyzer?
 
 BirdNET-Analyzer can be installed using different methods, including:
 
+- | **Application**: Download the installer for Windows or macOS, or a package for Linux, as described under :ref:`installation`.
 - | **Raven Pro**: Follow the instructions provided in the Raven Pro documentation.
 - | **Python Package**: Install via pip using `pip install birdnet_analyzer`.
 - | **From source**: Clone the repository and install it with pip, as described under :ref:`installation`.
 - | **Docker**: Run the analysis and the other tools of the base package in the image described under :doc:`usage/docker`.
-- | **GUI**: Download the GUI version from the `releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_ and follow the installation instructions.
 
 What licenses are used in BirdNET-Analyzer?
 -------------------------------------------
@@ -43,7 +43,7 @@ If you have large amounts of validated detections, please get in touch with us a
 What are the non-event classes in BirdNET?
 ------------------------------------------
 
-BirdNET 3.0 has 16 classes for sounds that do not come from animals: Aircraft, Boat, Chainsaw, Engine, Explosion, Fire, Fireworks, Gun, Hammer, Motor vehicle, Music, Power tool, Sawing, Siren, Train and Vehicle horn.
+BirdNET 3.0 has 16 classes for sounds that do not come from animals: Aircraft, Boat, Chainsaw, Engine, Explosion, Fire, Fireworks, Gun, Hammer, Motor vehicle, Music, Power tool, Sawing, Siren, Train and Vehicle horn. People are not among them: they are a species of BirdNET 3.0, *Human* (*Homo sapiens*).
 
 BirdNET 2.4 has 11 non-event classes:
 

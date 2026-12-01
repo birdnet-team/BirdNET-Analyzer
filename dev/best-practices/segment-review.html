@@ -138,12 +138,12 @@ It shows how reliable the detections are at each confidence score and helps you 
 The work has two steps: extract short audio segments from the results of an analysis, then label them in the “Review” tab.</p>
 <section id="prepare-audio-and-result-files">
 <h2>Prepare Audio and Result Files<a class="headerlink" href="#prepare-audio-and-result-files" title="Link to this heading">#</a></h2>
-<p>The BirdNET Analyzer uses the batch analysis result tables, such as the output formats “table”, “kaleidoscope” or “csv”.
-To obtain batch analysis result tables, run the analysis via the GUI or the <a class="reference internal" href="../usage/cli.html#cli-docs"><span class="std std-ref">command line</span></a>, which automatically generates the result files.</p>
+<p>The segments tool reads the result tables of a batch analysis: Raven selection tables, CSV files and Kaleidoscope tables (<code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">csv</span></code> and <code class="docutils literal notranslate"><span class="pre">kaleidoscope</span></code> on the command line).
+To obtain them, run the analysis in the <span class="guilabel">Batch analysis</span> tab of the GUI or on the <a class="reference internal" href="../usage/cli.html#cli-docs"><span class="std std-ref">command line</span></a>; <a class="reference internal" href="../usage/gui.html#gui-result-files"><span class="std std-ref">Result files</span></a> describes the files.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>Audacity labels name no audio file, so the segments tool reads them only as the per-file results of an analysis with <code class="docutils literal notranslate"><span class="pre">--split_tables</span></code>, not the combined <code class="docutils literal notranslate"><span class="pre">BirdNET_AudacityLabels.txt</span></code>. Use “table”, “kaleidoscope”, or “csv” formats for combined results.</p>
-<p>The segments tool does not read “parquet” results, neither <code class="docutils literal notranslate"><span class="pre">BirdNET_CombinedTable.parquet</span></code> nor the per-file ones. Also write “table”, “kaleidoscope” or “csv” results when you want to extract segments.</p>
+<p>Audacity labels name no audio file, so the segments tool reads them only as the results per recording of an analysis with <span class="guilabel">Split tables by input file</span> (<code class="docutils literal notranslate"><span class="pre">--split_tables</span></code>), not the combined <code class="docutils literal notranslate"><span class="pre">BirdNET_AudacityLabels.txt</span></code>. Use a Raven selection table, CSV or Kaleidoscope for combined results.</p>
+<p>The segments tool does not read Parquet results, neither <code class="docutils literal notranslate"><span class="pre">BirdNET_CombinedTable.parquet</span></code> nor the ones per recording. Also write a Raven selection table, CSV or Kaleidoscope results when you want to extract segments.</p>
 </div>
 <p>A combined result table names each recording where it was during the analysis. If the recordings have moved since, for example because the drive got another letter or the folder was copied to another computer, select the folder that holds them now as the audio folder: the segments tool looks there for a recording it does not find, by its file name and the folders it is in. A recording that two files there match equally well is skipped.</p>
 </section>
@@ -193,15 +193,14 @@ The resulting audio segments will be saved in the following format:</p>
 <section id="using-the-review-tab-in-the-gui">
 <h2>Using the Review Tab in the GUI<a class="headerlink" href="#using-the-review-tab-in-the-gui" title="Link to this heading">#</a></h2>
 <p>The resulting audio segments can be manually reviewed to assess the accuracy of the predictions.
-It is important to note that BirdNET <em>confidence values are not probabilities</em> but a measure of the algorithm’s prediction reliability.
-We recommend starting with the highest confidence scores and work down to the lower scores.</p>
+It is important to note that BirdNET <em>confidence values are not probabilities</em> but a measure of the algorithm’s prediction reliability.</p>
 <p>The review tab in the GUI allows you to systematically review and label the extracted segments.
 It provides tools for visualizing spectrograms, listening to audio segments, and categorizing them as positive or negative detections.
 The review tab can generate a logistic regression plot to visualize the relationship between confidence values and the likelihood of correct detections.</p>
 <p>In the GUI select the “Review” tab and select the segments directory you want to review.
 You can now either select the parent directory containing all the different species subfolders or a specific species subfolder to review.
 If you select the parent directory, the GUI will automatically select the first species subfolder, but you can switch between species via a dropdown menu.</p>
-<p>Depending on your selection the segments will be shuffled or sorted by confidence value.
+<p>The segments of a species are played one after the other, starting with the highest confidence.
 Each segment will be displayed with an audio player and its spectrogram.
 After listening to a segment, you can either mark it as a positive detection (if you hear the species) or a negative detection (if you do not hear the species).
 The BirdNET Analyzer will create two directories: one for positive detections and one for negative detections, and move the marked segments accordingly.
@@ -210,13 +209,23 @@ The “Undo” button allows you to revert the last action if needed.</p>
 <p class="admonition-title">Note</p>
 <p>You can also use the up (positive) and down (negative) arrow keys to assign labels. The left arrow key will undo the last action and the right arrow key will skip to the next segment without labeling it.</p>
 </div>
-<p>With the number of segments reviewed, the GUI will also display a logistic regression plot.
-This plot shows the relationship between the confidence values and the likelihood of correct detections.
-All of the plots including the spectrogram can be downloaded as PNG files for further analysis or documentation.</p>
+<p>All of the plots including the spectrogram can be downloaded as PNG files for further analysis or documentation.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The review tab can be used on any directory containing audio files, not just those created by the segments tool. This allows you to review any set of audio files, including those from other sources.</p>
 </div>
+</section>
+<section id="finding-a-threshold">
+<h2>Finding a threshold<a class="headerlink" href="#finding-a-threshold" title="Link to this heading">#</a></h2>
+<p>A threshold is the confidence above which you accept the detections of a species. The review gives you one in three steps:</p>
+<ol class="arabic simple">
+<li><p><strong>Extract segments from the whole confidence range.</strong> In the <span class="guilabel">Segments</span> tab, choose the <span class="guilabel">Collection mode</span> <code class="docutils literal notranslate"><span class="pre">balanced</span></code> or <code class="docutils literal notranslate"><span class="pre">random</span></code>, not <code class="docutils literal notranslate"><span class="pre">confidence</span></code>: with only the highest-scoring segments, the review cannot show where the detections start to be wrong.</p></li>
+<li><p><strong>Review all segments of the species.</strong> The tab plays them from the highest confidence down, so a review that stops early has only covered the high-scoring segments. As soon as a species has positive and negative segments, the <span class="guilabel">Regression</span> plot shows how the share of correct detections rises with the confidence: the curve is a logistic regression through your answers.</p></li>
+<li><p><strong>Read the threshold from the plot.</strong> Its legend marks the confidence at which a detection of this species is correct with a probability of 85, 90, 95 or 99 %, for example <code class="docutils literal notranslate"><span class="pre">p=0.90</span> <span class="pre">threshold&gt;=0.62</span></code>: a detection with a confidence of 0.62 is expected to be correct with a probability of 90 %, and one with a higher confidence more often. A probability that is not reached at any confidence has no entry.</p></li>
+</ol>
+<p>Use the value you choose as <span class="guilabel">Minimum confidence</span> when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results.</p>
+<p>A threshold holds for one species, one model, one set of analysis settings and recordings like the ones you reviewed. Determine it again for another species, after a change of the model or of a setting that changes the scores, such as <span class="guilabel">Sensitivity</span> and <span class="guilabel">Merge consecutive detections</span>, and for recordings from other places and recorders.</p>
+<p><a class="reference external" href="https://doi.org/10.1007/s10336-024-02144-5">Wood and Kahl (2024)</a> describe the method and what to consider when you apply it. For R, <a class="reference internal" href="../birdnetr.html"><span class="doc">BirdNET in R</span></a> names packages that support the same workflow.</p>
 </section>
 <section id="alternative-approaches">
 <h2>Alternative Approaches<a class="headerlink" href="#alternative-approaches" title="Link to this heading">#</a></h2>
@@ -271,6 +280,7 @@ All of the plots including the spectrogram can be downloaded as PNG files for fu
 <li><a class="reference internal" href="#setting-parameters">Setting Parameters</a></li>
 <li><a class="reference internal" href="#extracting-segments">Extracting Segments</a></li>
 <li><a class="reference internal" href="#using-the-review-tab-in-the-gui">Using the Review Tab in the GUI</a></li>
+<li><a class="reference internal" href="#finding-a-threshold">Finding a threshold</a></li>
 <li><a class="reference internal" href="#alternative-approaches">Alternative Approaches</a></li>
 <li><a class="reference internal" href="#important-notes">Important Notes</a></li>
 </ul>

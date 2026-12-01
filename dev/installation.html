@@ -138,9 +138,20 @@
 <p>The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.</p>
 </div>
 </section>
-<section id="windows-package-manager">
-<h2>Windows Package Manager<a class="headerlink" href="#windows-package-manager" title="Link to this heading">#</a></h2>
-<p>On Windows, once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:</p>
+<section id="windows">
+<h2>Windows<a class="headerlink" href="#windows" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the Releases page (about 770 MB).</p></li>
+<li><p>Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
+<span class="guilabel">Install for me only (recommended)</span> needs no administrator rights.</p></li>
+<li><p>Accept the license and follow the remaining pages; you can keep the suggested folder.</p></li>
+<li><p>Start BirdNET-Analyzer from the Start menu. <a class="reference internal" href="usage/gui.html"><span class="doc">Using the GUI</span></a> describes the window.</p></li>
+</ol>
+<p>The program takes about 2.4 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
+all users; <a class="reference internal" href="whats-new.html#faq-update-2-4-0"><span class="std std-ref">Version 2.4.0 installed</span></a> says what is kept. To remove the program, use <span class="guilabel">Apps</span> in the Windows
+settings.</p>
+<p>Once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">winget</span> <span class="n">install</span> <span class="n">BirdNETTeam</span><span class="p">.</span><span class="n">BirdNETAnalyzer</span>
 <span class="n">winget</span> <span class="n">upgrade</span> <span class="n">BirdNETTeam</span><span class="p">.</span><span class="n">BirdNETAnalyzer</span>
 </pre></div>
@@ -337,7 +348,7 @@ libraries; on Debian and Ubuntu, <code class="docutils literal notranslate"><spa
     <ul>
 <li><a class="reference internal" href="#">Installation</a><ul>
 <li><a class="reference internal" href="#gui-installer">GUI installer</a></li>
-<li><a class="reference internal" href="#windows-package-manager">Windows Package Manager</a></li>
+<li><a class="reference internal" href="#windows">Windows</a></li>
 <li><a class="reference internal" href="#macos">macOS</a></li>
 <li><a class="reference internal" href="#linux">Linux</a></li>
 <li><a class="reference internal" href="#models-and-the-first-start">Models and the first start</a></li>

@@ -65,15 +65,18 @@ you want, or remove the other groups from the results afterwards.
 
 .. _upgrade-human-voices:
 
-BirdNET 3.0 does not detect human voices
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 3.0 has one class for people
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 BirdNET 2.4 has the classes *Human vocal*, *Human whistle* and *Human non-vocal*, which
-some projects use to find recordings with people in them. BirdNET 3.0 has none of them.
-Its 16 classes for other sounds are engines, aircraft, sirens and similar noises (see
+some projects use to find recordings with people in them. BirdNET 3.0 has one class
+instead: *Human* (*Homo sapiens*), a species among the mammals. Its 16 classes for other
+sounds are engines, aircraft, sirens and similar noises (see
 :ref:`the FAQ <faq-non-event-classes>`). The dog is a species of its own, *Domestic Dog*.
 
-**What to do:** To find human voices, analyze with BirdNET 2.4.
+**What to do:** Look for *Human* where you looked for the three classes. A script, filter
+or species list that names the old classes does not find it. To keep the three classes,
+analyze with BirdNET 2.4.
 
 .. _upgrade-names:
 
@@ -87,7 +90,8 @@ argentatus*, the Herring Gull, is now the European Herring Gull only; the Americ
 Herring Gull is *Larus smithsonianus*.
 
 **What to do:** Check the names when you compare new results with older ones, or when a
-spreadsheet or script picks species by name.
+spreadsheet or script picks species by name. :ref:`species-names-2-4-3-0` has a table of
+all names of BirdNET 2.4 with their names in BirdNET 3.0.
 
 .. _upgrade-species-lists:
 
@@ -113,8 +117,14 @@ The :guilabel:`Batch analysis` tab writes one result table for all recordings of
 Version 2.4.0 wrote one table per recording, and a combined one only if you checked
 :guilabel:`Combine selection tables`.
 
+In the Raven selection table for all recordings, ``Begin Time (s)`` counts on from the
+first recording to the last; the time within a recording is in ``File Offset (s)``. A
+table per recording, as 2.4.0 wrote it by default, has the time within the recording in
+both.
+
 **What to do:** For one table per recording, check :guilabel:`Split tables by input file`.
-Analyze into a new, empty output folder, so that old and new tables do not get mixed.
+Analyze into a new, empty output folder, so that old and new tables do not get mixed. If
+a script or spreadsheet of yours reads the times, see :ref:`gui-result-files`.
 
 .. _upgrade-table-columns:
 
@@ -196,9 +206,6 @@ Some settings moved or were removed
   continues where it stopped, with the :guilabel:`Pause` and :guilabel:`Continue analysis` buttons; a
   finished analysis runs again from the start. :guilabel:`Threads` became :guilabel:`Workers`, which the
   program sets by itself unless you uncheck :guilabel:`Automatic worker count`.
-* :guilabel:`Use top N species` now keeps only detections above the :guilabel:`Minimum confidence`; 2.4.0
-  ignored the threshold with it. Lower the threshold to get the top N regardless of
-  their scores.
 * :guilabel:`Species`: lists are sorted alphabetically; sorting by frequency is gone. Lists for a
   location come from the BirdNET 3.0 location model and can include insects and other
   groups.
@@ -281,8 +288,9 @@ reported as an error instead of being scored as zero.
 If you use the command line or scripts
 --------------------------------------
 
-Some options were removed or renamed, ``-1`` no longer means "no location", *Top N*
-keeps the minimum confidence, and errors are reported differently. The
+Some options were removed or renamed, ``-1`` no longer means "no location", ``--top_n``
+keeps only detections above ``--min_conf`` (in the GUI, :guilabel:`Use top N species` still
+replaces the minimum confidence), and errors are reported differently. The
 :doc:`technical list of breaking changes <breaking-changes>` covers each of them, and
 what to do. It also has a section for those coming from version 1.x.
 
