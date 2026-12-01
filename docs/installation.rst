@@ -21,6 +21,14 @@ On Windows, once the package is listed in the Windows Package Manager, you can a
    winget install BirdNETTeam.BirdNETAnalyzer
    winget upgrade BirdNETTeam.BirdNETAnalyzer
 
+macOS
+-----
+
+``BirdNET-Analyzer-<version>-mac_arm64.dmg`` is a disk image. Open it and drag BirdNET-Analyzer-GUI onto the
+Applications folder; if an earlier version is there, the Finder asks whether to replace it.
+
+Settings and the models are kept in ``~/Library/Application Support/BirdNET-Analyzer-GUI``.
+
 Linux
 -----
 
@@ -102,8 +110,10 @@ works as long as its certificate is installed there, as it is for the browser. A
 settings is used, as are the environment variables ``HTTP_PROXY`` and ``HTTPS_PROXY``; an automatic proxy
 configuration script is not.
 
-**Uninstalling** BirdNET-Analyzer keeps the models and the settings. To remove them as well, delete the model
-directory and, on Windows, ``%APPDATA%\BirdNET-Analyzer-GUI``.
+**Uninstalling** BirdNET-Analyzer keeps the models and the settings, and so does deleting the macOS app. To remove
+them as well, delete the model directory and the folder that holds the settings: ``%APPDATA%\BirdNET-Analyzer-GUI`` on
+Windows, ``~/Library/Application Support/BirdNET-Analyzer-GUI`` on macOS and ``~/.local/share/BirdNET-Analyzer-GUI`` on
+Linux. On macOS and Linux the model directory lies inside that folder unless you chose another one.
 
 Raven Pro
 ---------

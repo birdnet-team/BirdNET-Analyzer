@@ -307,11 +307,21 @@ additional column and another column order, and some command-line options were r
 Version 2.4.0 installed
 """""""""""""""""""""""
 
-Yes. On Windows the installer replaces version 2.4.0 and keeps its BirdNET 2.4 model, so
+Yes. On Windows the installer replaces version 2.4.0 and keeps its BirdNET 2.4 model. On a
+Mac, open the disk image, drag BirdNET-Analyzer-GUI onto the Applications folder and choose
+:guilabel:`Replace` when the Finder asks; the Mac app contains BirdNET 2.4. Either way,
 analyses with BirdNET 2.4 need no download. The exception is the BirdNET 2.4 model for
 species by location (46 MB), which is downloaded the first time you use BirdNET 2.4 with a
 location. Your interface language and the theme are kept, and the folder dialogs open in
 the folders you used last.
+
+.. _faq-update-macos:
+
+A Mac with macOS 14 or older
+""""""""""""""""""""""""""""
+
+Not until you update macOS. The Mac app of version 3.0 needs macOS 15 or later and, like
+version 2.4.0, a Mac with Apple silicon. Until then, keep using version 2.4.0.
 
 .. _faq-update-1x:
 
@@ -348,9 +358,9 @@ No internet connection
 
 Yes. The installers contain BirdNET 3.0 and its model for species by location, so analyses
 with the default model need no connection. Other models are downloaded the first time they
-are used: BirdNET 2.4 (77 MB), its model for species by location (46 MB) and Perch v2
-(379 MB), as well as the model a training needs for some export formats. To bring them to
-a computer that stays offline, see :ref:`installation`.
+are used: BirdNET 2.4 (77 MB, already part of the Mac app), its model for species by
+location (46 MB) and Perch v2 (379 MB), as well as the model a training needs for some
+export formats. To bring them to a computer that stays offline, see :ref:`installation`.
 
 About version 3.0
 ^^^^^^^^^^^^^^^^^
@@ -367,6 +377,11 @@ on that computer, or install 2.4.0 as a Python package in an environment of its 
 (``pip install birdnet_analyzer==2.4.0``). The installers of earlier versions stay
 available on the `releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases>`_,
 and their documentation through the version selector at the top of this page.
+
+On a Mac both versions can stay. When you drag the new app onto the Applications folder
+and the Finder asks, choose :guilabel:`Keep Both`: the new app is then named
+"BirdNET-Analyzer-GUI 2". The two versions share the interface language, the theme and the
+folders you used last, and each uses its own models.
 
 .. _faq-requirements:
 

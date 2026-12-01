@@ -282,6 +282,7 @@ what to do. It also has a section for those coming from version 1.x.
 What carries over
 -----------------
 
+* The language and the theme of the program, and the folders you used last.
 * Classifiers trained with 2.4.0, as described above.
 * Species lists, matched to the new names.
 * Embedding databases, converted on first use.
