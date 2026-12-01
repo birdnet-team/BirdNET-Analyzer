@@ -1,10 +1,10 @@
-GUI
-===
+Using the GUI
+=============
 
 We provide a stand-alone GUI which lets you launch the analysis through a web interface.
 
 .. image:: ../_static/gui.png
-    :alt: BirdNET-Analyzer GUI
+    :alt: The Single analysis tab of the GUI after the analysis of a recording
     :align: center
 
 

@@ -1,12 +1,11 @@
-Breaking changes
-================
+Breaking changes in detail
+==========================
 
-This is a major release. Its central change is that analyses now use the **BirdNET
-3.0** acoustic and geolocation models by default, which is not backwards compatible
-with the previous release in several ways. Breaking changes are expected for a major
-release; this page lists every user-visible incompatibility relative to the previous
-release (**v2.4.0**) and what to do about it. Users of a 1.x release find what else
-applies to them under :ref:`coming-from-1x`.
+This page lists every incompatibility with the previous release, **v2.4.0**, and what to
+do about it, with the command-line options, file formats and Python functions involved.
+It is meant for people who run BirdNET-Analyzer from scripts or pipelines;
+:doc:`upgrading` describes the changes that matter in daily use in plain words. Users of
+a 1.x release find what else applies to them under :ref:`coming-from-1x`.
 
 .. contents::
    :local:
@@ -529,8 +528,8 @@ Other changes
   out with ``segments``, so a class of short calls had fewer samples than files, or
   none. With ``first``, the training stopped with an error, and so did a search with
   such a query.
-* **Training with ``--crop_mode first`` and an ``--audio_speed`` above 1** uses the
-  first 3 seconds of the sped-up audio. v2.4.0 sped up only the first 3 seconds of the
+* **Training with the crop mode "first" and an audio speed above 1**
+  (``--crop_mode first``, ``--audio_speed``) uses the first 3 seconds of the sped-up audio. v2.4.0 sped up only the first 3 seconds of the
   recording, so the rest of the segment was silence, and above a speed of 3 the
   training stopped with an error.
 * **Merged detections** (``--merge_consecutive``) of more than three segments have the

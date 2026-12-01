@@ -1,7 +1,7 @@
 .. _installation:
 
-Download & Setup
-================
+Installation
+============
 
 GUI installer
 -------------
@@ -151,21 +151,13 @@ On Linux, the ``gui`` extra needs the system libraries listed under `Command lin
 Using BirdNET in your own Python code
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-To run BirdNET models from your own code, install `birdnetlib <https://joeweiss.github.io/birdnetlib/>`_ or the `birdnet <https://pypi.org/project/birdnet/>`_ library, which BirdNET-Analyzer runs its analyses with:
-
-.. code-block:: bash
-
-   pip install birdnetlib
-
-or
+To run BirdNET models from your own code, install the `birdnet <https://pypi.org/project/birdnet/>`_ library, which BirdNET-Analyzer runs its analyses with:
 
 .. code-block:: bash
 
    pip install birdnet
 
-Please take a look at the `birdnetlib user guide <https://joeweiss.github.io/birdnetlib/#using-birdnet-analyzer>`_ on how to analyze audio with `birdnetlib`. 
-
-When using the `birdnet`-package, you can run BirdNET with:
+You can then run BirdNET with:
 
 .. code-block:: python
 

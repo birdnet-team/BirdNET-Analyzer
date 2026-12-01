@@ -1,4 +1,4 @@
-Projects Map
+Projects map
 ============
 
 We want to highlight the many use cases and great projects in bioacoustics and conservation that use BirdNET in their workflow. Therefore, we have created an interactive map showing the approximate locations of these projects and some additional information.

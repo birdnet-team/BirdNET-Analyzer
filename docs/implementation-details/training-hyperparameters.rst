@@ -1,5 +1,5 @@
-Hyperparameters for Custom Classifier Training
-================================================
+Training hyperparameters
+========================
 
 This document provides detailed information on the hyperparameters used during the training of custom classifiers in the BirdNET-Analyzer.
 

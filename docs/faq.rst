@@ -38,6 +38,8 @@ Fully annotated soundscape recordings should be shared on Zenodo or other data r
 
 If you have large amounts of validated detections, please get in touch with us at `ccb-birdnet@cornell.edu <mailto:ccb-birdnet@cornell.edu>`_.
 
+.. _faq-non-event-classes:
+
 What are the non-event classes in BirdNET?
 ------------------------------------------
 

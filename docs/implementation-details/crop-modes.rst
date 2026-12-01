@@ -1,5 +1,5 @@
-Crop Modes
-===============================
+Crop modes
+==========
 
 This page describes the different crop modes available for the training and embeddings-search feature the BirdNET-Analyzer.
 In general a crop mode selection will be available in cases where audio files longer than 3 seconds are processed.

@@ -1,5 +1,5 @@
-Training Custom Classifiers
-==============================================
+Training custom classifiers
+===========================
 
 1. Introduction 
 ----------------
