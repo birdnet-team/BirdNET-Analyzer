@@ -35,16 +35,30 @@ Linux
 Two packages are attached to each `release <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_.
 Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.
 
-- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` runs without installation: make the file executable and start it.
-  The command line tool is included, ``./BirdNET-Analyzer-<version>-linux_x86_64.AppImage analyze --help`` shows its options.
-- ``birdnet-analyzer_<version>_amd64.deb`` is for Debian, Ubuntu and their derivatives. It adds a menu entry and the
-  ``birdnet-analyzer-gui`` and ``birdnet-analyze`` commands:
+- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` (about 1.1 GB) runs without installation and without
+  administrator rights. In a terminal, in the folder with the download, make the file executable and start it:
+
+  .. code-block:: bash
+
+     chmod +x BirdNET-Analyzer-<version>-linux_x86_64.AppImage
+     ./BirdNET-Analyzer-<version>-linux_x86_64.AppImage
+
+- ``birdnet-analyzer_<version>_amd64.deb`` (about 1 GB, about 3 GB once installed) is for Debian, Ubuntu and their
+  derivatives. It adds a menu entry and the ``birdnet-analyzer-gui`` and ``birdnet-analyze`` commands:
 
   .. code-block:: bash
 
      sudo apt install ./birdnet-analyzer_<version>_amd64.deb
 
-Settings and the downloaded models are kept in ``~/.local/share/BirdNET-Analyzer-GUI``.
+Of the :ref:`command line tools <cli-docs>`, both packages contain the analysis: ``birdnet-analyze`` with the Debian
+package, ``./BirdNET-Analyzer-<version>-linux_x86_64.AppImage analyze`` with the AppImage. Both take the options of
+``birdnet_analyzer.analyze``, and ``--help`` lists them. The command line tools for segments, species lists, training,
+embeddings, search and evaluation come with the `Python package`_ only; the GUI of both packages has all of these
+functions.
+
+To update, install the newer Debian package with the same command, or replace the AppImage file with the newer one;
+neither updates by itself. Settings and the downloaded models are kept in ``~/.local/share/BirdNET-Analyzer-GUI`` and
+stay in use after an update.
 
 Models and the first start
 --------------------------
@@ -110,10 +124,11 @@ works as long as its certificate is installed there, as it is for the browser. A
 settings is used, as are the environment variables ``HTTP_PROXY`` and ``HTTPS_PROXY``; an automatic proxy
 configuration script is not.
 
-**Uninstalling** BirdNET-Analyzer keeps the models and the settings, and so does deleting the macOS app. To remove
-them as well, delete the model directory and the folder that holds the settings: ``%APPDATA%\BirdNET-Analyzer-GUI`` on
-Windows, ``~/Library/Application Support/BirdNET-Analyzer-GUI`` on macOS and ``~/.local/share/BirdNET-Analyzer-GUI`` on
-Linux. On macOS and Linux the model directory lies inside that folder unless you chose another one.
+**Uninstalling** BirdNET-Analyzer keeps the models and the settings, and so do deleting the macOS app, removing the
+Debian package (``sudo apt remove birdnet-analyzer``) and deleting the AppImage file. To remove them as well, delete
+the model directory and the folder that holds the settings: ``%APPDATA%\BirdNET-Analyzer-GUI`` on Windows,
+``~/Library/Application Support/BirdNET-Analyzer-GUI`` on macOS and ``~/.local/share/BirdNET-Analyzer-GUI`` on Linux.
+On macOS and Linux the model directory lies inside that folder unless you chose another one.
 
 Raven Pro
 ---------

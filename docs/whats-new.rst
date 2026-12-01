@@ -315,6 +315,12 @@ species by location (46 MB), which is downloaded the first time you use BirdNET 
 location. Your interface language and the theme are kept, and the folder dialogs open in
 the folders you used last.
 
+For Linux, version 2.4.0 had no package of its own. If you ran it there as a Python package,
+either update that installation (see :ref:`faq-update-pip`) or install the AppImage or the
+Debian package (see :ref:`installation`), which leaves the Python installation as it is.
+The packages do not read the settings of that installation and start with the default ones;
+BirdNET 2.4 is downloaded the first time you use it.
+
 .. _faq-update-macos:
 
 A Mac with macOS 14 or older
@@ -349,7 +355,8 @@ No administrator rights
 
 Yes. The Windows installer installs for your own user account and needs no administrator
 rights. If an earlier version was installed for all users of the computer, replacing it
-asks for an administrator. On Linux the AppImage runs without installation.
+asks for an administrator. On Linux the AppImage runs without installation and needs no
+administrator rights; installing the Debian package does (``sudo``).
 
 .. _faq-update-offline:
 
@@ -382,6 +389,12 @@ On a Mac both versions can stay. When you drag the new app onto the Applications
 and the Finder asks, choose :guilabel:`Keep Both`: the new app is then named
 "BirdNET-Analyzer-GUI 2". The two versions share the interface language, the theme and the
 folders you used last, and each uses its own models.
+
+On Linux, where 2.4.0 exists as a Python package only, it can stay next to the AppImage or
+the Debian package of 3.0: these do not touch a Python environment, and the two versions
+share neither settings nor models. Inside an activated Python environment,
+``birdnet-analyze`` remains the command of that environment, also when the Debian package
+is installed.
 
 .. _faq-requirements:
 
