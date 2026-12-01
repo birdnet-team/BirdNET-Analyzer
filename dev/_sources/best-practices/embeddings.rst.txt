@@ -24,7 +24,7 @@ You can further specify the following parameters for the extraction:
 - | **Bandpass filter frequencies**: This sets the bandpass filter which is applied after the speed modifier, to further filter out unwanted frequencies.
 
 .. note::
-    The audio speed and bandpass parameters will be stored in the database and will also applied during the search process.
+    The audio speed and bandpass parameters will be stored in the database and will also be applied during the search process.
 
 .. note::
     A new database is filled with the embeddings of BirdNET 3.0. An existing database keeps the model it was created with, shown next to it in the GUI,
@@ -48,7 +48,7 @@ The database can be searched in the **Search** tab of the GUI.
 To start the search first select the database you want to search in. The audio root, the folder that holds the audio directory the database was extracted from, is filled in from the database; select another one if the recordings have moved. As soon as the database is loaded the extraction settings and the number of embeddings in the database will be displayed.
 
 After that select a file as a query example to find similar sounds in the database.
-You can select the :doc:`crop mode <../implementation-details/crop-modes>` to specify how the example file will be cropped if it is longer than 3 seconds. For the segments crop mode the simliarity measure will be averaged over all segments of the query example.
+You can select the :doc:`crop mode <../implementation-details/crop-modes>` to specify how the example file will be cropped if it is longer than 3 seconds. For the segments crop mode the similarity measure will be averaged over all segments of the query example.
 
 Further specify the maximum number of results you want to retrieve and the score-function.
 

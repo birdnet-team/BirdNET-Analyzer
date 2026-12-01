@@ -142,7 +142,7 @@ point says what changed and what to do about it.</p>
 <li><p><a class="reference internal" href="#for-everyone" id="id1">For everyone</a></p>
 <ul>
 <li><p><a class="reference internal" href="#do-not-mix-results-of-birdnet-3-0-and-birdnet-2-4" id="id2">Do not mix results of BirdNET 3.0 and BirdNET 2.4</a></p></li>
-<li><p><a class="reference internal" href="#birdnet-2-4-scores-some-recordings-a-little-differently-than-in-2-4-0" id="id3">BirdNET 2.4 scores some recordings a little differently than in 2.4.0</a></p></li>
+<li><p><a class="reference internal" href="#birdnet-2-4-scores-some-recordings-differently-than-in-2-4-0" id="id3">BirdNET 2.4 scores some recordings differently than in 2.4.0</a></p></li>
 <li><p><a class="reference internal" href="#results-include-insects-amphibians-mammals-and-other-animals" id="id4">Results include insects, amphibians, mammals and other animals</a></p></li>
 <li><p><a class="reference internal" href="#birdnet-3-0-does-not-detect-human-voices" id="id5">BirdNET 3.0 does not detect human voices</a></p></li>
 <li><p><a class="reference internal" href="#some-species-have-new-names" id="id6">Some species have new names</a></p></li>
@@ -151,7 +151,7 @@ point says what changed and what to do about it.</p>
 <li><p><a class="reference internal" href="#result-tables-look-a-little-different" id="id9">Result tables look a little different</a></p></li>
 <li><p><a class="reference internal" href="#species-names-are-available-in-fewer-languages" id="id10">Species names are available in fewer languages</a></p></li>
 <li><p><a class="reference internal" href="#m4a-and-wma-files-are-no-longer-read" id="id11">m4a and wma files are no longer read</a></p></li>
-<li><p><a class="reference internal" href="#birdnet-2-4-is-downloaded-the-first-time-you-use-it" id="id12">BirdNET 2.4 is downloaded the first time you use it</a></p></li>
+<li><p><a class="reference internal" href="#birdnet-2-4-may-need-a-download-before-its-first-use" id="id12">BirdNET 2.4 may need a download before its first use</a></p></li>
 <li><p><a class="reference internal" href="#a-folder-of-many-recordings-can-take-longer" id="id13">A folder of many recordings can take longer</a></p></li>
 <li><p><a class="reference internal" href="#some-settings-moved-or-were-removed" id="id14">Some settings moved or were removed</a></p></li>
 </ul>
@@ -188,13 +188,18 @@ BirdNET 3.0.</p>
 you started with 2.4.0, either choose <span class="guilabel">BirdNET 2.4</span> under <span class="guilabel">Model selection</span>, where it is
 still offered, or analyze all of the project’s recordings again with BirdNET 3.0.</p>
 </section>
-<section id="birdnet-2-4-scores-some-recordings-a-little-differently-than-in-2-4-0">
-<span id="upgrade-2-4-scores"></span><h3><a class="toc-backref" href="#id3" role="doc-backlink">BirdNET 2.4 scores some recordings a little differently than in 2.4.0</a><a class="headerlink" href="#birdnet-2-4-scores-some-recordings-a-little-differently-than-in-2-4-0" title="Link to this heading">#</a></h3>
+<section id="birdnet-2-4-scores-some-recordings-differently-than-in-2-4-0">
+<span id="upgrade-2-4-scores"></span><h3><a class="toc-backref" href="#id3" role="doc-backlink">BirdNET 2.4 scores some recordings differently than in 2.4.0</a><a class="headerlink" href="#birdnet-2-4-scores-some-recordings-differently-than-in-2-4-0" title="Link to this heading">#</a></h3>
 <p>For recordings with a sample rate of 44.1 kHz or more, BirdNET 2.4 finds the same
-detections as in 2.4.0. It scores differently for recordings with a lower sample rate,
-such as 32 or 24 kHz, and when you use the <span class="guilabel">Audio speed modification</span> or a <em>Minimum
-bandpass frequency</em>. On twenty field recordings at 32 kHz, about one detection in six
-above a confidence of 0.25 was found by only one of the two versions.</p>
+detections as in 2.4.0. It scores differently in each of these cases:</p>
+<ul class="simple">
+<li><p>the recordings have a lower sample rate, such as 32 or 24 kHz;</p></li>
+<li><p>you use the <span class="guilabel">Audio speed modification</span>;</p></li>
+<li><p>you use a <em>Minimum bandpass frequency</em>, or, to a small degree, a <em>Maximum bandpass
+frequency</em>.</p></li>
+</ul>
+<p>On twenty field recordings at 32 kHz, about one detection in six above a confidence of
+0.25 was found by only one of the two versions.</p>
 <p><strong>What to do:</strong> If your recordings fall under one of these cases, finish a running
 project with 2.4.0 before you update, or analyze all of it again with the new version.</p>
 </section>
@@ -272,8 +277,8 @@ that only BirdNET 2.4 has, analyze with BirdNET 2.4.</p>
 wma files, which only worked on computers with an additional decoder installed.</p>
 <p><strong>What to do:</strong> Convert such files to wav or flac before you analyze them.</p>
 </section>
-<section id="birdnet-2-4-is-downloaded-the-first-time-you-use-it">
-<span id="upgrade-model-download"></span><h3><a class="toc-backref" href="#id12" role="doc-backlink">BirdNET 2.4 is downloaded the first time you use it</a><a class="headerlink" href="#birdnet-2-4-is-downloaded-the-first-time-you-use-it" title="Link to this heading">#</a></h3>
+<section id="birdnet-2-4-may-need-a-download-before-its-first-use">
+<span id="upgrade-model-download"></span><h3><a class="toc-backref" href="#id12" role="doc-backlink">BirdNET 2.4 may need a download before its first use</a><a class="headerlink" href="#birdnet-2-4-may-need-a-download-before-its-first-use" title="Link to this heading">#</a></h3>
 <p>The installers contain BirdNET 3.0 and its model for species by location, so analyses
 with the default model work without an internet connection. BirdNET 2.4 (77 MB) is
 downloaded the first time you use it, and so is its own model for species by location
@@ -283,13 +288,15 @@ location of BirdNET 2.4 is downloaded in both cases. The <span class="guilabel">
 every model and whether it is on your computer.</p>
 <p><strong>What to do:</strong> For a computer that will be offline, for example in the field, run one
 analysis with each model you need while it is still online. See
-<a class="reference internal" href="installation.html#installation"><span class="std std-ref">Installation</span></a> for details.</p>
+<a class="reference internal" href="installation.html#install-offline"><span class="std std-ref">Computers without internet access</span></a> for details.</p>
 </section>
 <section id="a-folder-of-many-recordings-can-take-longer">
 <span id="upgrade-speed"></span><h3><a class="toc-backref" href="#id13" role="doc-backlink">A folder of many recordings can take longer</a><a class="headerlink" href="#a-folder-of-many-recordings-can-take-longer" title="Link to this heading">#</a></h3>
 <p>BirdNET 3.0 is a larger model than BirdNET 2.4 and needs more time per recording. The
-program itself got faster, and it now processes a long recording in parallel, so a
-single long recording is analyzed faster than before, while a folder of many recordings
+program itself got faster, and it now processes a long recording in parallel. With the
+same model, a single long recording is therefore analyzed faster than before; with
+BirdNET 3.0, a 60-minute recording was faster than in 2.4.0 on two of three test
+computers and slower on the third (see <a class="reference internal" href="whats-new.html"><span class="doc">What’s new in BirdNET-Analyzer 3.0</span></a>). A folder of many recordings
 can take longer. One hour of audio in six files, on a MacBook Air M1: 31 seconds in
 2.4.0, 22 seconds with BirdNET 2.4 in the new version, 62 seconds with BirdNET 3.0.</p>
 <p><strong>What to do:</strong> Plan more time for large datasets.</p>
@@ -319,14 +326,15 @@ on the command line.</p></li>
 <span id="upgrade-classifier-base"></span><h3><a class="toc-backref" href="#id16" role="doc-backlink">A classifier works only with the model it was trained on</a><a class="headerlink" href="#a-classifier-works-only-with-the-model-it-was-trained-on" title="Link to this heading">#</a></h3>
 <p>Classifiers trained with 2.4.0 keep working: they run on BirdNET 2.4 and give the scores
 they gave before, except in the cases described under
-<a class="reference internal" href="#upgrade-2-4-scores"><span class="std std-ref">BirdNET 2.4 scores some recordings a little differently than in 2.4.0</span></a>. A new training uses BirdNET 3.0 unless you choose <span class="guilabel">BirdNET 2.4</span>
+<a class="reference internal" href="#upgrade-2-4-scores"><span class="std std-ref">BirdNET 2.4 scores some recordings differently than in 2.4.0</span></a>. A new training uses BirdNET 3.0 unless you choose <span class="guilabel">BirdNET 2.4</span>
 as the <span class="guilabel">Base model</span> in the <span class="guilabel">Train</span> tab.</p>
 <p><strong>What to do:</strong> To use a classifier with BirdNET 3.0, train it again on BirdNET 3.0.</p>
 </section>
 <section id="the-same-training-data-give-a-different-classifier">
 <span id="upgrade-training-results"></span><h3><a class="toc-backref" href="#id17" role="doc-backlink">The same training data give a different classifier</a><a class="headerlink" href="#the-same-training-data-give-a-different-classifier" title="Link to this heading">#</a></h3>
-<p>Training uses new default settings and keeps whole recordings apart for validation, so
-segments of one recording no longer test each other. A training therefore gives another,
+<p>Training uses new default settings and keeps whole files apart for validation, so
+segments of one file no longer test each other. Clips that were cut from one recording
+before the training count as separate files. A training therefore gives another,
 usually better classifier than in 2.4.0, with other confidence scores, and reports other
 validation scores, which cannot be compared with those of 2.4.0.</p>
 <p><strong>What to do:</strong> Check the <span class="guilabel">Minimum confidence</span> you use with a retrained classifier.
@@ -395,7 +403,7 @@ section of the <span class="guilabel">Batch analysis</span> and <span class="gui
 <li><a class="reference internal" href="#">Upgrading from 2.4</a><ul>
 <li><a class="reference internal" href="#for-everyone">For everyone</a><ul>
 <li><a class="reference internal" href="#do-not-mix-results-of-birdnet-3-0-and-birdnet-2-4">Do not mix results of BirdNET 3.0 and BirdNET 2.4</a></li>
-<li><a class="reference internal" href="#birdnet-2-4-scores-some-recordings-a-little-differently-than-in-2-4-0">BirdNET 2.4 scores some recordings a little differently than in 2.4.0</a></li>
+<li><a class="reference internal" href="#birdnet-2-4-scores-some-recordings-differently-than-in-2-4-0">BirdNET 2.4 scores some recordings differently than in 2.4.0</a></li>
 <li><a class="reference internal" href="#results-include-insects-amphibians-mammals-and-other-animals">Results include insects, amphibians, mammals and other animals</a></li>
 <li><a class="reference internal" href="#birdnet-3-0-does-not-detect-human-voices">BirdNET 3.0 does not detect human voices</a></li>
 <li><a class="reference internal" href="#some-species-have-new-names">Some species have new names</a></li>
@@ -404,7 +412,7 @@ section of the <span class="guilabel">Batch analysis</span> and <span class="gui
 <li><a class="reference internal" href="#result-tables-look-a-little-different">Result tables look a little different</a></li>
 <li><a class="reference internal" href="#species-names-are-available-in-fewer-languages">Species names are available in fewer languages</a></li>
 <li><a class="reference internal" href="#m4a-and-wma-files-are-no-longer-read">m4a and wma files are no longer read</a></li>
-<li><a class="reference internal" href="#birdnet-2-4-is-downloaded-the-first-time-you-use-it">BirdNET 2.4 is downloaded the first time you use it</a></li>
+<li><a class="reference internal" href="#birdnet-2-4-may-need-a-download-before-its-first-use">BirdNET 2.4 may need a download before its first use</a></li>
 <li><a class="reference internal" href="#a-folder-of-many-recordings-can-take-longer">A folder of many recordings can take longer</a></li>
 <li><a class="reference internal" href="#some-settings-moved-or-were-removed">Some settings moved or were removed</a></li>
 </ul>

@@ -6,7 +6,7 @@ Installation
 GUI installer
 -------------
 
-You can download the latest BirdNET-Analyzer installer for Windows and MacOS from our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. This installer provides an easy setup process for running BirdNET-Analyzer on your system. Make sure to check to select the correct installer for your system.
+Installers for Windows and macOS and packages for Linux are attached to each release on our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. Download the file for your system; the sections below name the files.
 
 .. note::
     The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.
@@ -100,6 +100,8 @@ space; models that are already downloaded stay where they are and have to be mov
 Setting the environment variable ``BIRDNET_APP_DATA`` to a directory overrides both. A pip installation without
 either uses the directory of the ``birdnet`` library (``%APPDATA%\birdnet``,
 ``~/Library/Application Support/birdnet`` or ``~/.local/share/birdnet``).
+
+.. _install-offline:
 
 **Computers without internet access.** Models the installer does not contain have to come from a computer that is
 online and runs the same BirdNET-Analyzer version. There, run one analysis with each model you need. For training,

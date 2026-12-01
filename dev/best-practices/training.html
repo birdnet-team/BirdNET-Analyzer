@@ -161,7 +161,7 @@ The data used for each class should be diverse and cover various conditions such
 </div>
 <section id="non-event-class">
 <h3>2.1 Non-Event Class<a class="headerlink" href="#non-event-class" title="Link to this heading">#</a></h3>
-<p>We recommended including a non-event class in your training data. This class should contain audio recordings that do not belong to any of the target classes and represents background noise or silence.
+<p>We recommend including a non-event class in your training data. This class should contain audio recordings that do not belong to any of the target classes and represents background noise or silence.
 These classes will not be outputted when using the custom classifier, but they are essential for training the model to distinguish between target classes and non-target sounds.</p>
 <dl class="simple">
 <dt>The following class names can be used for the non-event samples:</dt><dd><ul class="simple">
@@ -177,7 +177,7 @@ These classes will not be outputted when using the custom classifier, but they a
 <h3>2.2 Audio File Length<a class="headerlink" href="#audio-file-length" title="Link to this heading">#</a></h3>
 <p>BirdNET will process 3-second audio segments from your recordings and we recommend using 3-second audio files for training.
 In case your audio files are longer than 3 seconds, you can specify a crop mode to choose how these audio files are processed. See <a class="reference internal" href="../implementation-details/crop-modes.html"><span class="doc">crop modes</span></a> for more details.</p>
-<p>The training holds back a part of the files of each class to validate on, and it keeps all samples of a file together, so the validation score shows how the classifier does on files it has not been trained on. Clips cut from one recording count as separate files.
+<p>The training holds back a part of the files of each class to validate on, and it keeps all samples of a file together, so the validation score shows how the classifier does on files it has not been trained on. Clips cut from one recording count as separate files, so they can end up on both sides and make the validation score too high. To keep a recording together, train on the whole recordings and let the <a class="reference internal" href="../implementation-details/crop-modes.html"><span class="doc">crop mode</span></a> “segments” cut them.
 A class therefore needs at least two files to be validated: a class with a single file is only trained on. The training stops with an error if no class has a second file, and a classifier for a single class also needs two or more non-event files.</p>
 </section>
 </section>
@@ -267,14 +267,14 @@ This is meant as a way to provide a lightweight version of the classifier that c
 </div>
 <div class="admonition caution">
 <p class="admonition-title">Caution</p>
-<p>The “Append” mode will not be applied to the detached classifier. The detached classifier will only contained the newly trained classes.
+<p>The “Append” mode will not be applied to the detached classifier. The detached classifier will only contain the newly trained classes.
 If the original BirdNET classifications are needed they should be extracted from the BirdNET model alongside the embeddings that are fed into the detached classifier.</p>
 </div>
 </section>
 </section>
 <section id="using-the-custom-classifier">
 <h2>4. Using the Custom Classifier<a class="headerlink" href="#using-the-custom-classifier" title="Link to this heading">#</a></h2>
-<p>After the training process is finished your output folder should like this:</p>
+<p>After the training process is finished your output folder should look like this:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>classifier-output/
 ├── CustomClassifier.tflite
 ├── CustomClassifier_Labels.txt

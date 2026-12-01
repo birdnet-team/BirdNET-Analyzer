@@ -132,7 +132,7 @@
 <span id="id1"></span><h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
 <section id="gui-installer">
 <h2>GUI installer<a class="headerlink" href="#gui-installer" title="Link to this heading">#</a></h2>
-<p>You can download the latest BirdNET-Analyzer installer for Windows and MacOS from our <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">Releases page</a>. This installer provides an easy setup process for running BirdNET-Analyzer on your system. Make sure to check to select the correct installer for your system.</p>
+<p>Installers for Windows and macOS and packages for Linux are attached to each release on our <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">Releases page</a>. Download the file for your system; the sections below name the files.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.</p>
@@ -214,7 +214,7 @@ space; models that are already downloaded stay where they are and have to be mov
 Setting the environment variable <code class="docutils literal notranslate"><span class="pre">BIRDNET_APP_DATA</span></code> to a directory overrides both. A pip installation without
 either uses the directory of the <code class="docutils literal notranslate"><span class="pre">birdnet</span></code> library (<code class="docutils literal notranslate"><span class="pre">%APPDATA%\birdnet</span></code>,
 <code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/birdnet</span></code> or <code class="docutils literal notranslate"><span class="pre">~/.local/share/birdnet</span></code>).</p>
-<p><strong>Computers without internet access.</strong> Models the installer does not contain have to come from a computer that is
+<p id="install-offline"><strong>Computers without internet access.</strong> Models the installer does not contain have to come from a computer that is
 online and runs the same BirdNET-Analyzer version. There, run one analysis with each model you need. For training,
 also run one training with a TFLite or Raven export, on the BirdNET version (2.4 or 3.0) you will train on. Then copy
 the whole model directory, hidden files included, into the same place on the offline computer, or onto a drive and
