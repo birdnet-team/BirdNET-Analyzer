@@ -1,18 +1,9 @@
-Segment Review
+Segment review
 ==============
 
-This document provides a quick overview of the segment review process in BirdNET-Analyzer, which is essential for validating species detection results.
-You can also listen to an AI-generated summary of this guide in the audio player below.
-
-.. raw:: html
-
-    <audio controls>
-      <source src="../_static/BirdNET_Guide-Segment_review-NotebookLM.mp3" type="audio/mpeg">
-      Your browser does not support the audio element.
-    </audio>
-
-| 
-| `Source: Google NotebookLM`
+Segment review means listening to a sample of the detections of a species and marking each one as correct or wrong.
+It shows how reliable the detections are at each confidence score and helps you to choose a threshold for your recordings.
+The work has two steps: extract short audio segments from the results of an analysis, then label them in the "Review" tab.
 
 Prepare Audio and Result Files
 ------------------------------

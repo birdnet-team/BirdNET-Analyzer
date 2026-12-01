@@ -1,5 +1,5 @@
-Evaluation Tool
-===============
+Evaluation
+==========
 
 The **Evaluation** tab compares the predictions of an analysis, made with BirdNET, Perch or a custom classifier, with your own annotations of the same recordings.
 It shows how well the model works on *your* recordings and helps you choose a confidence threshold for them.
