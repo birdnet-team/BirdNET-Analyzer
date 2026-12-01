@@ -34,14 +34,19 @@ still offered, or analyze all of the project's recordings again with BirdNET 3.0
 
 .. _upgrade-2-4-scores:
 
-BirdNET 2.4 scores some recordings a little differently than in 2.4.0
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 2.4 scores some recordings differently than in 2.4.0
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 For recordings with a sample rate of 44.1 kHz or more, BirdNET 2.4 finds the same
-detections as in 2.4.0. It scores differently for recordings with a lower sample rate,
-such as 32 or 24 kHz, and when you use the :guilabel:`Audio speed modification` or a *Minimum
-bandpass frequency*. On twenty field recordings at 32 kHz, about one detection in six
-above a confidence of 0.25 was found by only one of the two versions.
+detections as in 2.4.0. It scores differently in each of these cases:
+
+* the recordings have a lower sample rate, such as 32 or 24 kHz;
+* you use the :guilabel:`Audio speed modification`;
+* you use a *Minimum bandpass frequency*, or, to a small degree, a *Maximum bandpass
+  frequency*.
+
+On twenty field recordings at 32 kHz, about one detection in six above a confidence of
+0.25 was found by only one of the two versions.
 
 **What to do:** If your recordings fall under one of these cases, finish a running
 project with 2.4.0 before you update, or analyze all of it again with the new version.
@@ -152,8 +157,8 @@ wma files, which only worked on computers with an additional decoder installed.
 
 .. _upgrade-model-download:
 
-BirdNET 2.4 is downloaded the first time you use it
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 2.4 may need a download before its first use
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The installers contain BirdNET 3.0 and its model for species by location, so analyses
 with the default model work without an internet connection. BirdNET 2.4 (77 MB) is
@@ -165,7 +170,7 @@ every model and whether it is on your computer.
 
 **What to do:** For a computer that will be offline, for example in the field, run one
 analysis with each model you need while it is still online. See
-:ref:`installation` for details.
+:ref:`Computers without internet access <install-offline>` for details.
 
 .. _upgrade-speed:
 
@@ -173,8 +178,10 @@ A folder of many recordings can take longer
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 BirdNET 3.0 is a larger model than BirdNET 2.4 and needs more time per recording. The
-program itself got faster, and it now processes a long recording in parallel, so a
-single long recording is analyzed faster than before, while a folder of many recordings
+program itself got faster, and it now processes a long recording in parallel. With the
+same model, a single long recording is therefore analyzed faster than before; with
+BirdNET 3.0, a 60-minute recording was faster than in 2.4.0 on two of three test
+computers and slower on the third (see :doc:`whats-new`). A folder of many recordings
 can take longer. One hour of audio in six files, on a MacBook Air M1: 31 seconds in
 2.4.0, 22 seconds with BirdNET 2.4 in the new version, 62 seconds with BirdNET 3.0.
 
@@ -220,8 +227,9 @@ as the :guilabel:`Base model` in the :guilabel:`Train` tab.
 The same training data give a different classifier
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Training uses new default settings and keeps whole recordings apart for validation, so
-segments of one recording no longer test each other. A training therefore gives another,
+Training uses new default settings and keeps whole files apart for validation, so
+segments of one file no longer test each other. Clips that were cut from one recording
+before the training count as separate files. A training therefore gives another,
 usually better classifier than in 2.4.0, with other confidence scores, and reports other
 validation scores, which cannot be compared with those of 2.4.0.
 

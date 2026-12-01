@@ -70,7 +70,7 @@ GUI Language
 ------------
 
 The default language of the GUI is English, but you can change it to German, Finnish, French, Indonesian, Brazilian Portuguese, Russian, Swedish, Simplified Chinese or Traditional Chinese in the Settings tab of the GUI.
-If you want to contribute a translation to another language you, use the files inside the lang folder as a template.
+If you want to contribute a translation to another language, use the files inside the lang folder as a template.
 You can then send us the translated files or create a pull request.
 To check your translation, place your file inside the ``lang`` folder and start the GUI, your language should now be available in the **Settings** tab.
 After selecting your language, you should restart the GUI to apply the changes.
