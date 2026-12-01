@@ -1,5 +1,5 @@
-How To Contribute
-=================
+Contribute
+==========
 
 Feel free to clone the `repository <https://github.com/birdnet-team/BirdNET-Analyzer>`_ and contribute to the project. We are always looking for new ideas and improvements. If you have any questions, please don't hesitate to ask.
 

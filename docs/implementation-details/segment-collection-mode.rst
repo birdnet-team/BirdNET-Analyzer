@@ -1,5 +1,5 @@
-Segment Collection Modes
-===============================
+Segment collection modes
+========================
 
 This page describes the different segment collection modes available for the segment-extraction feature in the BirdNET-Analyzer.
 In general the segments feature collects all detections from the provided result files according to the specified confidence range.

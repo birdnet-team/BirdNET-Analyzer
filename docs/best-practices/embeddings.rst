@@ -1,5 +1,5 @@
-Embedding Extraction and Search
-===============================
+Embeddings and search
+=====================
 
 1. Introduction 
 ----------------

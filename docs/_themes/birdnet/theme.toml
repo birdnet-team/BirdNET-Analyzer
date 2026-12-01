@@ -1,0 +1,9 @@
+[theme]
+inherit = "basic"
+stylesheets = ["birdnet.css"]
+sidebars = []
+pygments_style = { default = "github-dark" }
+
+[options]
+body_min_width = "0"
+body_max_width = "none"

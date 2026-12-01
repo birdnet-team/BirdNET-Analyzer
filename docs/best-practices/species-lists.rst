@@ -1,5 +1,5 @@
-Creating Your Own Species List
-==============================
+Species lists
+=============
 
 A species list is a text file with one species per line, passed with ``--slist`` or selected in the GUI under **Species selection**.
 Copy the entries from the labels of the model, which consist of `scientific name_common name`, for example::
