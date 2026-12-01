@@ -68,6 +68,9 @@ def test_supports_sensitivity_for_every_model_but_perch():
 
 
 def test_classifier_version_reads_each_file_once(monkeypatch, tmp_path):
+    import importlib.machinery
+    import importlib.util
+    import sys
     from types import SimpleNamespace
 
     calls = []
@@ -77,6 +80,10 @@ def test_classifier_version_reads_each_file_once(monkeypatch, tmp_path):
         return SimpleNamespace(version="3.0")
 
     monkeypatch.setattr(model_utils.birdnet, "inspect_custom_tflite", fake_inspect)
+    litert = importlib.util.module_from_spec(
+        importlib.machinery.ModuleSpec("ai_edge_litert", None)
+    )
+    monkeypatch.setitem(sys.modules, "ai_edge_litert", litert)
     model_utils._INSPECTIONS.clear()
     classifier = tmp_path / "cc.tflite"
     classifier.write_bytes(b"v1")

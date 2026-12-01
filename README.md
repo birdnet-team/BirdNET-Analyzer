@@ -9,7 +9,7 @@
 
 ![License](https://img.shields.io/github/license/birdnet-team/BirdNET-Analyzer)
 ![OS](https://badgen.net/badge/OS/Linux%2C%20Windows%2C%20macOS/blue)
-[![Python 3.11 | 3.12 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11 | 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/downloads/)
 ![Species](https://badgen.net/badge/Species/11709/blue)
 ![Downloads](https://www-user.tu-chemnitz.de/~johau/birdnet_total_downloads_badge.php)
 
@@ -59,7 +59,7 @@ Models can be found on Zenodo: [BirdNET 3.0](https://zenodo.org/records/24362980
 
 ## Installation
 
-Install the package from PyPI (Python 3.11 to 3.13):
+Install the package from PyPI (Python 3.11 to 3.14):
 
 ```bash
 pip install birdnet_analyzer
