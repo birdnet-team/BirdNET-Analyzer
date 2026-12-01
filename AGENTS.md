@@ -102,5 +102,5 @@ start, so delete those as well.
 - **The installers ship one Python**, named in `.python-version` of the build
   repository, whose scripts refuse any other. Here the `Dockerfile`, `publish.yml`,
   `test-publish.yml` and `documentation.yml` use the same version, `ci.yml` tests it
-  on every system, and the classifiers, `README.md` and `docs/installation.rst`
-  include it. A change of that version changes all of them.
+  on every system, and the classifiers, `README.md`, `docs/installation.rst` and
+  `docs/whats-new.rst` include it. A change of that version changes all of them.
