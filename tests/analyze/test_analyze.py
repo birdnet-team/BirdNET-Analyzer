@@ -171,6 +171,8 @@ def test_analyze_cli_accepts_full_parser_surface(mock_run_inference, env):
     assert call_kwargs["bandpass_fmin"] == 100
     assert call_kwargs["bandpass_fmax"] == 10000
     assert call_kwargs["sigmoid_sensitivity"] == 1.2
+    assert call_kwargs["overlap_duration_s"] == 0.5
+    assert call_kwargs["speed"] == 1.1
 
 
 def test_analyze_with_real_custom_classifier(env):
@@ -212,68 +214,6 @@ def test_analyze_with_real_custom_classifier_and_species_list(env):
         for row in reader:
             assert row["Common Name"] in valid_species, (
                 f"Label not in species list: {row['Common Name']}"
-            )
-
-
-@pytest.mark.parametrize(("audio_speed", "overlap"), [(5, 2), (0.2, 0)])
-def test_analyze_with_speed_up_and_overlap(env, audio_speed, overlap):
-    file_length = 120
-    precision = 100
-    seq_length = 3.0
-    step_size = round((seq_length - overlap) * audio_speed, precision // 10)
-    expected_start_timestamps = [
-        e / precision
-        for e in range(0, int(file_length * precision), int(step_size * precision))
-    ]
-    expected_end_timestamps = [
-        e / precision
-        for e in range(
-            round(seq_length * audio_speed * precision),
-            int(file_length * precision) + 1,
-            int(step_size * precision),
-        )
-    ]
-
-    while len(expected_end_timestamps) < len(expected_start_timestamps):
-        if file_length - expected_start_timestamps[-1] >= 1 * audio_speed:
-            expected_end_timestamps.append(file_length)
-        else:
-            expected_start_timestamps.pop()
-
-    analyze(
-        SOUNDSCAPE,
-        env["output_dir"],
-        birdnet="2.4",
-        audio_speed=audio_speed,
-        top_n=1,
-        overlap=overlap,
-        min_conf=0,
-    )
-
-    output_file = os.path.join(env["output_dir"], "BirdNET_SelectionTable.txt")
-    assert os.path.exists(output_file)
-
-    with open(output_file) as f:
-        lines = f.readlines()[1:]
-        atol = 3e-4
-
-        for expected_start, expected_end, line in zip(
-            expected_start_timestamps, expected_end_timestamps, lines, strict=True
-        ):
-            parts = line.strip().split("\t")
-            actual_start = float(parts[1])
-            actual_end = float(parts[2])
-            np.testing.assert_allclose(
-                actual_start,
-                expected_start,
-                atol=atol,
-                err_msg="Start time does not match expected value",
-            )
-            np.testing.assert_allclose(
-                actual_end,
-                expected_end,
-                atol=atol,
-                err_msg="End time does not match expected value",
             )
 
 

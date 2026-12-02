@@ -39,8 +39,13 @@ jobs:
       # One slow runner must not cancel the other lanes' results.
       fail-fast: false
       matrix:
+        # Every system once, on the Python of the Linux packages and the Docker
+        # image; the oldest supported Python where a run is cheapest.
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.13"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,6 +101,7 @@ jobs:
         with:
           path: ${{ env.BIRDNET_APP_DATA }}
           key: ${{ steps.models-cache.outputs.cache-primary-key }}
+      # The export conversions are TensorFlow's, the same on every system, and take
+      # 5 to 7 minutes on the macOS runner.
       - name: Run tests
-        run: |
-          python -m pytest --durations=25
+        run: python -m pytest --durations=25 ${{ runner.os != 'Linux' && '--ignore=tests/train/test_export.py' || '' }}

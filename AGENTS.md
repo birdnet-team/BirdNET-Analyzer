@@ -31,6 +31,35 @@ outside pytest. Do the same locally if a first run times out:
 Run `ruff check` and `python -m pytest`. **The ruff version is pinned in two
 places** — the `[dev]` extra and `lint.yml` — and has to be bumped in both.
 
+## Tests
+
+**The `birdnet` library is the tested core; this suite covers what the Analyzer
+adds.** Segmenting, resampling, inference, downloads and the times of the results
+are the library's and are tested there, far more thoroughly. A test here checks what
+this repository does with them: which arguments reach the library, what lands in the
+result files, what the user is told. The real models run where the product's output
+is the point — about one journey per user path (analyse, train then analyse, embed
+and search, cut segments, evaluate) — not to check a parameter the model never sees.
+
+**There is no coverage goal, least of all for the GUI.** A change does not need a
+test by default. Add one when it would catch a regression a user would notice and no
+existing test already fails for it. A bug fix gets one test for the bug, not one per
+branch of the fix. Extend or parametrize an existing test before writing a new one,
+and remove the tests your change makes redundant.
+
+A test earns its place if its name states a behaviour, it fails on a plausible bug
+in *our* code (not in pandas, scikit-learn, gradio or the library), and it survives
+a refactor that keeps the behaviour. So no test per method, no tests of type guards,
+no mocks asserting other mocks, no assertions on private names. GUI tests call a
+tab's handlers directly and check the wiring; layout, visibility and CSS are checked
+by eye.
+
+**Every test is paid for on every lane of every run**, and the macOS runner needs
+two to five times as long as the Linux one for anything that loads a model. Share
+an expensive artefact (an export, a trained classifier, a database) through a
+module-scoped fixture, and read the `--durations` list CI prints before handing back
+a change that adds a real-model test.
+
 ## Architecture
 
 `birdnet_analyzer` wraps the `birdnet` library, which does the actual inference.
