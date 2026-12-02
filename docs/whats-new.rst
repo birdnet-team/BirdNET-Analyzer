@@ -357,7 +357,7 @@ A Python (pip) installation
 """""""""""""""""""""""""""
 
 Yes, with ``pip install --upgrade birdnet_analyzer`` (add the extras you use, such as
-``"birdnet_analyzer[gui]"``) on Python 3.11 to 3.14. The models are downloaded again the
+``"birdnet_analyzer[gui]"``) on Python 3.11 to 3.13. The models are downloaded again the
 first time they are used; the ones version 2.4.0 kept inside the package folder are no
 longer read.
 
@@ -418,7 +418,7 @@ What computer do I need?
 * **macOS:** a Mac with Apple silicon (M1 or newer) and macOS 15 or later.
 * **Linux:** a 64-bit x86 system with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12
   or Fedora 36 and later.
-* **Python package:** Python 3.11 to 3.14.
+* **Python package:** Python 3.11 to 3.13.
 
 BirdNET 3.0 needs more memory and computing time than BirdNET 2.4. The program runs as many
 analyses side by side as fit into the memory of your computer, at most one per processor
