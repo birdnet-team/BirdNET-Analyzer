@@ -89,7 +89,7 @@ Go to https://birdnet.cornell.edu to learn more about the project.
 
 Want to use BirdNET to analyze a large dataset? Don't hesitate to contact us: ccb-birdnet@cornell.edu
 
-**Have a question, remark, or feature request? Please start a new issue thread to let us know. Feel free to submit a pull request.**
+Questions are welcome in the [discussions](https://github.com/birdnet-team/BirdNET-Analyzer/discussions) and on [Reddit](https://www.reddit.com/r/BirdNET_Analyzer/). To report a problem or suggest a feature, use the [issue forms](https://github.com/birdnet-team/BirdNET-Analyzer/issues/new/choose); if you do not use GitHub, write to ccb-birdnet@cornell.edu. Pull requests are welcome.
 
 ## License
 

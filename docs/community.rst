@@ -8,10 +8,11 @@ Community
    usage/projects-map
    birdnetr
    birdnet-tiny
+   report-a-problem
    contribute
 
 Projects and tools built on BirdNET, the BirdNET packages for R and for microcontrollers,
-and how to contribute to BirdNET-Analyzer.
+and how to report a problem or contribute to BirdNET-Analyzer.
 
 .. container:: bn-cards
 
@@ -41,6 +42,12 @@ and how to contribute to BirdNET-Analyzer.
 
    .. container:: bn-card
 
+      :doc:`report-a-problem`
+
+      Where to report an error or suggest an improvement, and what to include.
+
+   .. container:: bn-card
+
       :doc:`contribute`
 
-      Share ideas, report problems, and improve the code or this documentation.
+      Improve the code or this documentation.
