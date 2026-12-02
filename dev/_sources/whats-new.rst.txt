@@ -470,7 +470,6 @@ Where can I get help?
 
 Ask questions in the `discussions
 <https://github.com/birdnet-team/BirdNET-Analyzer/discussions>`_ or on `Reddit
-<https://www.reddit.com/r/BirdNET_Analyzer/>`_, and report problems in the `issue tracker
-<https://github.com/birdnet-team/BirdNET-Analyzer/issues>`_; the GUI's log files help us find
-the cause (see :doc:`usage/gui`). For large projects, write to ccb-birdnet@cornell.edu. The
+<https://www.reddit.com/r/BirdNET_Analyzer/>`_, and report problems as described under
+:doc:`report-a-problem`. For large projects, write to ccb-birdnet@cornell.edu. The
 :doc:`faq` answers more general questions about BirdNET.

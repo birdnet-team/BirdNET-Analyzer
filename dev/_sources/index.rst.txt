@@ -114,8 +114,8 @@ tools.
 Want to use BirdNET to analyze a large dataset? Don't hesitate to contact us:
 ccb-birdnet@cornell.edu. Questions about using BirdNET-Analyzer are welcome in the
 `discussions <https://github.com/birdnet-team/BirdNET-Analyzer/discussions>`_ and on
-`Reddit <https://www.reddit.com/r/BirdNET_Analyzer/>`_; problems and feature requests in
-the `issue tracker <https://github.com/birdnet-team/BirdNET-Analyzer/issues>`_.
+`Reddit <https://www.reddit.com/r/BirdNET_Analyzer/>`_; for problems and feature requests,
+see :doc:`report-a-problem`.
 
 .. _citing:
 
