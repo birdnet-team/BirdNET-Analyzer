@@ -128,3 +128,8 @@ start, so delete those as well.
   decide what ships, so a new subpackage or data file that is not listed there is
   silently missing from the install. `.dockerignore` is separate and needs its own
   update for new top-level cruft.
+- **The installers ship one Python**, named in `.python-version` of the build
+  repository, whose scripts refuse any other. Here the `Dockerfile`, `publish.yml`,
+  `test-publish.yml` and `documentation.yml` use the same version, `ci.yml` tests it
+  on every system, and the classifiers, `README.md` and `docs/installation.rst`
+  include it. A change of that version changes all of them.

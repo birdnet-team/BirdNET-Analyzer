@@ -39,10 +39,10 @@ jobs:
       # One slow runner must not cancel the other lanes' results.
       fail-fast: false
       matrix:
-        # Every system once, on the Python of the Linux packages and the Docker
-        # image; the oldest supported Python where a run is cheapest.
+        # Every system once, on the Python the installers and the Docker image ship;
+        # the oldest supported Python where a run is cheapest.
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.13"]
+        python-version: ["3.14"]
         include:
           - os: ubuntu-latest
             python-version: "3.11"
