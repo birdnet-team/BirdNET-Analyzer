@@ -27,7 +27,7 @@ BirdNET 3.0 is also a larger model and takes longer per recording than 2.4. The 
 itself got faster: with ``--birdnet 2.4`` an analysis needs less time than in v2.4.0. So
 with the default model a folder of many files can take longer than before, while a single
 long recording gains from the parallel processing within a file. One hour of audio in
-six files on a MacBook Air M1: 31 s in v2.4.0, 22 s with ``--birdnet 2.4``, 62 s with the
+six files on a Mac laptop with Apple M1: 31 s in v2.4.0, 22 s with ``--birdnet 2.4``, 62 s with the
 default model.
 
 **What to do.** To keep the previous acoustic model, select the 2.4 model explicitly:
