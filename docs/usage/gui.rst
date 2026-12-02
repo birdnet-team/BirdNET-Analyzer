@@ -224,11 +224,13 @@ progress is discarded and the analysis starts over. Output settings such as the 
 type or additional columns may be changed freely. See :ref:`resumable-analysis` for the
 details.
 
+.. _log-files:
+
 Log files
 ---------
 
-The installed application keeps two files that help to find the cause of a problem. Please attach them when you report
-one on `GitHub <https://github.com/birdnet-team/BirdNET-Analyzer/issues>`_.
+The installed application keeps two files that help to find the cause of a problem. Please attach them when you
+:doc:`report one <../report-a-problem>`.
 
 - ``error_log.txt`` holds the errors, which the **Settings** tab shows as well.
 - ``logs.txt`` holds everything else the application prints. On Linux it is written when the application was started

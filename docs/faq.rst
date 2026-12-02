@@ -19,6 +19,11 @@ BirdNET-Analyzer can be installed using different methods, including:
 - | **From source**: Clone the repository and install it with pip, as described under :ref:`installation`.
 - | **Docker**: Run the analysis and the other tools of the base package in the image described under :doc:`usage/docker`.
 
+Where do I report a problem?
+----------------------------
+
+:doc:`report-a-problem` describes how to report an error or suggest an improvement, on GitHub or by email, and what to include.
+
 What licenses are used in BirdNET-Analyzer?
 -------------------------------------------
 
