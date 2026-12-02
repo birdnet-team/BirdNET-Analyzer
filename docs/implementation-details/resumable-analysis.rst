@@ -1,6 +1,6 @@
 .. _resumable-analysis:
 
-Resumable Analysis
+Resumable analysis
 ==================
 
 When you analyze a directory of audio files, BirdNET-Analyzer keeps a crash-safe

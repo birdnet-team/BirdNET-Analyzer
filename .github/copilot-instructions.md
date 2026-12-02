@@ -49,10 +49,11 @@ can be judged from the diff text alone.
   That is the runner, not a performance regression introduced by the PR.
 - **Model downloads dominate a cold run.** The `birdnet` dependency fetches roughly
   120 MB (acoustic), 35 MB (geo) and 380 MB (perch-v2) on first use, cached via
-  `BIRDNET_APP_DATA`. Editing `pyproject.toml` changes the cache key, though the
-  prefix restore-key usually still hits. A slow job or a test tripping the 120s
-  per-test timeout right after a dependency change is expected, and is not evidence
-  that the PR made the code slower.
+  `BIRDNET_APP_DATA`. The cache key follows the installed `birdnet` and the model
+  list in `ci.yml`, and no older entry is restored, so the first run after a
+  `birdnet` release or an edit of that list downloads every model in every job. A
+  slow job or a test tripping the 120s per-test timeout right after a dependency
+  change is expected, and is not evidence that the PR made the code slower.
 - **Style and formatting are ruff's job** (line length 88). Do not comment on
   formatting, import order, or quote style that the pinned ruff version already
   governs.

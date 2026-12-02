@@ -177,6 +177,7 @@ def build_review_tab() -> None:
                         loc.localize("review-tab-file-matrix-neg-header"),
                     ],
                     interactive=False,
+                    buttons=[],
                     elem_id="segments-results-grid",
                 )
 

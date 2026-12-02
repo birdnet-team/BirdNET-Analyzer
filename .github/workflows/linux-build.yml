@@ -72,7 +72,6 @@ jobs:
           (cd /opt && /tmp/appimagetool --appimage-extract >/dev/null)
           ln -s /opt/squashfs-root/AppRun /usr/local/bin/appimagetool
       # Must stay after checkout, which would clean the restored models away.
-      # The test workflow's entries are a superset, reachable through the prefix.
       - name: Cache birdnet models
         uses: actions/cache@v6
         with:

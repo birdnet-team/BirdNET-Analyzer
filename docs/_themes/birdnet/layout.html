@@ -1,0 +1,153 @@
+{%- extends "basic/layout.html" %}
+{%- set bn_wide = meta and meta.get("bn-layout") == "wide" %}
+{%- set bn_repo = "https://github.com/birdnet-team/BirdNET-Analyzer" %}
+
+{%- macro icon(name) -%}
+<svg class="bn-icon" aria-hidden="true"><use href="#bi-{{ name }}"/></svg>
+{%- endmacro %}
+
+{%- block extrahead %}
+    <link rel="preload" href="{{ pathto('_static/fonts/inter-latin-opsz-normal.woff2', 1) }}" as="font" type="font/woff2" crossorigin>
+    <script src="{{ pathto('_static/birdnet.js', 1) }}" defer></script>
+    {{ super() }}
+{%- endblock %}
+
+{%- block body_tag %}<body class="{% if bn_wide %}bn-wide{% endif %}">{% endblock %}
+
+{%- block header %}
+{% include "icons.html" %}
+<a class="bn-skip" href="#bn-main">Skip to content</a>
+<header class="bn-header">
+  <div class="bn-header-inner">
+    <button class="bn-nav-toggle" type="button" aria-controls="bn-nav" aria-expanded="false" aria-label="Open the navigation">{{ icon("list") }}</button>
+    <a class="bn-brand" href="{{ pathto(root_doc) }}">
+      <img src="{{ pathto('_static/img/birdnet-logo.png', 1) }}" alt="" width="32" height="32">
+      <span>BirdNET-Analyzer</span>
+    </a>
+    <span class="bn-version-slot" title="Documentation version">{{ version }}</span>
+    <nav class="bn-topnav" aria-label="Sections">
+      {%- for s in bn_sections %}
+      <a class="bn-topnav-link{% if s.active %} active{% endif %}" href="{{ s.link }}"{% if s.active %} aria-current="true"{% endif %}>{{ s.title }}{% if s.badge %}<span class="bn-badge">{{ s.badge }}</span>{% endif %}</a>
+      {%- endfor %}
+    </nav>
+    <form class="bn-search" action="{{ pathto('search') }}" method="get" role="search">
+      {{ icon("search") }}
+      <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    </form>
+    <a class="bn-header-icon" href="{{ bn_repo }}" title="BirdNET-Analyzer on GitHub" aria-label="BirdNET-Analyzer on GitHub">{{ icon("github") }}</a>
+  </div>
+</header>
+{%- endblock %}
+
+{%- block relbar1 %}{% endblock %}
+{%- block relbar2 %}{% endblock %}
+
+{%- block content %}
+<div class="bn-page{% if display_toc and not bn_wide %} bn-has-toc{% endif %}{% if not bn_sidebar %} bn-no-tree{% endif %}">
+  <aside class="bn-sidebar" id="bn-nav" aria-label="Navigation">
+    <div class="bn-sidebar-inner">
+      <form class="bn-drawer-search" action="{{ pathto('search') }}" method="get" role="search">
+        {{ icon("search") }}
+        <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+      </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">{{ version }}</span></p>
+      <nav class="bn-drawer-sections" aria-label="Sections">
+        <a href="{{ pathto(root_doc) }}">Home</a>
+        {%- for s in bn_sections %}
+        <a class="{% if s.active %}active{% endif %}" href="{{ s.link }}">{{ s.title }}</a>
+        {%- endfor %}
+      </nav>
+      {%- if bn_sidebar %}
+      <nav class="bn-tree-nav" aria-label="{{ bn_section.title|striptags|e }}">
+        <a class="bn-tree-title{% if bn_section.active %} active{% endif %}" href="{{ bn_section.link }}">{{ bn_section.title }}</a>
+        <ul class="bn-tree">
+          {%- for item in bn_sidebar recursive %}
+          <li class="{% if item.current %}current{% endif %}{% if item.active %} active{% endif %}">
+            <a href="{{ item.link }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+            {%- if item.children %}<ul>{{ loop(item.children) }}</ul>{% endif %}
+          </li>
+          {%- endfor %}
+        </ul>
+      </nav>
+      {%- endif %}
+    </div>
+  </aside>
+  <div class="bn-scrim" hidden></div>
+
+  <main class="bn-main" id="bn-main">
+    <div class="bn-banner-slot"></div>
+    {%- if bn_section and not bn_section.active and not bn_wide %}
+    <p class="bn-label"><a href="{{ bn_section.link }}">{{ bn_section.title }}</a></p>
+    {%- endif %}
+    <div class="body bn-article" role="main">
+      {% block body %}{% endblock %}
+    </div>
+    {%- if not bn_wide and (prev or next) %}
+    <nav class="bn-pager" aria-label="Previous and next page">
+      {%- if prev %}
+      <a class="bn-pager-prev" href="{{ prev.link|e }}">{{ icon("chevron-left") }}<span><small>Previous</small>{{ prev.title }}</span></a>
+      {%- endif %}
+      {%- if next %}
+      <a class="bn-pager-next" href="{{ next.link|e }}"><span><small>Next</small>{{ next.title }}</span>{{ icon("chevron-right") }}</a>
+      {%- endif %}
+    </nav>
+    {%- endif %}
+  </main>
+
+  {%- if display_toc and not bn_wide %}
+  <aside class="bn-toc" aria-label="On this page">
+    <p class="bn-toc-title">On this page</p>
+    {{ toc }}
+  </aside>
+  {%- endif %}
+</div>
+{%- endblock %}
+
+{%- block footer %}
+<footer class="bn-footer">
+  <div class="bn-footer-inner">
+    <div class="bn-footer-brand">
+      <a class="bn-brand" href="https://birdnet.cornell.edu">
+        <img src="{{ pathto('_static/img/birdnet-logo.png', 1) }}" alt="" width="32" height="32">
+        <span>BirdNET</span>
+      </a>
+      <p>BirdNET-Analyzer is open-source software for analyzing large collections of sound
+        recordings with the BirdNET models. It is developed by the K. Lisa Yang Center for
+        Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz University
+        of Technology.</p>
+      <div class="bn-partners">
+        <img src="{{ pathto('_static/img/cornell-yang-logo-white.png', 1) }}" alt="Cornell Lab of Ornithology, K. Lisa Yang Center for Conservation Bioacoustics" height="30">
+        <img src="{{ pathto('_static/img/tu-chemnitz-logo-white.png', 1) }}" alt="Chemnitz University of Technology" height="45">
+      </div>
+      <p class="bn-copyright">&copy; {{ copyright }}</p>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Documentation</p>
+      <ul>
+        {%- for s in bn_sections %}
+        <li><a href="{{ s.link }}">{{ s.title }}</a></li>
+        {%- endfor %}
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Get help</p>
+      <ul>
+        <li><a href="{{ bn_repo }}/discussions">Discussions</a></li>
+        <li><a href="{{ bn_repo }}/issues">Report a problem</a></li>
+        <li><a href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit community</a></li>
+        <li><a href="mailto:ccb-birdnet@cornell.edu">Contact</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">BirdNET</p>
+      <ul>
+        <li><a href="https://birdnet.cornell.edu">birdnet.cornell.edu</a></li>
+        <li><a href="https://birdnet.cornell.edu/app/">BirdNET App</a></li>
+        <li><a href="https://birdnet.cornell.edu/live-app/">BirdNET Live App</a></li>
+        <li><a href="https://birdnet.cornell.edu/birdnet-pi/">BirdNET-Pi</a></li>
+        <li><a href="{{ bn_repo }}">Source code</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+{%- endblock %}

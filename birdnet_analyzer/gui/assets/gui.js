@@ -127,8 +127,38 @@ function init() {
         }, true);
     }
 
+    // gradio's player reads currentTime twice per timeupdate and seeks when the two
+    // differ; in WebKit the clock runs on between reads.
+    function steadyPlayerClock() {
+        const clock = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime");
+
+        document.addEventListener("timeupdate", function (event) {
+            const player = event.target;
+
+            if (!(player instanceof HTMLMediaElement) || Object.hasOwn(player, "currentTime")) return;
+
+            let held;
+
+            Object.defineProperty(player, "currentTime", {
+                get() {
+                    if (held === undefined) {
+                        held = clock.get.call(player);
+                        queueMicrotask(() => { held = undefined; });
+                    }
+
+                    return held;
+                },
+                set(value) {
+                    held = undefined;
+                    clock.set.call(player, value);
+                },
+            });
+        }, true);
+    }
+
     checkForNewerVersion();
     markDetectionsAtPlayhead();
     overwriteStyles();
     bindReviewKeyShortcuts();
+    steadyPlayerClock();
 }

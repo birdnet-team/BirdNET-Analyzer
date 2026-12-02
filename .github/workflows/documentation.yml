@@ -125,6 +125,13 @@ jobs:
           fi
           # Doctrees in a temp dir so they don't end up in the deployed site.
           sphinx-build -E -d "$RUNNER_TEMP/doctrees" $EXTRA docs _build
+      - name: Upload the pages of a pull request for viewing
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview
+          path: _build
+          retention-days: 14
       - name: Check out site chrome from main
         if: ${{ steps.target.outputs.dest != '' }}
         uses: actions/checkout@v7

@@ -2127,6 +2127,7 @@ def model_selection(
             headers=[loc.localize("model-selection-facts-classes-label")],
             max_height=200,
             show_label=False,
+            buttons=[],
             visible=selected_model == CUSTOM_CLASSIFIER
             and classifier_labels is not None,
         )
@@ -2284,6 +2285,7 @@ def species_lists(
             headers=[loc.localize("species-list-header")],
             max_height=200,
             show_label=False,
+            buttons=[],
             visible=selected_species_list == CUSTOM_SPECIES and bool(species_rows),
         )
 
