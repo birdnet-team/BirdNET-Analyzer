@@ -157,7 +157,7 @@ On Windows, the models folder is ``C:\Users\<Your user name>\Raven Pro 1.6\Model
 Python Package
 --------------
 
-BirdNET-Analyzer is on `PyPI <https://pypi.org/project/birdnet-analyzer/>`_ and needs Python 3.11 to 3.13:
+BirdNET-Analyzer is on `PyPI <https://pypi.org/project/birdnet-analyzer/>`_ and needs Python 3.11 to 3.14:
 
 .. code-block:: bash
 
@@ -212,7 +212,7 @@ For any feature request or questions regarding `birdnet`, please add an issue or
 Command line installation
 -------------------------
 
-Requires Python 3.11 to 3.13.
+Requires Python 3.11 to 3.14.
 
 Clone the repository
 
