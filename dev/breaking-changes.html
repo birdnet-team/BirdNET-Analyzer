@@ -7,7 +7,7 @@
 
     <title>Breaking changes in detail &#8212; BirdNET-Analyzer documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=c309799c" />
-    <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=3eed47c4" />
+    <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=559ed0c4" />
     <script src="_static/documentation_options.js?v=3ce10a4d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
@@ -173,7 +173,7 @@ updated taxonomy. Do not mix or compare 3.0 result files with v2.4 ones.</p>
 itself got faster: with <code class="docutils literal notranslate"><span class="pre">--birdnet</span> <span class="pre">2.4</span></code> an analysis needs less time than in v2.4.0. So
 with the default model a folder of many files can take longer than before, while a single
 long recording gains from the parallel processing within a file. One hour of audio in
-six files on a MacBook Air M1: 31 s in v2.4.0, 22 s with <code class="docutils literal notranslate"><span class="pre">--birdnet</span> <span class="pre">2.4</span></code>, 62 s with the
+six files on a Mac laptop with Apple M1: 31 s in v2.4.0, 22 s with <code class="docutils literal notranslate"><span class="pre">--birdnet</span> <span class="pre">2.4</span></code>, 62 s with the
 default model.</p>
 <p><strong>What to do.</strong> To keep the previous acoustic model, select the 2.4 model explicitly:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>birdnet-analyze<span class="w"> </span>INPUT<span class="w"> </span>--birdnet<span class="w"> </span><span class="m">2</span>.4
