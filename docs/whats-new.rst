@@ -44,8 +44,8 @@ What's new in BirdNET-Analyzer 3.0
            <h2>Classes of BirdNET 3.0 and BirdNET 2.4</h2>
            <p>BirdNET 3.0 has 11,725 classes, BirdNET 2.4 has 6,522. Besides more bird
              species, BirdNET 3.0 covers insects, amphibians, mammals, fish and reptiles, and
-             other sounds such as engines and sirens. It has no classes for human voices,
-             which BirdNET 2.4 has.</p>
+             other sounds such as engines and sirens. People are one class, <em>Human</em>,
+             where BirdNET 2.4 has three classes for human sounds.</p>
          </div>
          <p class="bn-note">BirdNET 3.0 analyzes 3-second segments at a sample rate of
            32 kHz. BirdNET 2.4 and Perch v2 remain available under
@@ -82,12 +82,18 @@ What's new in BirdNET-Analyzer 3.0
            <p>WABAD is a public set of expert-annotated soundscape recordings from 66 sites
              on six continents. On it, BirdNET 3.0 reaches about twice the average precision
              of BirdNET 2.4. Among the five models the BirdNET team compared, BirdNET 3.0
-             has the highest average precision overall and in five of the seven regions.</p>
+             has the highest average precision overall and in five of the seven regions. In
+             Africa and Asia, BirdCODE is ahead, a model BirdNET-Analyzer does not offer.</p>
          </div>
-         <p class="bn-note">Average precision over all 3-second windows and species, on the
-           945 bird species that all compared models can predict. The table shows the three
-           models BirdNET-Analyzer offers. Africa and Asia have only four and two sites.
-           Perch v2 is called Perch 2.0 in the report. Method and per-species results:
+         <p class="bn-note"><a href="best-practices/evaluation-tool.html#eval-metrics">Average
+           precision</a>, computed once over all 3-second windows and species together and
+           not as a mean over the species, on the 945 bird species that all compared models
+           can predict. Perch v2, called Perch 2.0 in the report, was given 5 seconds of
+           audio around each window. The table shows the three models BirdNET-Analyzer
+           offers. Africa and Asia have only four and two sites. All models learned from
+           public sound archives, so it cannot be ruled out that some were trained on
+           recordings from the same places or recordists as WABAD. Method and per-species
+           results:
            <a href="https://github.com/birdnet-team/birdnet-V3.0-dev/blob/main/docs/wabad.md">BirdNET 3.0 on WABAD</a>.</p>
        </div>
        <figure class="bn-chart">
@@ -233,10 +239,14 @@ A project that is only partly analyzed
 
 Yes, if you either keep analyzing the project with BirdNET 2.4, which version 3.0 still
 offers, or analyze all of its recordings again with BirdNET 3.0. Results of the two models
-should not be mixed. There is one exception: for recordings with a sample rate below
-44.1 kHz, and with an audio speed modification or a minimum bandpass frequency, BirdNET 2.4
-scores differently than it did in 2.4.0. Finish such a project with 2.4.0 before you
-update. See :ref:`upgrade-2-4-scores`.
+should not be mixed. There is one exception: BirdNET 2.4 scores differently than it did
+in 2.4.0 in each of these cases:
+
+* the recordings have a sample rate below 44.1 kHz, such as 24 or 32 kHz;
+* you use an audio speed modification;
+* you use a minimum bandpass frequency.
+
+Finish such a project with 2.4.0 before you update. See :ref:`upgrade-2-4-scores`.
 
 .. _faq-update-thresholds:
 
@@ -264,8 +274,9 @@ results afterwards. See :ref:`upgrade-other-animals`.
 A project that looks for human voices
 """""""""""""""""""""""""""""""""""""
 
-Yes, with BirdNET 2.4, which version 3.0 still offers. BirdNET 3.0 has no classes for
-human voices. See :ref:`upgrade-human-voices`.
+Yes. BirdNET 3.0 has one class for people, *Human*, where BirdNET 2.4 has *Human vocal*,
+*Human whistle* and *Human non-vocal*; look for the new name, or keep analyzing with
+BirdNET 2.4, which version 3.0 still offers. See :ref:`upgrade-human-voices`.
 
 .. _faq-update-classifiers:
 
@@ -369,7 +380,7 @@ Yes. The installers contain BirdNET 3.0 and its model for species by location, s
 with the default model need no connection. Other models are downloaded the first time they
 are used: BirdNET 2.4 (77 MB, already part of the Mac app), its model for species by
 location (46 MB) and Perch v2 (379 MB), as well as the model a training needs for some
-export formats. To bring them to a computer that stays offline, see :ref:`installation`.
+export formats. To bring them to a computer that stays offline, see :ref:`Computers without internet access <install-offline>`.
 
 About version 3.0
 ^^^^^^^^^^^^^^^^^

@@ -6,15 +6,26 @@ Installation
 GUI installer
 -------------
 
-You can download the latest BirdNET-Analyzer installer for Windows and MacOS from our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. This installer provides an easy setup process for running BirdNET-Analyzer on your system. Make sure to check to select the correct installer for your system.
+Installers for Windows and macOS and packages for Linux are attached to each release on our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. Download the file for your system; the sections below name the files.
 
 .. note::
     The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.
 
-Windows Package Manager
------------------------
+Windows
+-------
 
-On Windows, once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:
+1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 770 MB).
+2. Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
+   :guilabel:`Install for me only (recommended)` needs no administrator rights.
+3. Accept the license and follow the remaining pages; you can keep the suggested folder.
+4. Start BirdNET-Analyzer from the Start menu. :doc:`usage/gui` describes the window.
+
+The program takes about 2.4 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
+all users; :ref:`faq-update-2-4-0` says what is kept. To remove the program, use :guilabel:`Apps` in the Windows
+settings.
+
+Once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:
 
 .. code-block:: powershell
 
@@ -100,6 +111,8 @@ space; models that are already downloaded stay where they are and have to be mov
 Setting the environment variable ``BIRDNET_APP_DATA`` to a directory overrides both. A pip installation without
 either uses the directory of the ``birdnet`` library (``%APPDATA%\birdnet``,
 ``~/Library/Application Support/birdnet`` or ``~/.local/share/birdnet``).
+
+.. _install-offline:
 
 **Computers without internet access.** Models the installer does not contain have to come from a computer that is
 online and runs the same BirdNET-Analyzer version. There, run one analysis with each model you need. For training,

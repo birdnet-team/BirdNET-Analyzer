@@ -34,14 +34,19 @@ still offered, or analyze all of the project's recordings again with BirdNET 3.0
 
 .. _upgrade-2-4-scores:
 
-BirdNET 2.4 scores some recordings a little differently than in 2.4.0
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 2.4 scores some recordings differently than in 2.4.0
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 For recordings with a sample rate of 44.1 kHz or more, BirdNET 2.4 finds the same
-detections as in 2.4.0. It scores differently for recordings with a lower sample rate,
-such as 32 or 24 kHz, and when you use the :guilabel:`Audio speed modification` or a *Minimum
-bandpass frequency*. On twenty field recordings at 32 kHz, about one detection in six
-above a confidence of 0.25 was found by only one of the two versions.
+detections as in 2.4.0. It scores differently in each of these cases:
+
+* the recordings have a lower sample rate, such as 32 or 24 kHz;
+* you use the :guilabel:`Audio speed modification`;
+* you use a *Minimum bandpass frequency*, or, to a small degree, a *Maximum bandpass
+  frequency*.
+
+On twenty field recordings at 32 kHz, about one detection in six above a confidence of
+0.25 was found by only one of the two versions.
 
 **What to do:** If your recordings fall under one of these cases, finish a running
 project with 2.4.0 before you update, or analyze all of it again with the new version.
@@ -60,15 +65,18 @@ you want, or remove the other groups from the results afterwards.
 
 .. _upgrade-human-voices:
 
-BirdNET 3.0 does not detect human voices
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 3.0 has one class for people
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 BirdNET 2.4 has the classes *Human vocal*, *Human whistle* and *Human non-vocal*, which
-some projects use to find recordings with people in them. BirdNET 3.0 has none of them.
-Its 16 classes for other sounds are engines, aircraft, sirens and similar noises (see
+some projects use to find recordings with people in them. BirdNET 3.0 has one class
+instead: *Human* (*Homo sapiens*), a species among the mammals. Its 16 classes for other
+sounds are engines, aircraft, sirens and similar noises (see
 :ref:`the FAQ <faq-non-event-classes>`). The dog is a species of its own, *Domestic Dog*.
 
-**What to do:** To find human voices, analyze with BirdNET 2.4.
+**What to do:** Look for *Human* where you looked for the three classes. A script, filter
+or species list that names the old classes does not find it. To keep the three classes,
+analyze with BirdNET 2.4.
 
 .. _upgrade-names:
 
@@ -82,7 +90,8 @@ argentatus*, the Herring Gull, is now the European Herring Gull only; the Americ
 Herring Gull is *Larus smithsonianus*.
 
 **What to do:** Check the names when you compare new results with older ones, or when a
-spreadsheet or script picks species by name.
+spreadsheet or script picks species by name. :ref:`species-names-2-4-3-0` has a table of
+all names of BirdNET 2.4 with their names in BirdNET 3.0.
 
 .. _upgrade-species-lists:
 
@@ -108,8 +117,14 @@ The :guilabel:`Batch analysis` tab writes one result table for all recordings of
 Version 2.4.0 wrote one table per recording, and a combined one only if you checked
 :guilabel:`Combine selection tables`.
 
+In the Raven selection table for all recordings, ``Begin Time (s)`` counts on from the
+first recording to the last; the time within a recording is in ``File Offset (s)``. A
+table per recording, as 2.4.0 wrote it by default, has the time within the recording in
+both.
+
 **What to do:** For one table per recording, check :guilabel:`Split tables by input file`.
-Analyze into a new, empty output folder, so that old and new tables do not get mixed.
+Analyze into a new, empty output folder, so that old and new tables do not get mixed. If
+a script or spreadsheet of yours reads the times, see :ref:`gui-result-files`.
 
 .. _upgrade-table-columns:
 
@@ -152,8 +167,8 @@ wma files, which only worked on computers with an additional decoder installed.
 
 .. _upgrade-model-download:
 
-BirdNET 2.4 is downloaded the first time you use it
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BirdNET 2.4 may need a download before its first use
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The installers contain BirdNET 3.0 and its model for species by location, so analyses
 with the default model work without an internet connection. BirdNET 2.4 (77 MB) is
@@ -165,7 +180,7 @@ every model and whether it is on your computer.
 
 **What to do:** For a computer that will be offline, for example in the field, run one
 analysis with each model you need while it is still online. See
-:ref:`installation` for details.
+:ref:`Computers without internet access <install-offline>` for details.
 
 .. _upgrade-speed:
 
@@ -173,8 +188,10 @@ A folder of many recordings can take longer
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 BirdNET 3.0 is a larger model than BirdNET 2.4 and needs more time per recording. The
-program itself got faster, and it now processes a long recording in parallel, so a
-single long recording is analyzed faster than before, while a folder of many recordings
+program itself got faster, and it now processes a long recording in parallel. With the
+same model, a single long recording is therefore analyzed faster than before; with
+BirdNET 3.0, a 60-minute recording was faster than in 2.4.0 on two of three test
+computers and slower on the third (see :doc:`whats-new`). A folder of many recordings
 can take longer. One hour of audio in six files, on a MacBook Air M1: 31 seconds in
 2.4.0, 22 seconds with BirdNET 2.4 in the new version, 62 seconds with BirdNET 3.0.
 
@@ -189,9 +206,6 @@ Some settings moved or were removed
   continues where it stopped, with the :guilabel:`Pause` and :guilabel:`Continue analysis` buttons; a
   finished analysis runs again from the start. :guilabel:`Threads` became :guilabel:`Workers`, which the
   program sets by itself unless you uncheck :guilabel:`Automatic worker count`.
-* :guilabel:`Use top N species` now keeps only detections above the :guilabel:`Minimum confidence`; 2.4.0
-  ignored the threshold with it. Lower the threshold to get the top N regardless of
-  their scores.
 * :guilabel:`Species`: lists are sorted alphabetically; sorting by frequency is gone. Lists for a
   location come from the BirdNET 3.0 location model and can include insects and other
   groups.
@@ -220,8 +234,9 @@ as the :guilabel:`Base model` in the :guilabel:`Train` tab.
 The same training data give a different classifier
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Training uses new default settings and keeps whole recordings apart for validation, so
-segments of one recording no longer test each other. A training therefore gives another,
+Training uses new default settings and keeps whole files apart for validation, so
+segments of one file no longer test each other. Clips that were cut from one recording
+before the training count as separate files. A training therefore gives another,
 usually better classifier than in 2.4.0, with other confidence scores, and reports other
 validation scores, which cannot be compared with those of 2.4.0.
 
@@ -273,8 +288,9 @@ reported as an error instead of being scored as zero.
 If you use the command line or scripts
 --------------------------------------
 
-Some options were removed or renamed, ``-1`` no longer means "no location", *Top N*
-keeps the minimum confidence, and errors are reported differently. The
+Some options were removed or renamed, ``-1`` no longer means "no location", ``--top_n``
+keeps only detections above ``--min_conf`` (in the GUI, :guilabel:`Use top N species` still
+replaces the minimum confidence), and errors are reported differently. The
 :doc:`technical list of breaking changes <breaking-changes>` covers each of them, and
 what to do. It also has a section for those coming from version 1.x.
 
