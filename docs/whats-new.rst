@@ -81,9 +81,10 @@ What's new in BirdNET-Analyzer 3.0
            <h2>Accuracy on the WABAD benchmark</h2>
            <p>WABAD is a public set of expert-annotated soundscape recordings from 66 sites
              on six continents. On it, BirdNET 3.0 reaches about twice the average precision
-             of BirdNET 2.4. Among the five models the BirdNET team compared, BirdNET 3.0
-             has the highest average precision overall and in five of the seven regions. In
-             Africa and Asia, BirdCODE is ahead, a model BirdNET-Analyzer does not offer.</p>
+             of BirdNET 2.4. The BirdNET team compared five models: the three
+             BirdNET-Analyzer offers, BirdCODE and AudioProtoPNet. BirdNET 3.0 has the
+             highest average precision overall and in every region except Africa and Asia,
+             where BirdCODE is ahead.</p>
          </div>
          <p class="bn-note"><a href="best-practices/evaluation-tool.html#eval-metrics">Average
            precision</a>, computed once over all 3-second windows and species together and
