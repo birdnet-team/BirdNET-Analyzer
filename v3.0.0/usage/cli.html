@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Command line interface &#8212; BirdNET-Analyzer documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=c309799c" />
+    <link rel="stylesheet" type="text/css" href="../_static/birdnet.css?v=3eed47c4" />
+    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"></script>
+    <link rel="icon" href="../_static/birdnet-icon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Models" href="../models.html" />
+    <link rel="prev" title="Reference" href="../reference.html" />
+    <link rel="preload" href="../_static/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../_static/birdnet.js" defer></script>
+     
+  </head><body class="">
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-sprite" aria-hidden="true">
+<symbol id="bi-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
+<symbol id="bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></symbol>
+<symbol id="bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></symbol>
+<symbol id="bi-box-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/><path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/></symbol>
+<symbol id="bi-download" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></symbol>
+<symbol id="bi-arrow-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></symbol>
+<symbol id="bi-chevron-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-chevron-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></symbol>
+<symbol id="bi-clipboard" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/></symbol>
+<symbol id="bi-check2" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-pause-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5 6.25a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0zm3.5 0a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0z"/></symbol>
+<symbol id="bi-sliders" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></symbol>
+<symbol id="bi-hdd-stack" viewBox="0 0 16 16"><path d="M14 10a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM2 9a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2z"/><path d="M5 11.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M14 3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M5 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/></symbol>
+<symbol id="bi-chat-square-text" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-mortarboard" viewBox="0 0 16 16"><path d="M8.211 2.047a.5.5 0 0 0-.422 0l-7.5 3.5a.5.5 0 0 0 .025.917l7.5 3a.5.5 0 0 0 .372 0L14 7.14V13a1 1 0 0 0-1 1v2h3v-2a1 1 0 0 0-1-1V6.739l.686-.275a.5.5 0 0 0 .025-.917zM8 8.46 1.758 5.965 8 3.052l6.242 2.913z"/><path d="M4.176 9.032a.5.5 0 0 0-.656.327l-.5 1.7a.5.5 0 0 0 .294.605l4.5 1.8a.5.5 0 0 0 .372 0l4.5-1.8a.5.5 0 0 0 .294-.605l-.5-1.7a.5.5 0 0 0-.656-.327L8 10.466zm-.068 1.873.22-.748 3.496 1.311a.5.5 0 0 0 .352 0l3.496-1.311.22.748L8 12.46z"/></symbol>
+<symbol id="bi-bar-chart-line" viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></symbol>
+<symbol id="bi-translate" viewBox="0 0 16 16"><path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/><path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm7.138 9.995q.289.451.63.846c-.748.575-1.673 1.001-2.768 1.292.178.217.451.635.555.867 1.125-.359 2.08-.844 2.886-1.494.777.665 1.739 1.165 2.93 1.472.133-.254.414-.673.629-.89-1.125-.253-2.057-.694-2.82-1.284.681-.747 1.222-1.651 1.621-2.757H14V8h-3v1.047h.765c-.318.844-.74 1.546-1.272 2.13a6 6 0 0 1-.415-.492 2 2 0 0 1-.94.31"/></symbol>
+<symbol id="bi-ubuntu" viewBox="0 0 16 16"><path d="M2.273 9.53a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.547Zm9.467-4.984a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546M7.4 13.108a5.54 5.54 0 0 1-3.775-2.88 3.27 3.27 0 0 1-1.944.24 7.4 7.4 0 0 0 5.328 4.465c.53.113 1.072.169 1.614.166a3.25 3.25 0 0 1-.666-1.9 6 6 0 0 1-.557-.091m3.828 2.285a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546m3.163-3.108a7.44 7.44 0 0 0 .373-8.726 3.3 3.3 0 0 1-1.278 1.498 5.57 5.57 0 0 1-.183 5.535 3.26 3.26 0 0 1 1.088 1.693M2.098 3.998a3.3 3.3 0 0 1 1.897.486 5.54 5.54 0 0 1 4.464-2.388c.037-.67.277-1.313.69-1.843a7.47 7.47 0 0 0-7.051 3.745"/></symbol>
+<symbol id="bi-windows" viewBox="0 0 16 16"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4.026 6.378L16 16V8.395zM16 0 7.33 1.244v6.414H16z"/></symbol>
+<symbol id="bi-apple" viewBox="0 0 16 16"><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/></symbol>
+<symbol id="bi-terminal" viewBox="0 0 16 16"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9M3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708z"/><path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="bi-journal-text" viewBox="0 0 16 16"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></symbol>
+<symbol id="bi-question-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"/></symbol>
+<symbol id="bi-people" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></symbol>
+<symbol id="bi-globe2" viewBox="0 0 16 16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></symbol>
+<symbol id="bi-cpu" viewBox="0 0 16 16"><path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></symbol>
+<symbol id="bi-soundwave" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.5 2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-1 0v-11a.5.5 0 0 1 .5-.5m-2 2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m4 0a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m-6 1.5A.5.5 0 0 1 5 6v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m8 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m-10 1A.5.5 0 0 1 3 7v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5m12 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-layers" viewBox="0 0 16 16"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/></symbol>
+<symbol id="bi-clock-history" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/><path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/><path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-exclamation-triangle" viewBox="0 0 16 16"><path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"/><path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/></symbol>
+<symbol id="bi-info-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>
+<symbol id="bi-lightbulb" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></symbol>
+<symbol id="bi-collection" viewBox="0 0 16 16"><path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1zm2-2a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM0 13a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 16 13V6a1.5 1.5 0 0 0-1.5-1.5h-13A1.5 1.5 0 0 0 0 6zm1.5.5A.5.5 0 0 1 1 13V6a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5z"/></symbol>
+<symbol id="bi-bug" viewBox="0 0 16 16"><path d="M4.355.522a.5.5 0 0 1 .623.333l.291.956A5 5 0 0 1 8 1c1.007 0 1.946.298 2.731.811l.29-.956a.5.5 0 1 1 .957.29l-.41 1.352A5 5 0 0 1 13 6h.5a.5.5 0 0 0 .5-.5V5a.5.5 0 0 1 1 0v.5A1.5 1.5 0 0 1 13.5 7H13v1h1.5a.5.5 0 0 1 0 1H13v1h.5a1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 1 1-1 0v-.5a.5.5 0 0 0-.5-.5H13a5 5 0 0 1-10 0h-.5a.5.5 0 0 0-.5.5v.5a.5.5 0 1 1-1 0v-.5A1.5 1.5 0 0 1 2.5 10H3V9H1.5a.5.5 0 0 1 0-1H3V7h-.5A1.5 1.5 0 0 1 1 5.5V5a.5.5 0 0 1 1 0v.5a.5.5 0 0 0 .5.5H3c0-1.364.547-2.601 1.432-3.503l-.41-1.352a.5.5 0 0 1 .333-.623M4 7v4a4 4 0 0 0 3.5 3.97V7zm4.5 0v7.97A4 4 0 0 0 12 11V7zM12 6a4 4 0 0 0-1.334-2.982A3.98 3.98 0 0 0 8 2a3.98 3.98 0 0 0-2.667 1.018A4 4 0 0 0 4 6z"/></symbol>
+<symbol id="bi-envelope" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></symbol>
+<symbol id="bi-reddit" viewBox="0 0 16 16"><path d="M6.167 8a.83.83 0 0 0-.83.83c0 .459.372.84.83.831a.831.831 0 0 0 0-1.661m1.843 3.647c.315 0 1.403-.038 1.976-.611a.23.23 0 0 0 0-.306.213.213 0 0 0-.306 0c-.353.363-1.126.487-1.67.487-.545 0-1.308-.124-1.671-.487a.213.213 0 0 0-.306 0 .213.213 0 0 0 0 .306c.564.563 1.652.61 1.977.61zm.992-2.807c0 .458.373.83.831.83s.83-.381.83-.83a.831.831 0 0 0-1.66 0z"/><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.828-1.165c-.315 0-.602.124-.812.325-.801-.573-1.9-.945-3.121-.993l.534-2.501 1.738.372a.83.83 0 1 0 .83-.869.83.83 0 0 0-.744.468l-1.938-.41a.2.2 0 0 0-.153.028.2.2 0 0 0-.086.134l-.592 2.788c-1.24.038-2.358.41-3.17.992-.21-.2-.496-.324-.81-.324a1.163 1.163 0 0 0-.478 2.224q-.03.17-.029.353c0 1.795 2.091 3.256 4.669 3.256s4.668-1.451 4.668-3.256c0-.114-.01-.238-.029-.353.401-.181.688-.592.688-1.069 0-.65-.525-1.165-1.165-1.165"/></symbol>
+<symbol id="bi-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14 2.5a.5.5 0 0 0-.5-.5h-6a.5.5 0 0 0 0 1h4.793L2.146 13.146a.5.5 0 0 0 .708.708L13 3.707V8.5a.5.5 0 0 0 1 0z"/></symbol>
+</svg>
+<a class="bn-skip" href="#bn-main">Skip to content</a>
+<header class="bn-header">
+  <div class="bn-header-inner">
+    <button class="bn-nav-toggle" type="button" aria-controls="bn-nav" aria-expanded="false" aria-label="Open the navigation"><svg class="bn-icon" aria-hidden="true"><use href="#bi-list"/></svg></button>
+    <a class="bn-brand" href="../index.html">
+      <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+      <span>BirdNET-Analyzer</span>
+    </a>
+    <span class="bn-version-slot" title="Documentation version">3.0.0</span>
+    <nav class="bn-topnav" aria-label="Sections">
+      <a class="bn-topnav-link" href="../whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link" href="../get-started.html">Get started</a>
+      <a class="bn-topnav-link" href="../best-practices.html">Guides</a>
+      <a class="bn-topnav-link active" href="../reference.html" aria-current="true">Reference</a>
+      <a class="bn-topnav-link" href="../faq.html">FAQ</a>
+      <a class="bn-topnav-link" href="../community.html">Community</a>
+    </nav>
+    <form class="bn-search" action="../search.html" method="get" role="search">
+      <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+      <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    </form>
+    <a class="bn-header-icon" href="https://github.com/birdnet-team/BirdNET-Analyzer" title="BirdNET-Analyzer on GitHub" aria-label="BirdNET-Analyzer on GitHub"><svg class="bn-icon" aria-hidden="true"><use href="#bi-github"/></svg></a>
+  </div>
+</header>
+<div class="bn-page bn-has-toc">
+  <aside class="bn-sidebar" id="bn-nav" aria-label="Navigation">
+    <div class="bn-sidebar-inner">
+      <form class="bn-drawer-search" action="../search.html" method="get" role="search">
+        <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+        <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+      </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">3.0.0</span></p>
+      <nav class="bn-drawer-sections" aria-label="Sections">
+        <a href="../index.html">Home</a>
+        <a class="" href="../whats-new.html">What’s new</a>
+        <a class="" href="../get-started.html">Get started</a>
+        <a class="" href="../best-practices.html">Guides</a>
+        <a class="active" href="../reference.html">Reference</a>
+        <a class="" href="../faq.html">FAQ</a>
+        <a class="" href="../community.html">Community</a>
+      </nav>
+      <nav class="bn-tree-nav" aria-label="Reference">
+        <a class="bn-tree-title" href="../reference.html">Reference</a>
+        <ul class="bn-tree">
+          <li class="current active">
+            <a href="" aria-current="page">Command line interface</a>
+          </li>
+          <li class="">
+            <a href="../models.html">Models</a>
+          </li>
+          <li class="">
+            <a href="../breaking-changes.html">Breaking changes in detail</a>
+          </li>
+          <li class="">
+            <a href="../implementation-details.html">Implementation details</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+  <div class="bn-scrim" hidden></div>
+
+  <main class="bn-main" id="bn-main">
+    <div class="bn-banner-slot"></div>
+    <p class="bn-label"><a href="../reference.html">Reference</a></p>
+    <div class="body bn-article" role="main">
+      
+  <section id="command-line-interface">
+<h1>Command line interface<a class="headerlink" href="#command-line-interface" title="Link to this heading">#</a></h1>
+<section id="birdnet-analyzer-analyze">
+<span id="cli-docs"></span><h2>birdnet_analyzer.analyze<a class="headerlink" href="#birdnet-analyzer-analyze" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.analyze</span></code> to analyze an audio file or a directory containing audio files.
+You need to set paths for the audio file and selection table output. Here is an example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>-o<span class="w"> </span>/path/to/output/folder
+</pre></div>
+</div>
+<p>Here are two more example commands:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>--slist<span class="w"> </span>/path/to/species_list.txt<span class="w"> </span>--min_conf<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--n_workers<span class="w"> </span><span class="m">4</span>
+
+python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>--lat<span class="w"> </span><span class="m">42</span>.5<span class="w"> </span>--lon<span class="w"> </span>-76.45<span class="w"> </span>--week<span class="w"> </span><span class="m">4</span><span class="w"> </span>--sensitivity<span class="w"> </span><span class="m">1</span>.0
+</pre></div>
+</div>
+<p>Directory analyses are resumable: progress is saved continuously to a
+<code class="docutils literal notranslate"><span class="pre">.birdnet-resume</span></code> folder in the output directory, so an interrupted run (crash,
+power loss, Ctrl+C) can be continued by re-running the same command — files that
+were already analyzed are skipped. The settings that affect the detections have to
+match the interrupted run, otherwise the analysis starts over; see
+<a class="reference internal" href="../implementation-details/resumable-analysis.html#resumable-analysis"><span class="std std-ref">Resumable analysis</span></a> for details.</p>
+<div class="highlight-default notranslate" id="birdnet_analyzer.analyze"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">analyze</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">birdnet</span> <span class="p">[{</span><span class="mf">2.4</span><span class="p">,</span><span class="mf">3.0</span><span class="p">}]]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">fmin</span> <span class="n">FMIN</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">fmax</span> <span class="n">FMAX</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">lat</span> <span class="n">LAT</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">lon</span> <span class="n">LON</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">week</span> <span class="n">WEEK</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">sf_thresh</span> <span class="n">SF_THRESH</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">slist</span> <span class="n">SLIST</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">sensitivity</span> <span class="n">SENSITIVITY</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">overlap</span> <span class="n">OVERLAP</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">min_conf</span> <span class="n">MIN_CONF</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">-</span><span class="n">l</span> <span class="p">{</span><span class="n">af</span><span class="p">,</span><span class="n">ar</span><span class="p">,</span><span class="n">bg</span><span class="p">,</span><span class="n">ca</span><span class="p">,</span><span class="n">cs</span><span class="p">,</span><span class="n">cy</span><span class="p">,</span><span class="n">da</span><span class="p">,</span><span class="n">de</span><span class="p">,</span><span class="n">en_uk</span><span class="p">,</span><span class="n">en_us</span><span class="p">,</span><span class="n">es</span><span class="p">,</span><span class="n">es_ec</span><span class="p">,</span><span class="n">es_es</span><span class="p">,</span><span class="n">es_mx</span><span class="p">,</span><span class="n">fa</span><span class="p">,</span><span class="n">fi</span><span class="p">,</span><span class="n">fr</span><span class="p">,</span><span class="n">hr</span><span class="p">,</span><span class="n">hu</span><span class="p">,</span><span class="n">it</span><span class="p">,</span><span class="n">ja</span><span class="p">,</span><span class="n">ko</span><span class="p">,</span><span class="n">lt</span><span class="p">,</span><span class="n">nl</span><span class="p">,</span><span class="n">no</span><span class="p">,</span><span class="n">pl</span><span class="p">,</span><span class="n">pt</span><span class="p">,</span><span class="n">pt_pt</span><span class="p">,</span><span class="n">ro</span><span class="p">,</span><span class="n">ru</span><span class="p">,</span><span class="n">sk</span><span class="p">,</span><span class="n">sl</span><span class="p">,</span><span class="n">sr</span><span class="p">,</span><span class="n">sv</span><span class="p">,</span><span class="n">th</span><span class="p">,</span><span class="n">tr</span><span class="p">,</span><span class="n">uk</span><span class="p">,</span><span class="n">zh</span><span class="p">}]</span>
+                                <span class="p">[</span><span class="o">-</span><span class="n">b</span> <span class="n">BATCH_SIZE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">n_workers</span> <span class="n">N_WORKERS</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">n_producers</span> <span class="n">N_PRODUCERS</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">load_params</span> <span class="n">PARAMS_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">rtype</span> <span class="p">{</span><span class="n">table</span><span class="p">,</span><span class="n">audacity</span><span class="p">,</span><span class="n">kaleidoscope</span><span class="p">,</span><span class="n">csv</span><span class="p">,</span><span class="n">parquet</span><span class="p">}</span> <span class="p">[{</span><span class="n">table</span><span class="p">,</span><span class="n">audacity</span><span class="p">,</span><span class="n">kaleidoscope</span><span class="p">,</span><span class="n">csv</span><span class="p">,</span><span class="n">parquet</span><span class="p">}</span> <span class="o">...</span><span class="p">]]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">additional_columns</span> <span class="p">{</span><span class="n">lat</span><span class="p">,</span><span class="n">lon</span><span class="p">,</span><span class="n">week</span><span class="p">,</span><span class="n">overlap</span><span class="p">,</span><span class="n">sensitivity</span><span class="p">,</span><span class="n">min_conf</span><span class="p">,</span><span class="n">species_list</span><span class="p">,</span><span class="n">model</span><span class="p">}</span> <span class="p">[{</span><span class="n">lat</span><span class="p">,</span><span class="n">lon</span><span class="p">,</span><span class="n">week</span><span class="p">,</span><span class="n">overlap</span><span class="p">,</span><span class="n">sensitivity</span><span class="p">,</span><span class="n">min_conf</span><span class="p">,</span><span class="n">species_list</span><span class="p">,</span><span class="n">model</span><span class="p">}</span> <span class="o">...</span><span class="p">]]</span>
+                                <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">CLASSIFIER</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">cc_species_list</span> <span class="n">CC_SPECIES_LIST</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">top_n</span> <span class="n">TOP_N</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">merge_consecutive</span> <span class="n">MERGE_CONSECUTIVE</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">use_perch</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">split_tables</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">split_tables</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">strict</span><span class="p">]</span>
+                                <span class="n">INPUT</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.analyze-positional-arguments">
+<span id="birdnet_analyzer.cli-analyzer_parser-positional-arguments"></span><h3>Positional arguments<a class="headerlink" href="#birdnet_analyzer.analyze-positional-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>INPUT</kbd></dt>
+<dd><p>Path to input file or folder.</p>
+</dd>
+</dl>
+</section>
+<section id="birdnet_analyzer.analyze-named-arguments">
+<span id="birdnet_analyzer.cli-analyzer_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.analyze-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>--birdnet</kbd></dt>
+<dd><p>Use the BirdNET model. Specify the version to use.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2.4</span></code> <code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>-o, --output</kbd></dt>
+<dd><p>Path to output folder. Defaults to the input path.</p>
+</dd>
+<dt><kbd>--fmin</kbd></dt>
+<dd><p>Minimum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0</span></code></span></p>
+</dd>
+<dt><kbd>--fmax</kbd></dt>
+<dd><p>Maximum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">15000</span></code></span></p>
+</dd>
+<dt><kbd>--lat</kbd></dt>
+<dd><p>Recording location latitude in decimal degrees. Cannot be used together with --slist, use either the species list or the location coordinates.</p>
+</dd>
+<dt><kbd>--lon</kbd></dt>
+<dd><p>Recording location longitude in decimal degrees. Cannot be used together with --slist, use either the species list or the location coordinates.</p>
+</dd>
+<dt><kbd>--week</kbd></dt>
+<dd><p>Week of the year when the recording was made. Values in [1, 48] (4 weeks per month). Only effective when --lat and --lon are provided. Leave blank for year-round species list.</p>
+</dd>
+<dt><kbd>--sf_thresh</kbd></dt>
+<dd><p>Minimum species occurrence frequency threshold for location filter. Values in [0.0001, 0.99].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.03</span></code></span></p>
+</dd>
+<dt><kbd>--slist</kbd></dt>
+<dd><p>Path to species list file or folder. If folder is provided, species list needs to be named “species_list.txt”. Cannot be used together with --lat and --lon, use either the species list or the location coordinates.</p>
+</dd>
+<dt><kbd>--sensitivity</kbd></dt>
+<dd><p>Detection sensitivity; Higher values result in higher sensitivity. Values in [0.5, 1.5]. Values other than 1.0 will shift the sigmoid function on the x-axis. Use complementary to the cut-off threshold. Applies to every BirdNET model and custom classifier; ignored for Perch.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>--overlap</kbd></dt>
+<dd><p>Overlap of prediction segments. Values in [0.0, 2.9], or [0.0, 4.9] with --use_perch.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>--audio_speed</kbd></dt>
+<dd><p>Speed factor for audio playback. Values &lt; 1.0 will slow down the audio, values &gt; 1.0 will speed it up. At a 10x decrease (audio speed 0.1), a 384 kHz recording becomes a 38.4 kHz recording.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>--min_conf</kbd></dt>
+<dd><p>Minimum confidence threshold. Values in [0.00001, 0.99]. Perch confidences are softmax probabilities: simultaneous vocalizations share the probability mass, so dense soundscapes may need a lower threshold than BirdNET models.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.25</span></code></span></p>
+</dd>
+<dt><kbd>-l, --locale</kbd></dt>
+<dd><p>Locale for translated species common names.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">af</span></code> <code class="docutils literal notranslate"><span class="pre">ar</span></code> <code class="docutils literal notranslate"><span class="pre">bg</span></code> <code class="docutils literal notranslate"><span class="pre">ca</span></code> <code class="docutils literal notranslate"><span class="pre">cs</span></code> <code class="docutils literal notranslate"><span class="pre">cy</span></code> <code class="docutils literal notranslate"><span class="pre">da</span></code> <code class="docutils literal notranslate"><span class="pre">de</span></code> <code class="docutils literal notranslate"><span class="pre">en_uk</span></code> <code class="docutils literal notranslate"><span class="pre">en_us</span></code> <code class="docutils literal notranslate"><span class="pre">es</span></code> <code class="docutils literal notranslate"><span class="pre">es_ec</span></code> <code class="docutils literal notranslate"><span class="pre">es_es</span></code> <code class="docutils literal notranslate"><span class="pre">es_mx</span></code> <code class="docutils literal notranslate"><span class="pre">fa</span></code> <code class="docutils literal notranslate"><span class="pre">fi</span></code> <code class="docutils literal notranslate"><span class="pre">fr</span></code> <code class="docutils literal notranslate"><span class="pre">hr</span></code> <code class="docutils literal notranslate"><span class="pre">hu</span></code> <code class="docutils literal notranslate"><span class="pre">it</span></code> <code class="docutils literal notranslate"><span class="pre">ja</span></code> <code class="docutils literal notranslate"><span class="pre">ko</span></code> <code class="docutils literal notranslate"><span class="pre">lt</span></code> <code class="docutils literal notranslate"><span class="pre">nl</span></code> <code class="docutils literal notranslate"><span class="pre">no</span></code> <code class="docutils literal notranslate"><span class="pre">pl</span></code> <code class="docutils literal notranslate"><span class="pre">pt</span></code> <code class="docutils literal notranslate"><span class="pre">pt_pt</span></code> <code class="docutils literal notranslate"><span class="pre">ro</span></code> <code class="docutils literal notranslate"><span class="pre">ru</span></code> <code class="docutils literal notranslate"><span class="pre">sk</span></code> <code class="docutils literal notranslate"><span class="pre">sl</span></code> <code class="docutils literal notranslate"><span class="pre">sr</span></code> <code class="docutils literal notranslate"><span class="pre">sv</span></code> <code class="docutils literal notranslate"><span class="pre">th</span></code> <code class="docutils literal notranslate"><span class="pre">tr</span></code> <code class="docutils literal notranslate"><span class="pre">uk</span></code> <code class="docutils literal notranslate"><span class="pre">zh</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">en_us</span></code></span></p>
+</dd>
+<dt><kbd>-b, --batch_size</kbd></dt>
+<dd><p>Number of samples to process at the same time. A custom classifier trained on BirdNET 3.0 always processes 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>--n_workers</kbd></dt>
+<dd><p>Number of worker processes for audio processing. Defaults to as many as fit the available memory, at most one per CPU core.</p>
+</dd>
+<dt><kbd>--n_producers</kbd></dt>
+<dd><p>Number of producer processes for audio processing. Defaults to 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>--load_params</kbd></dt>
+<dd><p>Read default settings from the parameters file of a previous analysis (birdnet.analyze-params.csv). Arguments given on the command line take precedence. Parameters files of earlier BirdNET-Analyzer versions are understood too.</p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>--rtype</kbd></dt>
+<dd><p>Specifies output format.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">table</span></code> <code class="docutils literal notranslate"><span class="pre">audacity</span></code> <code class="docutils literal notranslate"><span class="pre">kaleidoscope</span></code> <code class="docutils literal notranslate"><span class="pre">csv</span></code> <code class="docutils literal notranslate"><span class="pre">parquet</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">table</span></code></span></p>
+</dd>
+<dt><kbd>--additional_columns</kbd></dt>
+<dd><p>Additional columns to include in the output, only applied to the csv and parquet output formats.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">lat</span></code> <code class="docutils literal notranslate"><span class="pre">lon</span></code> <code class="docutils literal notranslate"><span class="pre">week</span></code> <code class="docutils literal notranslate"><span class="pre">overlap</span></code> <code class="docutils literal notranslate"><span class="pre">sensitivity</span></code> <code class="docutils literal notranslate"><span class="pre">min_conf</span></code> <code class="docutils literal notranslate"><span class="pre">species_list</span></code> <code class="docutils literal notranslate"><span class="pre">model</span></code></span></p>
+</dd>
+<dt><kbd>-c, --classifier</kbd></dt>
+<dd><p>Path to custom trained classifier. Its species names come from its labels file, so --locale is ignored. --lat and --lon keep only its species that the geo model predicts there, or, with a warning, all of them if it predicts none.</p>
+</dd>
+<dt><kbd>--cc_species_list</kbd></dt>
+<dd><p>Path to custom species list file for the custom classifier. The default search path is &lt;custom_classifier_without_extension&gt;_Labels.txt in the same directory.</p>
+</dd>
+<dt><kbd>--top_n</kbd></dt>
+<dd><p>Saves at most the top N predictions for each segment. --min_conf still applies.</p>
+</dd>
+<dt><kbd>--merge_consecutive</kbd></dt>
+<dd><p>Maximum number of consecutive detections above the threshold to merge for each detected species. This will result in fewer entries in the result file with segments longer than 3 seconds. Set to 0 or 1 to disable merging. A merged detection has the mean score of the detections it was made of.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>--use_perch</kbd></dt>
+<dd><p>Use the Perch model for detection.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--split_tables, --no-split_tables</kbd></dt>
+<dd><p>Saves separate result tables for each input audio file in the output.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--strict</kbd></dt>
+<dd><p>Fail if any species in --slist is not in the model. By default such species are skipped with a warning: labels drift across model versions (a renamed genus or common name), so the list is matched to the model by scientific and common name first, and only genuinely unknown species are dropped.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-embeddings">
+<h2>birdnet_analyzer.embeddings<a class="headerlink" href="#birdnet-analyzer-embeddings" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.embeddings</span></code> to extract feature embeddings instead of class predictions.
+The embedding of each 3-second segment is stored in a database folder, which <a class="reference internal" href="#cli-search"><span class="std std-ref">birdnet_analyzer.search</span></a> and the Search tab of the GUI search; <code class="docutils literal notranslate"><span class="pre">--file_output</span></code> also writes all embeddings of the database to a CSV file.
+Embeddings can be used for clustering or similarity analysis. Here is an example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.embeddings<span class="w"> </span>-i<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>-db<span class="w"> </span>/path/to/database<span class="w"> </span>--batch_size<span class="w"> </span><span class="m">16</span>
+</pre></div>
+</div>
+<p>A new database is filled with the embeddings of BirdNET 3.0, or of the version named with <code class="docutils literal notranslate"><span class="pre">--birdnet</span></code>.
+An existing database keeps the version it was created with, and <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.search</span></code> uses that version for the query.</p>
+<div class="highlight-default notranslate" id="birdnet_analyzer.embeddings"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">embeddings</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="o">-</span><span class="n">db</span> <span class="n">DATABASE</span> <span class="p">[</span><span class="o">--</span><span class="n">fmin</span> <span class="n">FMIN</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">fmax</span> <span class="n">FMAX</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">overlap</span> <span class="n">OVERLAP</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">b</span> <span class="n">BATCH_SIZE</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">n_workers</span> <span class="n">N_WORKERS</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">n_producers</span> <span class="n">N_PRODUCERS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                                   <span class="o">-</span><span class="n">i</span> <span class="n">AUDIO_INPUT</span> <span class="p">[</span><span class="o">--</span><span class="n">birdnet</span> <span class="p">{</span><span class="mf">2.4</span><span class="p">,</span><span class="mf">3.0</span><span class="p">}]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">file_output</span> <span class="n">FILE_OUTPUT</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.embeddings-named-arguments">
+<span id="birdnet_analyzer.cli-embeddings_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.embeddings-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>-db, --database</kbd></dt>
+<dd><p>Path to the database folder.</p>
+</dd>
+<dt><kbd>--fmin</kbd></dt>
+<dd><p>Minimum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0</span></code></span></p>
+</dd>
+<dt><kbd>--fmax</kbd></dt>
+<dd><p>Maximum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">15000</span></code></span></p>
+</dd>
+<dt><kbd>--audio_speed</kbd></dt>
+<dd><p>Speed factor for audio playback. Values &lt; 1.0 will slow down the audio, values &gt; 1.0 will speed it up. At a 10x decrease (audio speed 0.1), a 384 kHz recording becomes a 38.4 kHz recording.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>--overlap</kbd></dt>
+<dd><p>Overlap of prediction segments. Values in [0.0, 2.9].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>-b, --batch_size</kbd></dt>
+<dd><p>Number of samples to process at the same time. A custom classifier trained on BirdNET 3.0 always processes 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">8</span></code></span></p>
+</dd>
+<dt><kbd>--n_workers</kbd></dt>
+<dd><p>Number of worker processes for audio processing. Defaults to as many as fit the available memory, at most one per CPU core.</p>
+</dd>
+<dt><kbd>--n_producers</kbd></dt>
+<dd><p>Number of producer processes for audio processing. Defaults to 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>-i, --input</kbd></dt>
+<dd><p>Path to input file or folder.</p>
+</dd>
+<dt><kbd>--birdnet</kbd></dt>
+<dd><p>BirdNET version to extract the embeddings with. Defaults to the version of the database if it exists, and to the newest version for a new one.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2.4</span></code> <code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>--file_output</kbd></dt>
+<dd><p>Saves all embeddings contained in the database in a csv file.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-search">
+<span id="cli-search"></span><h2>birdnet_analyzer.search<a class="headerlink" href="#birdnet-analyzer-search" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.search</span></code>, installed as the <code class="docutils literal notranslate"><span class="pre">birdnet-search</span></code> command and part of the <code class="docutils literal notranslate"><span class="pre">embeddings</span></code> extra, to find the segments of an embeddings database that sound most like a query file.
+<code class="docutils literal notranslate"><span class="pre">--audio_root</span></code> is the folder that held the input folder of <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.embeddings</span></code>. Here is an example for the database above:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.search<span class="w"> </span>-db<span class="w"> </span>/path/to/database<span class="w"> </span>-q<span class="w"> </span>/path/to/query.wav<span class="w"> </span>-o<span class="w"> </span>/path/to/results<span class="w"> </span>--audio_root<span class="w"> </span>/path/to/audio
+</pre></div>
+</div>
+<p><a class="reference internal" href="../best-practices/embeddings.html"><span class="doc">Embeddings and search</span></a> describes the search in the GUI, where you can listen to the results and export them.</p>
+<div class="highlight-default notranslate" id="birdnet_analyzer.search"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">search</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">overlap</span> <span class="n">OVERLAP</span><span class="p">]</span> <span class="o">-</span><span class="n">db</span> <span class="n">DATABASE</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span>
+                               <span class="o">--</span><span class="n">quiet</span><span class="p">]</span> <span class="o">-</span><span class="n">q</span> <span class="n">QUERYFILE</span> <span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span>
+                               <span class="p">[</span><span class="o">--</span><span class="n">n_results</span> <span class="n">N_RESULTS</span><span class="p">]</span>
+                               <span class="p">[</span><span class="o">--</span><span class="n">score_function</span> <span class="p">{</span><span class="n">cosine</span><span class="p">,</span><span class="n">euclidean</span><span class="p">,</span><span class="n">dot</span><span class="p">}]</span>
+                               <span class="p">[</span><span class="o">--</span><span class="n">crop_mode</span> <span class="p">{</span><span class="n">center</span><span class="p">,</span><span class="n">first</span><span class="p">,</span><span class="n">segments</span><span class="p">}]</span>
+                               <span class="o">--</span><span class="n">audio_root</span> <span class="n">AUDIO_ROOT</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.search-named-arguments">
+<span id="birdnet_analyzer.cli-search_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.search-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>--overlap</kbd></dt>
+<dd><p>Overlap of prediction segments. Values in [0.0, 2.9].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>-db, --database</kbd></dt>
+<dd><p>Path to the database folder.</p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>-q, --queryfile</kbd></dt>
+<dd><p>Path to the query file.</p>
+</dd>
+<dt><kbd>-o, --output</kbd></dt>
+<dd><p>Path to the output folder.</p>
+</dd>
+<dt><kbd>--n_results</kbd></dt>
+<dd><p>Number of results to return.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">10</span></code></span></p>
+</dd>
+<dt><kbd>--score_function</kbd></dt>
+<dd><p>Scoring function to use.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">cosine</span></code> <code class="docutils literal notranslate"><span class="pre">euclidean</span></code> <code class="docutils literal notranslate"><span class="pre">dot</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">cosine</span></code></span></p>
+</dd>
+<dt><kbd>--crop_mode</kbd></dt>
+<dd><p>Crop mode for the query sample.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">center</span></code> <code class="docutils literal notranslate"><span class="pre">first</span></code> <code class="docutils literal notranslate"><span class="pre">segments</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">center</span></code></span></p>
+</dd>
+<dt><kbd>--audio_root</kbd></dt>
+<dd><p>Folder that the audio paths in the database are relative to: the parent of the input path the embeddings were extracted from.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-evaluation">
+<span id="cli-evaluation"></span><h2>birdnet_analyzer.evaluation<a class="headerlink" href="#birdnet-analyzer-evaluation" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.evaluation</span></code>, installed as the <code class="docutils literal notranslate"><span class="pre">birdnet-evaluate</span></code> command, to compare the result tables of an analysis with your annotations of the same recordings, as the Evaluation tab of the GUI does.
+<a class="reference internal" href="../best-practices/evaluation-tool.html"><span class="doc">Evaluation</span></a> explains how the recordings are cut into windows (<code class="docutils literal notranslate"><span class="pre">--sample_duration</span></code>), how tables and classes are paired and what the metrics mean.</p>
+<p>The columns are detected from the tables’ headers, so BirdNET’s result tables, and Raven selection tables with a class column such as <code class="docutils literal notranslate"><span class="pre">Class</span></code> or <code class="docutils literal notranslate"><span class="pre">Species</span></code>, need no column options. Here is an example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.evaluation<span class="w"> </span>--annotation_path<span class="w"> </span>annotations/<span class="w"> </span>--prediction_path<span class="w"> </span>results/<span class="w"> </span>--class_wise<span class="w"> </span>--output_dir<span class="w"> </span>evaluation/<span class="w"> </span>--plot_metrics_all_thresholds
+</pre></div>
+</div>
+<p>For tables with other column names, name the columns in a JSON object, for example <code class="docutils literal notranslate"><span class="pre">--columns_annotations</span> <span class="pre">'{&quot;Start</span> <span class="pre">Time&quot;:</span> <span class="pre">&quot;onset&quot;,</span> <span class="pre">&quot;End</span> <span class="pre">Time&quot;:</span> <span class="pre">&quot;offset&quot;,</span> <span class="pre">&quot;Class&quot;:</span> <span class="pre">&quot;species&quot;}'</span></code>, and likewise with <code class="docutils literal notranslate"><span class="pre">--columns_predictions</span></code>, which also takes a <code class="docutils literal notranslate"><span class="pre">&quot;Confidence&quot;</span></code> column.
+The fields an object leaves out are still detected, and <code class="docutils literal notranslate"><span class="pre">null</span></code> means no column, such as <code class="docutils literal notranslate"><span class="pre">{&quot;Recording&quot;:</span> <span class="pre">null}</span></code> to pair by file names only.
+The prediction class column detected is the common name; if your annotations use scientific names, pass <code class="docutils literal notranslate"><span class="pre">--columns_predictions</span> <span class="pre">'{&quot;Class&quot;:</span> <span class="pre">&quot;Scientific</span> <span class="pre">Name&quot;}'</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;Scientific</span> <span class="pre">name&quot;</span></code> in CSV files).</p>
+<p>With a file instead of a folder for both paths, the two files are compared as one recording if each holds one recording, whatever their names.
+A combined result table holds several recordings: then only the one named like the annotation file is scored.</p>
+<p>Unlike the GUI, the command does not read the analysis’ parameters file: pass <code class="docutils literal notranslate"><span class="pre">--sample_duration</span> <span class="pre">5</span></code> for Perch results.
+Without <code class="docutils literal notranslate"><span class="pre">--selected_classes</span></code>, every class of both sides is scored, and the classes without annotations are left out of the overall score.</p>
+<p><p>Evaluate BirdNET predictions against annotations</p>
+</p>
+<div class="highlight-default notranslate" id="birdnet_analyzer.evaluation"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">evaluation</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                                   <span class="o">--</span><span class="n">annotation_path</span> <span class="n">ANNOTATION_PATH</span>
+                                   <span class="o">--</span><span class="n">prediction_path</span> <span class="n">PREDICTION_PATH</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">mapping_path</span> <span class="n">MAPPING_PATH</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">sample_duration</span> <span class="n">SAMPLE_DURATION</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">min_overlap</span> <span class="n">MIN_OVERLAP</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">recording_duration</span> <span class="n">RECORDING_DURATION</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">columns_annotations</span> <span class="n">COLUMNS_ANNOTATIONS</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">columns_predictions</span> <span class="n">COLUMNS_PREDICTIONS</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">selected_classes</span> <span class="n">SELECTED_CLASSES</span> <span class="p">[</span><span class="n">SELECTED_CLASSES</span> <span class="o">...</span><span class="p">]]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">selected_recordings</span> <span class="n">SELECTED_RECORDINGS</span> <span class="p">[</span><span class="n">SELECTED_RECORDINGS</span> <span class="o">...</span><span class="p">]]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">metrics</span> <span class="p">{</span><span class="n">accuracy</span><span class="p">,</span><span class="n">recall</span><span class="p">,</span><span class="n">precision</span><span class="p">,</span><span class="n">f1</span><span class="p">,</span><span class="n">ap</span><span class="p">,</span><span class="n">auroc</span><span class="p">}</span> <span class="p">[{</span><span class="n">accuracy</span><span class="p">,</span><span class="n">recall</span><span class="p">,</span><span class="n">precision</span><span class="p">,</span><span class="n">f1</span><span class="p">,</span><span class="n">ap</span><span class="p">,</span><span class="n">auroc</span><span class="p">}</span> <span class="o">...</span><span class="p">]]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">threshold</span> <span class="n">THRESHOLD</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">class_wise</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">averaging</span> <span class="p">{</span><span class="n">macro</span><span class="p">,</span><span class="n">micro</span><span class="p">,</span><span class="n">weighted</span><span class="p">}]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">score_unannotated_as_empty</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">plot_metrics</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">plot_confusion_matrix</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">plot_metrics_all_thresholds</span><span class="p">]</span>
+                                   <span class="p">[</span><span class="o">--</span><span class="n">output_dir</span> <span class="n">OUTPUT_DIR</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.evaluation-named-arguments">
+<span id="birdnet_analyzer.evaluation-evaluation_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.evaluation-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>--annotation_path</kbd></dt>
+<dd><p>Path to an annotation table, or a folder searched for them (.txt, .csv)</p>
+</dd>
+<dt><kbd>--prediction_path</kbd></dt>
+<dd><p>Path to a prediction table, or a folder searched for them (.txt, .csv)</p>
+</dd>
+<dt><kbd>--mapping_path</kbd></dt>
+<dd><p>Path to a JSON file mapping predicted class names to annotated ones (optional)</p>
+</dd>
+<dt><kbd>--sample_duration</kbd></dt>
+<dd><p>Sample duration in seconds</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>--min_overlap</kbd></dt>
+<dd><p>Seconds an annotation or prediction must overlap a window to count for it</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.5</span></code></span></p>
+</dd>
+<dt><kbd>--recording_duration</kbd></dt>
+<dd><p>Recording duration in seconds</p>
+</dd>
+<dt><kbd>--columns_annotations</kbd></dt>
+<dd><p>JSON object naming the annotation tables’ column for “Start Time”, “End Time”, “Class”, “Recording” and “Duration”; the fields it leaves out are detected from the tables’ headers, null means no column</p>
+</dd>
+<dt><kbd>--columns_predictions</kbd></dt>
+<dd><p>JSON object naming the prediction tables’ column for “Start Time”, “End Time”, “Class”, “Confidence”, “Recording” and “Duration”; the fields it leaves out are detected from the tables’ headers, null means no column</p>
+</dd>
+<dt><kbd>--selected_classes</kbd></dt>
+<dd><p>List of selected classes</p>
+</dd>
+<dt><kbd>--selected_recordings</kbd></dt>
+<dd><p>Recordings to score, named as their files are without the extension and the BirdNET or Raven suffix (rec for rec.BirdNET.selection.table.txt)</p>
+</dd>
+<dt><kbd>--metrics</kbd></dt>
+<dd><p>List of metrics (accuracy is excluded by default; in this sample-based multilabel setting it is dominated by true negatives and misleadingly high)</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">accuracy</span></code> <code class="docutils literal notranslate"><span class="pre">recall</span></code> <code class="docutils literal notranslate"><span class="pre">precision</span></code> <code class="docutils literal notranslate"><span class="pre">f1</span></code> <code class="docutils literal notranslate"><span class="pre">ap</span></code> <code class="docutils literal notranslate"><span class="pre">auroc</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">auroc</span></code> <code class="docutils literal notranslate"><span class="pre">precision</span></code> <code class="docutils literal notranslate"><span class="pre">recall</span></code> <code class="docutils literal notranslate"><span class="pre">f1</span></code> <code class="docutils literal notranslate"><span class="pre">ap</span></code></span></p>
+</dd>
+<dt><kbd>--threshold</kbd></dt>
+<dd><p>Threshold value, strictly between 0 and 1</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.1</span></code></span></p>
+</dd>
+<dt><kbd>--class_wise</kbd></dt>
+<dd><p>Calculate class-wise metrics</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--averaging</kbd></dt>
+<dd><p>How to aggregate per-class metrics into the overall score</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">macro</span></code> <code class="docutils literal notranslate"><span class="pre">micro</span></code> <code class="docutils literal notranslate"><span class="pre">weighted</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">macro</span></code></span></p>
+</dd>
+<dt><kbd>--score_unannotated_as_empty</kbd></dt>
+<dd><p>Score recordings that have predictions but no annotation table as all-negative; without this option they are dropped</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--plot_metrics</kbd></dt>
+<dd><p>Plot metrics</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--plot_confusion_matrix</kbd></dt>
+<dd><p>Plot confusion matrix</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--plot_metrics_all_thresholds</kbd></dt>
+<dd><p>Plot metrics for all thresholds</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--output_dir</kbd></dt>
+<dd><p>Folder to write results_table.csv, data_table.csv and the requested plots to; without it the plots are shown</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-segments">
+<span id="cli-segments"></span><h2>birdnet_analyzer.segments<a class="headerlink" href="#birdnet-analyzer-segments" title="Link to this heading">#</a></h2>
+<p>After the analysis, run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.segments</span></code> to extract short audio segments for species detections to verify results.
+This way, it might be easier to review results instead of loading hundreds of result files manually.</p>
+<div class="highlight-default notranslate" id="birdnet_analyzer.segments"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">segments</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span> <span class="n">THREADS</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">min_conf</span> <span class="n">MIN_CONF</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">-</span><span class="n">r</span> <span class="n">RESULTS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">max_segments</span> <span class="n">MAX_SEGMENTS</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">seg_length</span> <span class="n">SEG_LENGTH</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">max_conf</span> <span class="n">MAX_CONF</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">collection_mode</span> <span class="p">{</span><span class="n">random</span><span class="p">,</span><span class="n">confidence</span><span class="p">,</span><span class="n">balanced</span><span class="p">}]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">n_bins</span> <span class="n">N_BINS</span><span class="p">]</span>
+                                 <span class="n">INPUT</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.segments-positional-arguments">
+<span id="birdnet_analyzer.cli-segments_parser-positional-arguments"></span><h3>Positional arguments<a class="headerlink" href="#birdnet_analyzer.segments-positional-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>INPUT</kbd></dt>
+<dd><p>Path to folder containing audio files.</p>
+</dd>
+</dl>
+</section>
+<section id="birdnet_analyzer.segments-named-arguments">
+<span id="birdnet_analyzer.cli-segments_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.segments-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>--audio_speed</kbd></dt>
+<dd><p>Speed factor for audio playback. Values &lt; 1.0 will slow down the audio, values &gt; 1.0 will speed it up. At a 10x decrease (audio speed 0.1), a 384 kHz recording becomes a 38.4 kHz recording.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>-t, --threads</kbd></dt>
+<dd><p>Number of CPU threads.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2</span></code></span></p>
+</dd>
+<dt><kbd>--min_conf</kbd></dt>
+<dd><p>Minimum confidence threshold. Values in [0.00001, 0.99]. Perch confidences are softmax probabilities: simultaneous vocalizations share the probability mass, so dense soundscapes may need a lower threshold than BirdNET models.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.25</span></code></span></p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>-r, --results</kbd></dt>
+<dd><p>Path to folder containing result files. Defaults to the <cite>input</cite> path.</p>
+</dd>
+<dt><kbd>-o, --output</kbd></dt>
+<dd><p>Output folder path for extracted segments. Defaults to the <cite>input</cite> path.</p>
+</dd>
+<dt><kbd>--max_segments</kbd></dt>
+<dd><p>Number of randomly extracted segments per species.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">100</span></code></span></p>
+</dd>
+<dt><kbd>--seg_length</kbd></dt>
+<dd><p>Minimum length of extracted segments in seconds. If a segment is shorter than this value, it will be padded with audio from the source file.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>--max_conf</kbd></dt>
+<dd><p>Maximum confidence threshold. Values in [0.00001, 1.0].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>--collection_mode</kbd></dt>
+<dd><p>Collection mode for selecting the segments. Can be ‘random’, ‘confidence’ or ‘balanced’.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">random</span></code> <code class="docutils literal notranslate"><span class="pre">confidence</span></code> <code class="docutils literal notranslate"><span class="pre">balanced</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">random</span></code></span></p>
+</dd>
+<dt><kbd>--n_bins</kbd></dt>
+<dd><p>Number of bins to use for the balanced collection mode</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">10</span></code></span></p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-species">
+<span id="cli-species"></span><h2>birdnet_analyzer.species<a class="headerlink" href="#birdnet-analyzer-species" title="Link to this heading">#</a></h2>
+<div class="highlight-default notranslate" id="birdnet_analyzer.species"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">species</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">lat</span> <span class="n">LAT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">lon</span> <span class="n">LON</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">week</span> <span class="n">WEEK</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">sf_thresh</span> <span class="n">SF_THRESH</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">-</span><span class="n">l</span> <span class="p">{</span><span class="n">bg</span><span class="p">,</span><span class="n">ca</span><span class="p">,</span><span class="n">cs</span><span class="p">,</span><span class="n">cy</span><span class="p">,</span><span class="n">da</span><span class="p">,</span><span class="n">de</span><span class="p">,</span><span class="n">en_us</span><span class="p">,</span><span class="n">es</span><span class="p">,</span><span class="n">es_ec</span><span class="p">,</span><span class="n">es_es</span><span class="p">,</span><span class="n">es_mx</span><span class="p">,</span><span class="n">fa</span><span class="p">,</span><span class="n">fi</span><span class="p">,</span><span class="n">fr</span><span class="p">,</span><span class="n">hr</span><span class="p">,</span><span class="n">ja</span><span class="p">,</span><span class="n">lt</span><span class="p">,</span><span class="n">nl</span><span class="p">,</span><span class="n">no</span><span class="p">,</span><span class="n">pl</span><span class="p">,</span><span class="n">pt</span><span class="p">,</span><span class="n">pt_pt</span><span class="p">,</span><span class="n">ru</span><span class="p">,</span><span class="n">sk</span><span class="p">,</span><span class="n">sr</span><span class="p">,</span><span class="n">sv</span><span class="p">,</span><span class="n">tr</span><span class="p">,</span><span class="n">uk</span><span class="p">,</span><span class="n">zh</span><span class="p">}]</span>
+                                <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                                <span class="n">OUTPUT</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.species-positional-arguments">
+<span id="birdnet_analyzer.cli-species_parser-positional-arguments"></span><h3>Positional arguments<a class="headerlink" href="#birdnet_analyzer.species-positional-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>OUTPUT</kbd></dt>
+<dd><p>Path to output file or folder. If this is a folder, file will be named ‘species_list.txt’.</p>
+</dd>
+</dl>
+</section>
+<section id="birdnet_analyzer.species-named-arguments">
+<span id="birdnet_analyzer.cli-species_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.species-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>--lat</kbd></dt>
+<dd><p>Recording location latitude in decimal degrees.</p>
+</dd>
+<dt><kbd>--lon</kbd></dt>
+<dd><p>Recording location longitude in decimal degrees.</p>
+</dd>
+<dt><kbd>--week</kbd></dt>
+<dd><p>Week of the year when the recording was made. Values in [1, 48] (4 weeks per month). Only effective when --lat and --lon are provided. Leave blank for year-round species list.</p>
+</dd>
+<dt><kbd>--sf_thresh</kbd></dt>
+<dd><p>Minimum species occurrence frequency threshold for location filter. Values in [0.0001, 0.99].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.03</span></code></span></p>
+</dd>
+<dt><kbd>-l, --locale</kbd></dt>
+<dd><p>Locale for translated species common names.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">bg</span></code> <code class="docutils literal notranslate"><span class="pre">ca</span></code> <code class="docutils literal notranslate"><span class="pre">cs</span></code> <code class="docutils literal notranslate"><span class="pre">cy</span></code> <code class="docutils literal notranslate"><span class="pre">da</span></code> <code class="docutils literal notranslate"><span class="pre">de</span></code> <code class="docutils literal notranslate"><span class="pre">en_us</span></code> <code class="docutils literal notranslate"><span class="pre">es</span></code> <code class="docutils literal notranslate"><span class="pre">es_ec</span></code> <code class="docutils literal notranslate"><span class="pre">es_es</span></code> <code class="docutils literal notranslate"><span class="pre">es_mx</span></code> <code class="docutils literal notranslate"><span class="pre">fa</span></code> <code class="docutils literal notranslate"><span class="pre">fi</span></code> <code class="docutils literal notranslate"><span class="pre">fr</span></code> <code class="docutils literal notranslate"><span class="pre">hr</span></code> <code class="docutils literal notranslate"><span class="pre">ja</span></code> <code class="docutils literal notranslate"><span class="pre">lt</span></code> <code class="docutils literal notranslate"><span class="pre">nl</span></code> <code class="docutils literal notranslate"><span class="pre">no</span></code> <code class="docutils literal notranslate"><span class="pre">pl</span></code> <code class="docutils literal notranslate"><span class="pre">pt</span></code> <code class="docutils literal notranslate"><span class="pre">pt_pt</span></code> <code class="docutils literal notranslate"><span class="pre">ru</span></code> <code class="docutils literal notranslate"><span class="pre">sk</span></code> <code class="docutils literal notranslate"><span class="pre">sr</span></code> <code class="docutils literal notranslate"><span class="pre">sv</span></code> <code class="docutils literal notranslate"><span class="pre">tr</span></code> <code class="docutils literal notranslate"><span class="pre">uk</span></code> <code class="docutils literal notranslate"><span class="pre">zh</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">en_us</span></code></span></p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="birdnet-analyzer-train">
+<h2>birdnet_analyzer.train<a class="headerlink" href="#birdnet-analyzer-train" title="Link to this heading">#</a></h2>
+<p>You can train your own custom classifier on top of BirdNET.
+This is useful if you want to detect species that are not included in the default species list.
+You can also use this to train a classifier for a specific location or season.</p>
+<p>All you need is a dataset of labeled audio files, organized in folders by species (we use folder names as labels).
+This also works for non-bird species, as long as you have a dataset of labeled audio files.</p>
+<p>Audio files will be resampled to the sample rate of the base model (48 kHz for BirdNET 2.4, 32 kHz for BirdNET 3.0) and converted into 3-second segments (we support different crop segmentation modes for files longer than 3 seconds; we pad with zeros if the file is shorter). We recommend using at least 100 audio files per species (although training also works with less data).</p>
+<p>The classifier is trained on the embeddings of one BirdNET version, chosen with <code class="docutils literal notranslate"><span class="pre">--birdnet</span></code> (3.0 by default), and only works with that version.</p>
+<p>You can download a sample training data set <a class="reference external" href="https://drive.google.com/file/d/16hgka5aJ4U69ane9RQn_quVmgjVY2AY5/edit">here</a>.</p>
+<ol class="arabic simple">
+<li><p>Collect training data and organize in folders based on species names.</p></li>
+<li><p>Species labels should be in the format <code class="docutils literal notranslate"><span class="pre">&lt;scientific</span> <span class="pre">name&gt;_&lt;species</span> <span class="pre">common</span> <span class="pre">name&gt;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">Poecile</span> <span class="pre">atricapillus_Black-capped</span> <span class="pre">Chickadee</span></code>), but other formats work as well.</p></li>
+<li><p>It can be helpful to include a non-event class. If you name a folder ‘Noise’, ‘Background’, ‘Other’ or ‘Silence’, it will be treated as a non-event class.</p></li>
+<li><p>Run the training script with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">birdnet_analyzer.train</span> <span class="pre">&lt;path</span> <span class="pre">to</span> <span class="pre">training</span> <span class="pre">data</span> <span class="pre">folder&gt;</span> <span class="pre">-o</span> <span class="pre">&lt;path</span> <span class="pre">to</span> <span class="pre">trained</span> <span class="pre">classifier</span> <span class="pre">model</span> <span class="pre">output&gt;</span></code>.</p></li>
+</ol>
+<p><strong>Training stops early once the validation score (``--autotune_metric``, AUPRC by default) stops improving, and the saved classifier keeps the weights of its best epoch.</strong></p>
+<p>After training, you can use the custom trained classifier with the <code class="docutils literal notranslate"><span class="pre">--classifier</span></code> argument of the <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.analyze</span></code> script.
+If you want to use the custom classifier in Raven, make sure to set <code class="docutils literal notranslate"><span class="pre">--model_formats</span> <span class="pre">raven</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The defaults, including a learning rate chosen for the base model, were chosen by comparing training runs on real recordings; changing the other hyperparameters rarely improved a classifier.
+To experiment anyway, see <a class="reference internal" href="../implementation-details/training-hyperparameters.html"><span class="doc">the hyperparameters</span></a>. <code class="docutils literal notranslate"><span class="pre">--autotune</span></code> searches them automatically (it needs the <code class="docutils literal notranslate"><span class="pre">train</span></code> extra, <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">birdnet_analyzer[train]</span></code>, which provides <code class="docutils literal notranslate"><span class="pre">optuna</span></code>).</p>
+</div>
+<p><strong>Example usage</strong> (when downloading and unzipping the sample training data set):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.train<span class="w"> </span>train_data/<span class="w"> </span>-o<span class="w"> </span>checkpoints/custom/Custom_Classifier.tflite
+python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>--classifier<span class="w"> </span>checkpoints/custom/Custom_Classifier.tflite
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Setting a custom classifier will also set the new labels file. The species names come from that file, so <code class="docutils literal notranslate"><span class="pre">--locale</span></code> has no effect. A location (<code class="docutils literal notranslate"><span class="pre">--lat</span></code>/<code class="docutils literal notranslate"><span class="pre">--lon</span></code>) keeps only the classifier’s species that the geo model predicts there, or, with a warning, all of them if it predicts none.</p>
+</div>
+<p><strong>Negative samples</strong></p>
+<p>You can include negative samples for classes by prefixing the folder names with a ‘-’ (e.g., <code class="docutils literal notranslate"><span class="pre">-Poecile</span> <span class="pre">atricapillus_Black-capped</span> <span class="pre">Chickadee</span></code>).
+Do this with samples that definitely do not contain the species.
+Negative samples will only be used for training and not for validation.
+Also keep in mind that negative samples will only be used when a corresponding folder with positive samples exists.
+Negative samples cannot be used for binary classification, instead include these samples in the non-event folder.</p>
+<p><strong>Multi-label data</strong></p>
+<p>To train with multi-label data separate the class labels with commas in the folder names (e.g., <code class="docutils literal notranslate"><span class="pre">Poecile</span> <span class="pre">atricapillus_Black-capped</span> <span class="pre">Chickadee,Cardinalis</span> <span class="pre">cardinalis_Northern</span> <span class="pre">Cardinal</span></code>).
+This can also be combined with negative samples as described above.
+A negative sample also counts as not containing any other class, so a recording that does contain another trained species belongs in a combined folder (e.g., <code class="docutils literal notranslate"><span class="pre">Cardinalis</span> <span class="pre">cardinalis_Northern</span> <span class="pre">Cardinal,-Poecile</span> <span class="pre">atricapillus_Black-capped</span> <span class="pre">Chickadee</span></code>).
+The validation split is made per combination of classes, so give each combination at least two files.
+When using multi-label data the upsampling mode will be limited to ‘repeat’.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Custom classifiers trained with BirdNET-Analyzer are subject to the license terms of the model they were trained with: the <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md">Apache License 2.0</a> with its <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md">acceptable use policy</a> for BirdNET 3.0, the <a class="reference external" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)</a> for BirdNET 2.4.</p>
+</div>
+<div class="highlight-default notranslate" id="birdnet_analyzer.train"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">train</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">fmin</span> <span class="n">FMIN</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">fmax</span> <span class="n">FMAX</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span> <span class="n">THREADS</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">-</span><span class="n">b</span> <span class="n">BATCH_SIZE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">overlap</span> <span class="n">OVERLAP</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">load_params</span> <span class="n">PARAMS_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">test_data</span> <span class="n">TEST_DATA</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">crop_mode</span> <span class="p">{</span><span class="n">center</span><span class="p">,</span><span class="n">first</span><span class="p">,</span><span class="n">segments</span><span class="p">,</span><span class="n">smart</span><span class="p">}]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">birdnet</span> <span class="p">{</span><span class="mf">2.4</span><span class="p">,</span><span class="mf">3.0</span><span class="p">}]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">epochs</span> <span class="n">EPOCHS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">val_split</span> <span class="n">VAL_SPLIT</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">learning_rate</span> <span class="n">LEARNING_RATE</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span><span class="o">-</span><span class="n">gamma</span> <span class="n">FOCAL_LOSS_GAMMA</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span><span class="o">-</span><span class="n">alpha</span> <span class="n">FOCAL_LOSS_ALPHA</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">hidden_units</span> <span class="n">HIDDEN_UNITS</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">dropout</span> <span class="n">DROPOUT</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">label_smoothing</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">label_smoothing</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">mixup</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">mixup</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">upsampling_ratio</span> <span class="n">UPSAMPLING_RATIO</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">upsampling_mode</span> <span class="p">{</span><span class="n">repeat</span><span class="p">,</span><span class="n">linear</span><span class="p">,</span><span class="n">mean</span><span class="p">,</span><span class="n">smote</span><span class="p">}]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">model_formats</span> <span class="p">{</span><span class="n">tflite</span><span class="p">,</span><span class="n">raven</span><span class="p">,</span><span class="n">detached</span><span class="p">}</span> <span class="p">[{</span><span class="n">tflite</span><span class="p">,</span><span class="n">raven</span><span class="p">,</span><span class="n">detached</span><span class="p">}</span> <span class="o">...</span><span class="p">]]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">model_save_mode</span> <span class="p">{</span><span class="n">replace</span><span class="p">,</span><span class="n">append</span><span class="p">}]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">save_cache_to</span> <span class="n">SAVE_CACHE_TO</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">autotune</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">autotune</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">autotune_trials</span> <span class="n">AUTOTUNE_TRIALS</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">autotune_n_splits</span> <span class="n">AUTOTUNE_N_SPLITS</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">autotune_n_repeats</span> <span class="n">AUTOTUNE_N_REPEATS</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">autotune_metric</span> <span class="p">{</span><span class="n">val_AUPRC</span><span class="p">,</span><span class="n">val_AUROC</span><span class="p">}]</span>
+                              <span class="n">INPUT</span>
+</pre></div>
+</div>
+<section id="birdnet_analyzer.train-positional-arguments">
+<span id="birdnet_analyzer.cli-train_parser-positional-arguments"></span><h3>Positional arguments<a class="headerlink" href="#birdnet_analyzer.train-positional-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>INPUT</kbd></dt>
+<dd><p>Path to training data folder. Subfolder names are used as labels. Can also be path to cache file</p>
+</dd>
+</dl>
+</section>
+<section id="birdnet_analyzer.train-named-arguments">
+<span id="birdnet_analyzer.cli-train_parser-named-arguments"></span><h3>Named arguments<a class="headerlink" href="#birdnet_analyzer.train-named-arguments" title="Link to this heading">#</a></h3>
+<dl class="option-list">
+<dt><kbd>--fmin</kbd></dt>
+<dd><p>Minimum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0</span></code></span></p>
+</dd>
+<dt><kbd>--fmax</kbd></dt>
+<dd><p>Maximum frequency for bandpass filter in Hz.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">15000</span></code></span></p>
+</dd>
+<dt><kbd>--audio_speed</kbd></dt>
+<dd><p>Speed factor for audio playback. Values &lt; 1.0 will slow down the audio, values &gt; 1.0 will speed it up. At a 10x decrease (audio speed 0.1), a 384 kHz recording becomes a 38.4 kHz recording.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1.0</span></code></span></p>
+</dd>
+<dt><kbd>-t, --threads</kbd></dt>
+<dd><p>Number of CPU threads.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2</span></code></span></p>
+</dd>
+<dt><kbd>-b, --batch_size</kbd></dt>
+<dd><p>Number of samples to process at the same time. A custom classifier trained on BirdNET 3.0 always processes 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">32</span></code></span></p>
+</dd>
+<dt><kbd>--overlap</kbd></dt>
+<dd><p>Overlap of training data segments in seconds if crop_mode is ‘segments’. Values in [0.0, 2.9].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>--load_params</kbd></dt>
+<dd><p>Read default settings from the parameters file of a previous training run (<a href="#id1"><span class="problematic" id="id2">*</span></a>.birdnet.train-params.csv). Arguments given on the command line take precedence. Parameters files of earlier BirdNET-Analyzer versions are understood too.</p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>Also show debug messages and stacktraces on the console.</p>
+</dd>
+<dt><kbd>--quiet</kbd></dt>
+<dd><p>Only show warnings and errors on the console.</p>
+</dd>
+<dt><kbd>--test_data</kbd></dt>
+<dd><p>Path to test data folder. It is only used to evaluate the trained classifier; tuning and early stopping use the validation split of the training data.</p>
+</dd>
+<dt><kbd>--crop_mode</kbd></dt>
+<dd><p>Crop mode for training data.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">center</span></code> <code class="docutils literal notranslate"><span class="pre">first</span></code> <code class="docutils literal notranslate"><span class="pre">segments</span></code> <code class="docutils literal notranslate"><span class="pre">smart</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">center</span></code></span></p>
+</dd>
+<dt><kbd>--birdnet</kbd></dt>
+<dd><p>BirdNET version to train on. Its embeddings are the classifier’s input, so the classifier only works with this version. A cache file keeps the version it was created with.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2.4</span></code> <code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>-o, --output</kbd></dt>
+<dd><p>Path to trained classifier model output.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">checkpoints/custom/Custom_Classifier</span></span></code></span></p>
+</dd>
+<dt><kbd>--epochs</kbd></dt>
+<dd><p>Number of training epochs.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">50</span></code></span></p>
+</dd>
+<dt><kbd>--val_split</kbd></dt>
+<dd><p>The share of each class’s training files that is not used for training, but for validation scores and early stopping during training. All segments of a file stay on the same side. Must be above 0.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.2</span></code></span></p>
+</dd>
+<dt><kbd>--learning_rate</kbd></dt>
+<dd><p>Learning rate. If not set, the one measured for the base model: 0.1 for BirdNET 3.0, 0.01 for BirdNET 2.4. One read with --load_params applies only to the base model it was recorded for.</p>
+</dd>
+<dt><kbd>--focal-loss, --no-focal-loss</kbd></dt>
+<dd><p>Use focal loss for training (helps with imbalanced classes and hard examples).</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--focal-loss-gamma</kbd></dt>
+<dd><p>Focal loss gamma parameter (focusing parameter). Higher values give more weight to hard examples.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2.0</span></code></span></p>
+</dd>
+<dt><kbd>--focal-loss-alpha</kbd></dt>
+<dd><p>Focal loss alpha parameter (balancing parameter). Controls weight between positive and negative examples.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.25</span></code></span></p>
+</dd>
+<dt><kbd>--hidden_units</kbd></dt>
+<dd><p>Number of hidden units. If set to &gt;0, a two-layer classifier is used.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0</span></code></span></p>
+</dd>
+<dt><kbd>--dropout</kbd></dt>
+<dd><p>Dropout rate. Higher values result in more regularization. Values in [0.0, 0.9].</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>--label_smoothing, --no-label_smoothing</kbd></dt>
+<dd><p>Whether to use label smoothing for training.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--mixup, --no-mixup</kbd></dt>
+<dd><p>Whether to use mixup for training.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--upsampling_ratio</kbd></dt>
+<dd><p>Balance train data and upsample minority classes. Values between 0 and 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0.0</span></code></span></p>
+</dd>
+<dt><kbd>--upsampling_mode</kbd></dt>
+<dd><p>Upsampling mode.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">repeat</span></code> <code class="docutils literal notranslate"><span class="pre">linear</span></code> <code class="docutils literal notranslate"><span class="pre">mean</span></code> <code class="docutils literal notranslate"><span class="pre">smote</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">repeat</span></code></span></p>
+</dd>
+<dt><kbd>--model_formats</kbd></dt>
+<dd><p>Model output format(s).</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">tflite</span></code> <code class="docutils literal notranslate"><span class="pre">raven</span></code> <code class="docutils literal notranslate"><span class="pre">detached</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">tflite</span></code></span></p>
+</dd>
+<dt><kbd>--model_save_mode</kbd></dt>
+<dd><p>Model save mode. ‘replace’ will overwrite the original classification layer and ‘append’ will combine the original classification layer with the new one.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">replace</span></code> <code class="docutils literal notranslate"><span class="pre">append</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">replace</span></code></span></p>
+</dd>
+<dt><kbd>--save_cache_to</kbd></dt>
+<dd><p>Path to save the extracted training data to, as a cache file that later runs can use as INPUT. No cache is written unless this is set.</p>
+</dd>
+<dt><kbd>--autotune, --no-autotune</kbd></dt>
+<dd><p>Whether to use automatic hyperparameter tuning (this will execute multiple training runs to search for optimal hyperparameters).</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">False</span></code></span></p>
+</dd>
+<dt><kbd>--autotune_trials</kbd></dt>
+<dd><p>Number of training runs for hyperparameter tuning.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">50</span></code></span></p>
+</dd>
+<dt><kbd>--autotune_n_splits</kbd></dt>
+<dd><p>Number of folds for cross-validation during hyperparameter tuning. If set to &gt;1, the training data will be split into k folds and each training run will be executed k times with a different fold as validation data and the rest as training data. A fold takes whole files. This multiplies the tuning time and is mainly worth it for small datasets of a few hundred files.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>--autotune_n_repeats</kbd></dt>
+<dd><p>Number of repetitions for each training run during hyperparameter tuning. If set to &gt;1, each training run will be executed multiple times and the average validation score across all repetitions will be used as the score for the training run. This can help to get more robust estimates of the validation scores for each training run, but it will also increase the runtime of the hyperparameter tuning process. Only used when --autotune_n_splits is greater than 1.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
+</dd>
+<dt><kbd>--autotune_metric</kbd></dt>
+<dd><p>Validation metric to optimize during hyperparameter tuning. Training also stops early on it and keeps the weights of its best epoch.</p>
+<p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">val_AUPRC</span></code> <code class="docutils literal notranslate"><span class="pre">val_AUROC</span></code></span></p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">val_AUPRC</span></code></span></p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+    </div>
+    <nav class="bn-pager" aria-label="Previous and next page">
+      <a class="bn-pager-prev" href="../reference.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Reference</span></a>
+      <a class="bn-pager-next" href="../models.html"><span><small>Next</small>Models</span><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-right"/></svg></a>
+    </nav>
+  </main>
+  <aside class="bn-toc" aria-label="On this page">
+    <p class="bn-toc-title">On this page</p>
+    <ul>
+<li><a class="reference internal" href="#">Command line interface</a><ul>
+<li><a class="reference internal" href="#birdnet-analyzer-analyze">birdnet_analyzer.analyze</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.analyze-positional-arguments">Positional arguments</a></li>
+<li><a class="reference internal" href="#birdnet_analyzer.analyze-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-embeddings">birdnet_analyzer.embeddings</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.embeddings-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-search">birdnet_analyzer.search</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.search-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-evaluation">birdnet_analyzer.evaluation</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.evaluation-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-segments">birdnet_analyzer.segments</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.segments-positional-arguments">Positional arguments</a></li>
+<li><a class="reference internal" href="#birdnet_analyzer.segments-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-species">birdnet_analyzer.species</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.species-positional-arguments">Positional arguments</a></li>
+<li><a class="reference internal" href="#birdnet_analyzer.species-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#birdnet-analyzer-train">birdnet_analyzer.train</a><ul>
+<li><a class="reference internal" href="#birdnet_analyzer.train-positional-arguments">Positional arguments</a></li>
+<li><a class="reference internal" href="#birdnet_analyzer.train-named-arguments">Named arguments</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+  </aside>
+</div>
+<footer class="bn-footer">
+  <div class="bn-footer-inner">
+    <div class="bn-footer-brand">
+      <a class="bn-brand" href="https://birdnet.cornell.edu">
+        <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+        <span>BirdNET</span>
+      </a>
+      <p>BirdNET-Analyzer is open-source software for analyzing large collections of sound
+        recordings with the BirdNET models. It is developed by the K. Lisa Yang Center for
+        Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz University
+        of Technology.</p>
+      <div class="bn-partners">
+        <img src="../_static/img/cornell-yang-logo-white.png" alt="Cornell Lab of Ornithology, K. Lisa Yang Center for Conservation Bioacoustics" height="30">
+        <img src="../_static/img/tu-chemnitz-logo-white.png" alt="Chemnitz University of Technology" height="45">
+      </div>
+      <p class="bn-copyright">&copy; 2026, BirdNET-Team</p>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Documentation</p>
+      <ul>
+        <li><a href="../whats-new.html">What’s new</a></li>
+        <li><a href="../get-started.html">Get started</a></li>
+        <li><a href="../best-practices.html">Guides</a></li>
+        <li><a href="../reference.html">Reference</a></li>
+        <li><a href="../faq.html">FAQ</a></li>
+        <li><a href="../community.html">Community</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Get help</p>
+      <ul>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions">Discussions</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/issues">Report a problem</a></li>
+        <li><a href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit community</a></li>
+        <li><a href="mailto:ccb-birdnet@cornell.edu">Contact</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">BirdNET</p>
+      <ul>
+        <li><a href="https://birdnet.cornell.edu">birdnet.cornell.edu</a></li>
+        <li><a href="https://birdnet.cornell.edu/app/">BirdNET App</a></li>
+        <li><a href="https://birdnet.cornell.edu/live-app/">BirdNET Live App</a></li>
+        <li><a href="https://birdnet.cornell.edu/birdnet-pi/">BirdNET-Pi</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer">Source code</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>

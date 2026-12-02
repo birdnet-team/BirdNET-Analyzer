@@ -1,347 +1,818 @@
-
-
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="../">
-<head>
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Evaluation Tool &mdash; BirdNET-Analyzer 2.4.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=c9d0a6ec" />
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  
-    <link rel="shortcut icon" href="../_static/birdnet-icon.ico"/>
-      <script src="../_static/jquery.js?v=5d32c60e"></script>
-      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=4d935f96"></script>
-      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"></script>
-    <script src="../_static/js/theme.js"></script>
+    <title>Evaluation &#8212; BirdNET-Analyzer documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=c309799c" />
+    <link rel="stylesheet" type="text/css" href="../_static/birdnet.css?v=3eed47c4" />
+    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"></script>
+    <link rel="icon" href="../_static/birdnet-icon.ico"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Embedding Extraction and Search" href="embeddings.html" />
-    <link rel="prev" title="Training Custom Classifiers" href="training.html" /> 
-</head>
-
-<body class="wy-body-for-nav"> 
-  <div class="wy-grid-for-nav">
-    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
-      <div class="wy-side-scroll">
-        <div class="wy-side-nav-search" >
-
-          
-          
-          <a href="../index.html" class="icon icon-home">
-            BirdNET-Analyzer
-              <img src="../_static/birdnet_logo.png" class="logo" alt="Logo"/>
-          </a>
-<div role="search">
-  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
-    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
-    <input type="hidden" name="check_keywords" value="yes" />
-    <input type="hidden" name="area" value="default" />
-  </form>
-</div>
-        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
-<ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../installation.html">Download &amp; Setup</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../usage.html">Usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../models.html">Models</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="../best-practices.html">Best practices</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="species-lists.html">Creating Your Own Species List</a></li>
-<li class="toctree-l2"><a class="reference internal" href="segment-review.html">Segment Review</a></li>
-<li class="toctree-l2"><a class="reference internal" href="training.html">Training Custom Classifiers</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Evaluation Tool</a></li>
-<li class="toctree-l2"><a class="reference internal" href="embeddings.html">Embedding Extraction and Search</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="../implementation-details.html">Implementation details</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../faq.html">FAQ</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../showroom.html">Showroom</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../birdnetr.html">BirdNET in R</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../birdnet-tiny.html">BirdNET-Tiny</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../contribute.html">How To Contibute</a></li>
-</ul>
-
-        </div>
-      </div>
+    <link rel="next" title="Embeddings and search" href="embeddings.html" />
+    <link rel="prev" title="Training custom classifiers" href="training.html" />
+    <link rel="preload" href="../_static/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../_static/birdnet.js" defer></script>
+     
+  </head><body class="">
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-sprite" aria-hidden="true">
+<symbol id="bi-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
+<symbol id="bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></symbol>
+<symbol id="bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></symbol>
+<symbol id="bi-box-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/><path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/></symbol>
+<symbol id="bi-download" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></symbol>
+<symbol id="bi-arrow-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></symbol>
+<symbol id="bi-chevron-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-chevron-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></symbol>
+<symbol id="bi-clipboard" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/></symbol>
+<symbol id="bi-check2" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-pause-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5 6.25a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0zm3.5 0a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0z"/></symbol>
+<symbol id="bi-sliders" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></symbol>
+<symbol id="bi-hdd-stack" viewBox="0 0 16 16"><path d="M14 10a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM2 9a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2z"/><path d="M5 11.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M14 3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M5 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/></symbol>
+<symbol id="bi-chat-square-text" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-mortarboard" viewBox="0 0 16 16"><path d="M8.211 2.047a.5.5 0 0 0-.422 0l-7.5 3.5a.5.5 0 0 0 .025.917l7.5 3a.5.5 0 0 0 .372 0L14 7.14V13a1 1 0 0 0-1 1v2h3v-2a1 1 0 0 0-1-1V6.739l.686-.275a.5.5 0 0 0 .025-.917zM8 8.46 1.758 5.965 8 3.052l6.242 2.913z"/><path d="M4.176 9.032a.5.5 0 0 0-.656.327l-.5 1.7a.5.5 0 0 0 .294.605l4.5 1.8a.5.5 0 0 0 .372 0l4.5-1.8a.5.5 0 0 0 .294-.605l-.5-1.7a.5.5 0 0 0-.656-.327L8 10.466zm-.068 1.873.22-.748 3.496 1.311a.5.5 0 0 0 .352 0l3.496-1.311.22.748L8 12.46z"/></symbol>
+<symbol id="bi-bar-chart-line" viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></symbol>
+<symbol id="bi-translate" viewBox="0 0 16 16"><path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/><path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm7.138 9.995q.289.451.63.846c-.748.575-1.673 1.001-2.768 1.292.178.217.451.635.555.867 1.125-.359 2.08-.844 2.886-1.494.777.665 1.739 1.165 2.93 1.472.133-.254.414-.673.629-.89-1.125-.253-2.057-.694-2.82-1.284.681-.747 1.222-1.651 1.621-2.757H14V8h-3v1.047h.765c-.318.844-.74 1.546-1.272 2.13a6 6 0 0 1-.415-.492 2 2 0 0 1-.94.31"/></symbol>
+<symbol id="bi-ubuntu" viewBox="0 0 16 16"><path d="M2.273 9.53a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.547Zm9.467-4.984a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546M7.4 13.108a5.54 5.54 0 0 1-3.775-2.88 3.27 3.27 0 0 1-1.944.24 7.4 7.4 0 0 0 5.328 4.465c.53.113 1.072.169 1.614.166a3.25 3.25 0 0 1-.666-1.9 6 6 0 0 1-.557-.091m3.828 2.285a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546m3.163-3.108a7.44 7.44 0 0 0 .373-8.726 3.3 3.3 0 0 1-1.278 1.498 5.57 5.57 0 0 1-.183 5.535 3.26 3.26 0 0 1 1.088 1.693M2.098 3.998a3.3 3.3 0 0 1 1.897.486 5.54 5.54 0 0 1 4.464-2.388c.037-.67.277-1.313.69-1.843a7.47 7.47 0 0 0-7.051 3.745"/></symbol>
+<symbol id="bi-windows" viewBox="0 0 16 16"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4.026 6.378L16 16V8.395zM16 0 7.33 1.244v6.414H16z"/></symbol>
+<symbol id="bi-apple" viewBox="0 0 16 16"><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/></symbol>
+<symbol id="bi-terminal" viewBox="0 0 16 16"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9M3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708z"/><path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="bi-journal-text" viewBox="0 0 16 16"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></symbol>
+<symbol id="bi-question-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"/></symbol>
+<symbol id="bi-people" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></symbol>
+<symbol id="bi-globe2" viewBox="0 0 16 16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></symbol>
+<symbol id="bi-cpu" viewBox="0 0 16 16"><path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></symbol>
+<symbol id="bi-soundwave" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.5 2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-1 0v-11a.5.5 0 0 1 .5-.5m-2 2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m4 0a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m-6 1.5A.5.5 0 0 1 5 6v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m8 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m-10 1A.5.5 0 0 1 3 7v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5m12 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-layers" viewBox="0 0 16 16"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/></symbol>
+<symbol id="bi-clock-history" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/><path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/><path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-exclamation-triangle" viewBox="0 0 16 16"><path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"/><path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/></symbol>
+<symbol id="bi-info-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>
+<symbol id="bi-lightbulb" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></symbol>
+<symbol id="bi-collection" viewBox="0 0 16 16"><path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1zm2-2a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM0 13a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 16 13V6a1.5 1.5 0 0 0-1.5-1.5h-13A1.5 1.5 0 0 0 0 6zm1.5.5A.5.5 0 0 1 1 13V6a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5z"/></symbol>
+<symbol id="bi-bug" viewBox="0 0 16 16"><path d="M4.355.522a.5.5 0 0 1 .623.333l.291.956A5 5 0 0 1 8 1c1.007 0 1.946.298 2.731.811l.29-.956a.5.5 0 1 1 .957.29l-.41 1.352A5 5 0 0 1 13 6h.5a.5.5 0 0 0 .5-.5V5a.5.5 0 0 1 1 0v.5A1.5 1.5 0 0 1 13.5 7H13v1h1.5a.5.5 0 0 1 0 1H13v1h.5a1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 1 1-1 0v-.5a.5.5 0 0 0-.5-.5H13a5 5 0 0 1-10 0h-.5a.5.5 0 0 0-.5.5v.5a.5.5 0 1 1-1 0v-.5A1.5 1.5 0 0 1 2.5 10H3V9H1.5a.5.5 0 0 1 0-1H3V7h-.5A1.5 1.5 0 0 1 1 5.5V5a.5.5 0 0 1 1 0v.5a.5.5 0 0 0 .5.5H3c0-1.364.547-2.601 1.432-3.503l-.41-1.352a.5.5 0 0 1 .333-.623M4 7v4a4 4 0 0 0 3.5 3.97V7zm4.5 0v7.97A4 4 0 0 0 12 11V7zM12 6a4 4 0 0 0-1.334-2.982A3.98 3.98 0 0 0 8 2a3.98 3.98 0 0 0-2.667 1.018A4 4 0 0 0 4 6z"/></symbol>
+<symbol id="bi-envelope" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></symbol>
+<symbol id="bi-reddit" viewBox="0 0 16 16"><path d="M6.167 8a.83.83 0 0 0-.83.83c0 .459.372.84.83.831a.831.831 0 0 0 0-1.661m1.843 3.647c.315 0 1.403-.038 1.976-.611a.23.23 0 0 0 0-.306.213.213 0 0 0-.306 0c-.353.363-1.126.487-1.67.487-.545 0-1.308-.124-1.671-.487a.213.213 0 0 0-.306 0 .213.213 0 0 0 0 .306c.564.563 1.652.61 1.977.61zm.992-2.807c0 .458.373.83.831.83s.83-.381.83-.83a.831.831 0 0 0-1.66 0z"/><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.828-1.165c-.315 0-.602.124-.812.325-.801-.573-1.9-.945-3.121-.993l.534-2.501 1.738.372a.83.83 0 1 0 .83-.869.83.83 0 0 0-.744.468l-1.938-.41a.2.2 0 0 0-.153.028.2.2 0 0 0-.086.134l-.592 2.788c-1.24.038-2.358.41-3.17.992-.21-.2-.496-.324-.81-.324a1.163 1.163 0 0 0-.478 2.224q-.03.17-.029.353c0 1.795 2.091 3.256 4.669 3.256s4.668-1.451 4.668-3.256c0-.114-.01-.238-.029-.353.401-.181.688-.592.688-1.069 0-.65-.525-1.165-1.165-1.165"/></symbol>
+<symbol id="bi-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14 2.5a.5.5 0 0 0-.5-.5h-6a.5.5 0 0 0 0 1h4.793L2.146 13.146a.5.5 0 0 0 .708.708L13 3.707V8.5a.5.5 0 0 0 1 0z"/></symbol>
+</svg>
+<a class="bn-skip" href="#bn-main">Skip to content</a>
+<header class="bn-header">
+  <div class="bn-header-inner">
+    <button class="bn-nav-toggle" type="button" aria-controls="bn-nav" aria-expanded="false" aria-label="Open the navigation"><svg class="bn-icon" aria-hidden="true"><use href="#bi-list"/></svg></button>
+    <a class="bn-brand" href="../index.html">
+      <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+      <span>BirdNET-Analyzer</span>
+    </a>
+    <span class="bn-version-slot" title="Documentation version">3.0.0</span>
+    <nav class="bn-topnav" aria-label="Sections">
+      <a class="bn-topnav-link" href="../whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link" href="../get-started.html">Get started</a>
+      <a class="bn-topnav-link active" href="../best-practices.html" aria-current="true">Guides</a>
+      <a class="bn-topnav-link" href="../reference.html">Reference</a>
+      <a class="bn-topnav-link" href="../faq.html">FAQ</a>
+      <a class="bn-topnav-link" href="../community.html">Community</a>
     </nav>
-
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">BirdNET-Analyzer</a>
+    <form class="bn-search" action="../search.html" method="get" role="search">
+      <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+      <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    </form>
+    <a class="bn-header-icon" href="https://github.com/birdnet-team/BirdNET-Analyzer" title="BirdNET-Analyzer on GitHub" aria-label="BirdNET-Analyzer on GitHub"><svg class="bn-icon" aria-hidden="true"><use href="#bi-github"/></svg></a>
+  </div>
+</header>
+<div class="bn-page bn-has-toc">
+  <aside class="bn-sidebar" id="bn-nav" aria-label="Navigation">
+    <div class="bn-sidebar-inner">
+      <form class="bn-drawer-search" action="../search.html" method="get" role="search">
+        <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+        <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+      </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">3.0.0</span></p>
+      <nav class="bn-drawer-sections" aria-label="Sections">
+        <a href="../index.html">Home</a>
+        <a class="" href="../whats-new.html">What’s new</a>
+        <a class="" href="../get-started.html">Get started</a>
+        <a class="active" href="../best-practices.html">Guides</a>
+        <a class="" href="../reference.html">Reference</a>
+        <a class="" href="../faq.html">FAQ</a>
+        <a class="" href="../community.html">Community</a>
       </nav>
+      <nav class="bn-tree-nav" aria-label="Guides">
+        <a class="bn-tree-title" href="../best-practices.html">Guides</a>
+        <ul class="bn-tree">
+          <li class="">
+            <a href="species-lists.html">Species lists</a>
+          </li>
+          <li class="">
+            <a href="segment-review.html">Segment review</a>
+          </li>
+          <li class="">
+            <a href="training.html">Training custom classifiers</a>
+          </li>
+          <li class="current active">
+            <a href="" aria-current="page">Evaluation</a>
+          </li>
+          <li class="">
+            <a href="embeddings.html">Embeddings and search</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+  <div class="bn-scrim" hidden></div>
 
-      <div class="wy-nav-content">
-        <div class="rst-content style-external-links">
-          <div role="navigation" aria-label="Page navigation">
-  <ul class="wy-breadcrumbs">
-      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="../best-practices.html">Best practices</a></li>
-      <li class="breadcrumb-item active">Evaluation Tool</li>
-      <li class="wy-breadcrumbs-aside">
-              <!-- User defined GitHub URL -->
-              <a href="https://github.com/birdnet-team/BirdNET-Analyzer" class="fa fa-github"> Edit on GitHub</a>
-      </li>
-  </ul>
-  <hr/>
+  <main class="bn-main" id="bn-main">
+    <div class="bn-banner-slot"></div>
+    <p class="bn-label"><a href="../best-practices.html">Guides</a></p>
+    <div class="body bn-article" role="main">
+      
+  <section id="evaluation">
+<h1>Evaluation<a class="headerlink" href="#evaluation" title="Link to this heading">#</a></h1>
+<p>The <strong>Evaluation</strong> tab compares the predictions of an analysis, made with BirdNET, Perch or a custom classifier, with your own annotations of the same recordings.
+It shows how well the model works on <em>your</em> recordings and helps you choose a confidence threshold for them.
+The same evaluation runs on the command line as <a class="reference internal" href="../usage/cli.html#cli-evaluation"><span class="std std-ref">birdnet_analyzer.evaluation</span></a>.</p>
+<section id="what-the-tab-measures">
+<h2>What the tab measures<a class="headerlink" href="#what-the-tab-measures" title="Link to this heading">#</a></h2>
+<p>The evaluation does not match individual calls.
+It cuts every recording into consecutive <strong>windows</strong>, starting at 0 s.
+Their length, the <strong>Window length</strong>, is that of the segments the model scores: 3 s for BirdNET, 5 s for Perch.
+Each window is then judged once per class:</p>
+<ul class="simple">
+<li><p>It is <strong>annotated</strong> for a class if an annotation of the class overlaps it by at least the <strong>Minimum overlap</strong> (0.5 s by default).</p></li>
+<li><p>Its <strong>score</strong> for a class is the highest confidence among the predictions of the class that overlap it by at least the minimum overlap, or 0 if there is none.</p></li>
+<li><p>It is <strong>detected</strong> for a class if that score is at or above the <strong>Confidence threshold</strong>.</p></li>
+</ul>
+<p>Together, the two give the four outcomes every metric is computed from:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 35.0%" />
+<col style="width: 35.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Window</p></th>
+<th class="head"><p>detected</p></th>
+<th class="head"><p>not detected</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>annotated</p></td>
+<td><p>correct detection (true positive)</p></td>
+<td><p>missed call (false negative)</p></td>
+</tr>
+<tr class="row-odd"><td><p>not annotated</p></td>
+<td><p>false positive</p></td>
+<td><p>correct rejection (true negative)</p></td>
+</tr>
+</tbody>
+</table>
+<p>The scores therefore count <strong>windows, not calls</strong>: a song that lasts 12 s counts in four or five windows, and two calls in the same window count once.
+The <strong>Annotated windows</strong> column of the results shows how many windows each class has, the number of positives its scores rest on.</p>
+<p>For example, take a 12 s recording, 3 s windows, the default minimum overlap of 0.5 s and a confidence threshold of 0.5.
+A Song Thrush is annotated from 2.0 s to 7.4 s, and the predictions contain Song Thrush at 3–6 s with a confidence of 0.82, at 6–9 s with 0.35 and at 9–12 s with 0.61:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Window</p></th>
+<th class="head"><p>Annotation overlaps it by</p></th>
+<th class="head"><p>Score</p></th>
+<th class="head"><p>Outcome for Song Thrush</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0–3 s</p></td>
+<td><p>1.0 s: annotated</p></td>
+<td><p>0 (no prediction)</p></td>
+<td><p>missed call</p></td>
+</tr>
+<tr class="row-odd"><td><p>3–6 s</p></td>
+<td><p>3.0 s: annotated</p></td>
+<td><p>0.82: detected</p></td>
+<td><p>correct detection</p></td>
+</tr>
+<tr class="row-even"><td><p>6–9 s</p></td>
+<td><p>1.4 s: annotated</p></td>
+<td><p>0.35: below the threshold</p></td>
+<td><p>missed call</p></td>
+</tr>
+<tr class="row-odd"><td><p>9–12 s</p></td>
+<td><p>not at all</p></td>
+<td><p>0.61: detected</p></td>
+<td><p>false positive</p></td>
+</tr>
+</tbody>
+</table>
+<p>In this recording, Song Thrush has 3 annotated windows, a recall of 1/3 and a precision of 1/2.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The exact rule: an annotation or prediction counts for a window if it ends at least the minimum overlap after the window starts and begins at least the minimum overlap before the window ends.
+A call shorter than the minimum overlap therefore still counts for a window it lies well inside, but one near a window border may count for no window:
+with the default 0.5 s, a 0.2 s call from 2.9 s to 3.1 s counts neither for the window 0–3 s nor for 3–6 s.
+Lower the minimum overlap if you evaluate very short calls.</p>
 </div>
-          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
-           <div itemprop="articleBody">
-             
-  <section id="evaluation-tool">
-<h1>Evaluation Tool<a class="headerlink" href="#evaluation-tool" title="Link to this heading"></a></h1>
-<p>The Evaluation Tab in BirdNET Analyzer is a tool designed to assess the performance of deep learning models on bioacoustic data.
-Whether you are dealing with binary or multi-label classification tasks, this interface calculates and visualizes essential performance metrics.
-This guide explains each component of the Evaluation Tab and offers step-by-step instructions to ensure a smooth evaluation process.</p>
-<section id="overview">
-<h2>1. Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
-<p>The Evaluation Tab works by comparing two primary inputs:</p>
-<ul class="simple">
-<li><p>Annotation Files: Files that provide the ground truth labels using Raven selection tables.</p></li>
-<li><p>Prediction Files: Files generated by the BirdNET Analyzer that contain your model’s prediction scores and labels.</p></li>
-</ul>
-<p>By aligning predictions with annotations over uniform time intervals, the system computes a range of performance metrics such as:</p>
-<ul class="simple">
-<li><p>F1 Score</p></li>
-<li><p>Recall</p></li>
-<li><p>Precision</p></li>
-<li><p>Average Precision (AP)</p></li>
-<li><p>AUROC (Area Under the Receiver Operating Characteristic)</p></li>
-<li><p>Accuracy</p></li>
-</ul>
-<p>These metrics help you evaluate how well your model performs on bioacoustic data.</p>
 </section>
-<section id="file-selection">
-<h2>2. File selection<a class="headerlink" href="#file-selection" title="Link to this heading"></a></h2>
+<section id="preparing-your-data">
+<h2>Preparing your data<a class="headerlink" href="#preparing-your-data" title="Link to this heading">#</a></h2>
+<p>You need two directories: one with your annotations and one with the results of an analysis of the same recordings.</p>
 <section id="annotations">
-<h3>Annotations<a class="headerlink" href="#annotations" title="Link to this heading"></a></h3>
+<h3>Annotations<a class="headerlink" href="#annotations" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Purpose</strong>: Provide the true labels for evaluation.</p></li>
-<li><p><strong>How to Use</strong>: Upload one or more annotation files via the file dialog or simply drag-and-drop them into the designated area.</p></li>
+<li><p>Save <strong>one table per recording</strong>, such as a Raven selection table. Each row is one call with its start time, end time and class; other columns are ignored. The column names are detected automatically (see <a class="reference internal" href="#eval-columns"><span class="std std-ref">Annotation columns and prediction columns</span></a>).</p></li>
+<li><p><strong>Name each table after its audio file</strong>: <code class="docutils literal notranslate"><span class="pre">site1_0530.wav</span></code> → <code class="docutils literal notranslate"><span class="pre">site1_0530.txt</span></code>, or Raven’s default <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">site1_0530.Table.1.selections.txt</span></span></code> (see <a class="reference internal" href="#eval-pairing"><span class="std std-ref">How tables are paired</span></a>).</p></li>
+<li><p><strong>Annotate every call of the classes you evaluate</strong>, in every annotated recording. A window without an annotation counts as “no call”, so a call you skipped turns a correct detection into a false positive. Classes you do not evaluate need no annotations.</p></li>
+<li><p><strong>A recording without calls needs a table too</strong>: one with only the header row, or an empty file. The recording then counts as checked and without calls, and every detection in it is a false positive. A recording without a table is not scored, unless you turn on <strong>Score recordings without annotation table as empty</strong>.</p></li>
+<li><p>The tables are <code class="docutils literal notranslate"><span class="pre">.txt</span></code> or <code class="docutils literal notranslate"><span class="pre">.csv</span></code> files, separated by tabs, semicolons or commas. Numbers need a decimal point (<code class="docutils literal notranslate"><span class="pre">1.5</span></code>, not <code class="docutils literal notranslate"><span class="pre">1,5</span></code>).</p></li>
 </ul>
 </section>
 <section id="predictions">
-<h3>Predictions<a class="headerlink" href="#predictions" title="Link to this heading"></a></h3>
+<h3>Predictions<a class="headerlink" href="#predictions" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Purpose</strong>: Supply the model’s prediction data.</p></li>
-<li><p><strong>How to Use</strong>: Upload one or more prediction files using the same drag-and-drop or file dialog method.</p></li>
+<li><p>Analyze the same recordings in the <strong>Batch analysis</strong> tab or with <a class="reference internal" href="../usage/cli.html#cli-docs"><span class="std std-ref">birdnet_analyzer.analyze</span></a>, and select its output directory as the prediction directory.</p></li>
+<li><p>The <strong>Raven selection table</strong> (the default) and the <strong>CSV</strong> result types both work, as one combined table for all recordings (the default) or as one table per recording (<strong>Split tables by input file</strong>). Audacity labels have no header row and Kaleidoscope tables no end time, so neither can be evaluated; Parquet files are not read.</p></li>
+<li><p><strong>Analyze with a low minimum confidence.</strong> The result tables only contain predictions at or above the analysis’ <strong>Minimum confidence</strong>, and every other window scores 0. Thresholds below it all give the same results, and AUROC and AP, which rank all windows by their score, depend on it. The <strong>Minimum confidence</strong> of the Batch analysis tab goes down to 0.05; on the command line, analyze with <code class="docutils literal notranslate"><span class="pre">--min_conf</span> <span class="pre">0.01</span></code>.</p></li>
+<li><p>Analyze with the settings you want to evaluate, such as the model, the species list or location filter and the sensitivity: they all change the predictions, and a species missing from the species list is never predicted.</p></li>
 </ul>
 </section>
-</section>
-<section id="column-mapping-for-annotations-and-predictions">
-<h2>3. Column Mapping for Annotations and Predictions<a class="headerlink" href="#column-mapping-for-annotations-and-predictions" title="Link to this heading"></a></h2>
-<p>Different input files may use different column names. To ensure the tool can correctly interpret your data, you can map the columns from your files to the expected parameters.</p>
-<section id="annotations-mapping">
-<h3>Annotations Mapping<a class="headerlink" href="#annotations-mapping" title="Link to this heading"></a></h3>
+<section id="how-tables-are-paired">
+<span id="eval-pairing"></span><h3>How tables are paired<a class="headerlink" href="#how-tables-are-paired" title="Link to this heading">#</a></h3>
+<p>An annotation table and a prediction table belong together if they have the same <strong>recording name</strong>: the file name without its extension and without the suffixes BirdNET and Raven add, compared ignoring case.
+All of these belong to the recording <code class="docutils literal notranslate"><span class="pre">site1_0530.wav</span></code>:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>File name, or value in the Recording column</p></th>
+<th class="head"><p>Written by</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">site1_0530.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">site1_0530.csv</span></code></p></td>
+<td><p>you, named after the audio file</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">site1_0530.Table.1.selections.txt</span></span></code></p></td>
+<td><p>Raven, saving a selection table</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">site1_0530.wav.txt</span></code></p></td>
+<td><p>a tool that keeps the audio extension</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">site1_0530.BirdNET.selection.table.txt</span></span></code>, <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">site1_0530.BirdNET.results.csv</span></span></code></p></td>
+<td><p>BirdNET, with <strong>Split tables by input file</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">D:\audio\site1_0530.WAV</span></code> in the <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Path</span></code> or <code class="docutils literal notranslate"><span class="pre">File</span></code> column</p></td>
+<td><p>BirdNET, in every result table</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SITE1_0530.txt</span></code></p></td>
+<td><p>anyone: case does not matter</p></td>
+</tr>
+</tbody>
+</table>
+<p>Dots inside a name are kept, so <code class="docutils literal notranslate"><span class="pre">2024.05.30_dawn.txt</span></code> and <code class="docutils literal notranslate"><span class="pre">2024.05.31_dawn.txt</span></code> stay two recordings.</p>
 <ul class="simple">
-<li><p><strong>Start Time</strong>: Marks the beginning of the annotation.</p></li>
-<li><p><strong>End Time</strong>: Marks the end of the annotation.</p></li>
-<li><p><strong>Class</strong>: Contains the label or category.</p></li>
-<li><p><strong>Recording</strong>: Identifies the audio file.</p></li>
-<li><p><strong>Duration</strong>: Indicates the total duration of the audio file.</p></li>
+<li><p>If a <strong>Recording</strong> column is selected under <strong>Annotation columns</strong> or <strong>Prediction columns</strong>, each row belongs to the recording named in that column, and a row with an empty value to its table’s file name. This is how a combined table is divided into recordings. The column is detected automatically from names such as <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Path</span></code> or <code class="docutils literal notranslate"><span class="pre">File</span></code>; clear the dropdown to pair by file names only.</p></li>
+<li><p>BirdNET’s combined Raven table counts <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Time</span> <span class="pre">(s)</span></code> from the start of the first recording. Its <code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Offset</span> <span class="pre">(s)</span></code> column holds the time within each recording, and the evaluation uses it, so times always count from the start of their recording. The same works for Raven selection tables of a file sequence that have the <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">File</span></code> and <code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Offset</span> <span class="pre">(s)</span></code> columns.</p></li>
+<li><p>Several tables of one recording in the same folder, such as <code class="docutils literal notranslate"><span class="pre">Table.1</span></code> and <code class="docutils literal notranslate"><span class="pre">Table.2</span></code>, are combined.</p></li>
 </ul>
 </section>
-<section id="predictions-mapping">
-<h3>Predictions Mapping<a class="headerlink" href="#predictions-mapping" title="Link to this heading"></a></h3>
+<section id="subfolders-and-unique-names">
+<h3>Subfolders and unique names<a class="headerlink" href="#subfolders-and-unique-names" title="Link to this heading">#</a></h3>
+<p>Both directories are searched with all their subfolders for <code class="docutils literal notranslate"><span class="pre">.txt</span></code> and <code class="docutils literal notranslate"><span class="pre">.csv</span></code> files. Left out are:</p>
 <ul class="simple">
-<li><p><strong>Start Time</strong>: Marks the beginning of the prediction.</p></li>
-<li><p><strong>End Time</strong>: Marks the end of the prediction.</p></li>
-<li><p><strong>Class</strong>: Contains the predicted label.</p></li>
-<li><p><strong>Confidence</strong>: Holds the confidence scores of the predictions.</p></li>
-<li><p><strong>Recording</strong>: Identifies the audio file.</p></li>
-<li><p><strong>Duration</strong>: Indicates the total duration of the audio file.</p></li>
+<li><p>hidden files and folders (names starting with a dot) and parameter files (names ending in <code class="docutils literal notranslate"><span class="pre">params.csv</span></code>, such as <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code>);</p></li>
+<li><p>BirdNET’s combined selection table and Audacity labels in a folder with per-recording BirdNET selection tables, and its combined CSV table in a folder with per-recording BirdNET CSV tables. The summary lists them as ignored;</p></li>
+<li><p>files without the selected columns, such as a <code class="docutils literal notranslate"><span class="pre">README.txt</span></code>. The summary lists them as skipped.</p></li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The system pre-populates these fields with default column names. If your files use different column names, simply select the appropriate ones from the drop-down menus.</p>
+<p>Because tables are paired by name, a recording name may occur in only one folder of each directory.
+Recorders that name their files by date and time give the same names at every site, so tables for <code class="docutils literal notranslate"><span class="pre">20240530_053000</span></code> in both <code class="docutils literal notranslate"><span class="pre">site1</span></code> and <code class="docutils literal notranslate"><span class="pre">site2</span></code> are rejected.
+Evaluate one site or recorder at a time, or give the recordings unique names.</p>
+<p>For the same reason, all tables of a recording must be in one folder.
+A prediction directory that holds several analyses of the same recordings in its subfolders, such as <code class="docutils literal notranslate"><span class="pre">results/v2.4</span></code> and <code class="docutils literal notranslate"><span class="pre">results/v3.0</span></code>, is rejected rather than pooled: select the folder of one analysis.
+The same applies to two sets of annotations of a recording in two folders.</p>
+<p>The two directories must hold different tables: a table that would be read as an annotation table and as a prediction table, as when the same folder is selected twice or the annotation directory contains the prediction directory, is rejected.</p>
+</section>
+<section id="class-names">
+<span id="eval-class-names"></span><h3>Class names<a class="headerlink" href="#class-names" title="Link to this heading">#</a></h3>
+<p>Classes are matched by name, ignoring case and extra spaces: the annotation <code class="docutils literal notranslate"><span class="pre">great</span> <span class="pre">tit</span></code> and the prediction <code class="docutils literal notranslate"><span class="pre">Great</span> <span class="pre">Tit</span></code> are the same class.
+The results use the annotations’ spelling.</p>
+<p>BirdNET’s result tables name each prediction by its common name, in the language set as <strong>Locale</strong> for the analysis, and by its scientific name; Raven tables also by a species code.
+Perch names its predictions by their scientific names only.
+If your annotations use other names, the summary lists the annotated classes it does not find in the predictions. There are three remedies:</p>
+<ol class="arabic">
+<li><p><strong>The prediction class column switches automatically.</strong> When you select a directory and no class mapping is loaded, the tab looks for the prediction column that holds the most annotated class names (<code class="docutils literal notranslate"><span class="pre">Common</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Scientific</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Species</span> <span class="pre">Code</span></code> and the like) and uses it. You can also choose it yourself: <strong>Prediction columns</strong> → <strong>Class</strong>.</p></li>
+<li><p><strong>Use these name matches.</strong> For an annotated class that does not occur in the predictions, the tab looks for a predicted class without annotations that occurs in at least a third of the class’s annotated windows and scores there, on average, at least four times as high as in the other windows. That is usually the same species under another name, such as <code class="docutils literal notranslate"><span class="pre">Common</span> <span class="pre">Chaffinch</span> <span class="pre">←</span> <span class="pre">Eurasian</span> <span class="pre">Chaffinch</span></code>, but not always: check each pair in <strong>Name matches</strong> below the summary and clear any that is not the same species. Then click <strong>Use these name matches</strong>: the checked pairs are added to the class mapping under <strong>Class mapping (optional)</strong>, or written into a new one there.</p></li>
+<li><p><strong>A class mapping file.</strong> A JSON file that renames predicted classes to the names in your annotations, predicted name first:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"Eurasian Chaffinch"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Common Chaffinch"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"Common Blackbird"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Eurasian Blackbird"</span>
+<span class="p">}</span>
+</pre></div>
 </div>
+<p>Write each predicted name exactly as it appears in the selected class column of the prediction tables, including its case. <strong>Download template</strong> under <strong>Class mapping (optional)</strong> saves a file to start from; load yours with <strong>Upload mapping file</strong>. While a mapping is loaded, the class column does not switch automatically.</p>
+</li>
+</ol>
 </section>
 </section>
-<section id="class-mapping-optional">
-<h2>4. Class Mapping (Optional)<a class="headerlink" href="#class-mapping-optional" title="Link to this heading"></a></h2>
-<p>If there is a discrepancy between class names in your annotation and prediction files, you can reconcile these differences using a JSON mapping file.</p>
+<section id="step-by-step">
+<h2>Step by step<a class="headerlink" href="#step-by-step" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Prepare the two directories as described above. The <strong>Info</strong> box at the top of the tab sums up the steps.</p></li>
+<li><p>Click <strong>Select annotation directory</strong> and choose the folder with your annotation tables. A first summary line shows what was read, and <strong>Annotation columns</strong> appears.</p></li>
+<li><p>Click <strong>Select prediction directory</strong> and choose the output folder of the analysis. If it holds the analysis’ <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code>, the <strong>Window length (s)</strong> is set to the analysis’ segment length and the <strong>Confidence threshold</strong> is raised to its minimum confidence (see <a class="reference internal" href="#eval-parameters"><span class="std std-ref">Parameters</span></a>). You can select the directories in either order.</p></li>
+<li><p>Read the <strong>summary</strong> below the directories (see below) and fix what it marks with ⚠️. While the tables are read, the button shows <strong>Reading the tables…</strong> and cannot be clicked.</p></li>
+<li><p>Optionally, check the columns, load a class mapping, narrow down the classes or recordings, and adjust the parameters and metrics.</p></li>
+<li><p>Click <strong>Calculate metrics</strong>. The results appear below the button.</p></li>
+</ol>
+<section id="reading-the-summary">
+<h3>Reading the summary<a class="headerlink" href="#reading-the-summary" title="Link to this heading">#</a></h3>
+<p>The summary is updated when you select a directory or change a column, the class mapping, <strong>Window length (s)</strong>, <strong>Recording duration (s)</strong>, <strong>Minimum overlap (s)</strong> or <strong>Score recordings without annotation table as empty</strong>.
+If you change, add or remove tables in the directories afterwards, select the directory again to read them: until then, <strong>Calculate metrics</strong> asks you to.
+Its first block says what was read, the second whether the two sides fit together, and the third which files were left out.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Line (example)</p></th>
+<th class="head"><p>Meaning and what to do</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Annotations</strong> · tables: 8 · annotations: 65 · classes: 10</p></td>
+<td><p>The annotation tables read, their rows and the number of different class names. Check them against your annotation work.</p></td>
+</tr>
+<tr class="row-odd"><td><p>ℹ️ Annotation tables without rows, counted as recordings without calls: 2</p></td>
+<td><p>Tables with only a header row, or empty files: these recordings count as annotated, without calls.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Predictions</strong> · tables: 1 · detections: 252 · classes: 32</p></td>
+<td><p>The same for the predictions. One table is a combined result table.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analysis: BirdNET 3.0, 3 s segments, minimum confidence 0.25</p></td>
+<td><p>Read from the analysis’ <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code>: the model, its segment length and the minimum confidence of the analysis.</p></td>
+</tr>
+<tr class="row-even"><td><p>⚠️ The annotation tables have a “Confidence” column, like prediction tables. …</p></td>
+<td><p>The annotation directory may hold BirdNET’s results instead of your annotations; scored as annotations, they only compare BirdNET with itself. Detections you checked and corrected, used as annotations, are fine.</p></td>
+</tr>
+<tr class="row-odd"><td><p>✅ Recordings with annotations and predictions: all 8</p></td>
+<td><p>Every recording has both an annotation table and predictions.</p></td>
+</tr>
+<tr class="row-even"><td><p>⚠️ Recordings with annotations and predictions: 6 of 8</p></td>
+<td><p>Some recordings have only one side; the lines below name them, followed by the pairing rule. If none or few pair, see <a class="reference internal" href="#eval-pairing"><span class="std std-ref">How tables are paired</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Annotations only, so all their annotations count as missed: site2_0530</p></td>
+<td><p>No predictions belong to this recording. A combined table has no rows for a recording without any detection, so such a recording is listed here and still scored correctly. Otherwise, check that the analysis covered the recording and that the names pair.</p></td>
+</tr>
+<tr class="row-even"><td><p>Predictions only, not scored: site3_0530</p></td>
+<td><p>No annotation table belongs to this recording, so it is left out. If you checked the recording, give it a table, with only the header row if it has no calls, and select the annotation directory again.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Predictions only, scored as recordings without calls: site3_0530</p></td>
+<td><p>As above, with <strong>Score recordings without annotation table as empty</strong> turned on: every prediction in the recording counts as a false positive.</p></td>
+</tr>
+<tr class="row-even"><td><p>✅ Annotated classes found in the predictions (column “Common Name”): all 10</p></td>
+<td><p>Every annotated class occurs in the predictions, in the column named.</p></td>
+</tr>
+<tr class="row-odd"><td><p>⚠️ Annotated classes found in the predictions (column “Common Name”): 7 of 10. Not found: …</p></td>
+<td><p>The classes named never occur in the predictions under these names. Either the names differ (see <a class="reference internal" href="#eval-class-names"><span class="std std-ref">Class names</span></a>) or the model never predicted them; such a class gets a recall of 0.</p></td>
+</tr>
+<tr class="row-even"><td><p>💡 Annotated classes that probably occur in the predictions under another name: 3. Check the name matches below.</p></td>
+<td><p>The suggested pairs are listed under <strong>Name matches</strong>, each checked: <code class="docutils literal notranslate"><span class="pre">Common</span> <span class="pre">Chaffinch</span> <span class="pre">←</span> <span class="pre">Eurasian</span> <span class="pre">Chaffinch</span> <span class="pre">(17/21</span> <span class="pre">windows)</span></code> means that Eurasian Chaffinch was detected in 17 of the 21 windows annotated as Common Chaffinch. Clear any pair that is not the same species, then click <strong>Use these name matches</strong>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>ℹ️ The prediction class column was set to “Scientific Name”, which holds the most annotated classes.</p></td>
+<td><p>The automatic switch of the class column. It is also shown under <strong>Prediction columns</strong> → <strong>Class</strong>.</p></td>
+</tr>
+<tr class="row-even"><td><p>⚠️ The window length (3 s) differs from the segment length of the analysis (5 s).</p></td>
+<td><p>Set <strong>Window length (s)</strong> to the segment length, unless you have a reason not to.</p></td>
+</tr>
+<tr class="row-odd"><td><p>ℹ️ Skipped files in the prediction directory without the selected columns (1): README.txt</p></td>
+<td><p>Files that lack a selected column or cannot be read as a table. Fine for notes; for a table, check its columns.</p></td>
+</tr>
+<tr class="row-even"><td><p>ℹ️ Ignored other BirdNET outputs next to the per-recording tables (1): BirdNET_SelectionTable.txt</p></td>
+<td><p>Combined tables or Audacity labels in a folder with per-recording tables. Only the per-recording tables are read.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A problem that prevents reading the tables replaces the summary, marked ⚠️; see <a class="reference internal" href="#eval-troubleshooting"><span class="std std-ref">Troubleshooting</span></a>.</p>
+</section>
+<section id="annotation-columns-and-prediction-columns">
+<span id="eval-columns"></span><h3>Annotation columns and prediction columns<a class="headerlink" href="#annotation-columns-and-prediction-columns" title="Link to this heading">#</a></h3>
+<p><strong>Annotation columns</strong> and <strong>Prediction columns</strong> hold one dropdown per field: <strong>Start time</strong>, <strong>End time</strong> and <strong>Class</strong>, <strong>Confidence</strong> for the predictions, <strong>Recording (optional)</strong> and <strong>Duration (optional)</strong>.
+They list the columns found in the tables of the directory and are filled in automatically from the column names below.
+The first name in the list that a table has exactly is used, otherwise the first that matches ignoring case.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Column names tried, in this order</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Start time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Time</span> <span class="pre">(s)</span></code>, <code class="docutils literal notranslate"><span class="pre">Start</span> <span class="pre">(s)</span></code>, <code class="docutils literal notranslate"><span class="pre">Start</span> <span class="pre">Time</span></code>, <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Time</span></code>, <code class="docutils literal notranslate"><span class="pre">Start</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>End time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">End</span> <span class="pre">Time</span> <span class="pre">(s)</span></code>, <code class="docutils literal notranslate"><span class="pre">End</span> <span class="pre">(s)</span></code>, <code class="docutils literal notranslate"><span class="pre">End</span> <span class="pre">Time</span></code>, <code class="docutils literal notranslate"><span class="pre">End</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Class (annotations)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Class</span></code>, <code class="docutils literal notranslate"><span class="pre">Species</span></code>, <code class="docutils literal notranslate"><span class="pre">Label</span></code>, <code class="docutils literal notranslate"><span class="pre">Annotation</span></code>, <code class="docutils literal notranslate"><span class="pre">Common</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Scientific</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Species</span> <span class="pre">Code</span></code>, <code class="docutils literal notranslate"><span class="pre">Sound</span> <span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Call</span> <span class="pre">type</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Class (predictions)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Common</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Class</span></code>, <code class="docutils literal notranslate"><span class="pre">Scientific</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Species</span> <span class="pre">Code</span></code>, <code class="docutils literal notranslate"><span class="pre">Label</span></code>, <code class="docutils literal notranslate"><span class="pre">Species</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Confidence</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Confidence</span></code>, <code class="docutils literal notranslate"><span class="pre">Score</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Recording (annotations)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Path</span></code>, <code class="docutils literal notranslate"><span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Filename</span></code>, <code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Recording</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Recording (predictions)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Path</span></code>, <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Filename</span></code>, <code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Recording</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Duration</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Duration</span> <span class="pre">(s)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Change a dropdown if a field was detected wrongly.
+Leave <strong>Recording (optional)</strong> empty to pair tables by their file names, and <strong>Duration (optional)</strong> empty to take a recording’s length from its last annotation or prediction.
+If no table has a column you selected for a required field, the summary says so and opens the box.</p>
+</section>
+<section id="other-optional-settings">
+<h3>Other optional settings<a class="headerlink" href="#other-optional-settings" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Download Template</strong>: Click the “Download Template” button to obtain a sample JSON file that shows how to map the predicted class names to the annotation class names.</p></li>
-<li><p><strong>Upload Mapping File</strong>: After editing the template to match your naming conventions, upload the updated file to standardize class names across your data.</p></li>
+<li><p><strong>Class mapping (optional)</strong>: renames predicted classes, see <a class="reference internal" href="#eval-class-names"><span class="std std-ref">Class names</span></a>.</p></li>
+<li><p><strong>Select classes and recordings</strong>: under <strong>Select classes</strong>, the annotated classes come first and are selected; with none selected, they are evaluated. You can add a predicted class without annotations, but it has no annotated windows and shows n/a. Under <strong>Select recordings</strong>, choose recordings to evaluate; with none selected, all are evaluated.</p></li>
+<li><p><strong>Select metrics</strong>: the metrics to calculate (see <a class="reference internal" href="#eval-metrics"><span class="std std-ref">Metrics</span></a>). <strong>Accuracy</strong> is off by default. <strong>Averaging</strong> sets how the overall row combines the classes (see <a class="reference internal" href="#eval-results"><span class="std std-ref">Reading the results</span></a>).</p></li>
+</ul>
+<p>The parameters and metric settings you change are kept for your next session.</p>
+</section>
+</section>
+<section id="parameters">
+<span id="eval-parameters"></span><h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 13.0%" />
+<col style="width: 65.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Window length (s)</strong></p></td>
+<td><p>3</p></td>
+<td><p>The length of the windows the recordings are cut into. Use the segment length of the model: 3 s for BirdNET, 5 s for Perch. Selecting a prediction directory sets it to the segment length in the analysis’ <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Recording duration (s)</strong></p></td>
+<td><p>empty</p></td>
+<td><p>Leave it empty to take each recording’s length from the duration column, or else from its last annotation or prediction. A value applies to every recording and must be at least the window length. BirdNET’s result tables have no duration column, so without a value the windows after the last annotation or prediction are not scored, and a recording whose two tables are both empty is not scored at all. If all recordings have the same length, enter it.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Minimum overlap (s)</strong></p></td>
+<td><p>0.5</p></td>
+<td><p>How many seconds an annotation or prediction must overlap a window to count for it (see the note in <a class="reference internal" href="#what-the-tab-measures">What the tab measures</a>). More than 0, at most the window length.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Confidence threshold</strong></p></td>
+<td><p>0.1</p></td>
+<td><p>Predictions with at least this confidence count as detections. Selecting a prediction directory raises it to the analysis’ minimum confidence, since lower thresholds give the same results. Precision, recall, F1 and accuracy depend on it; AUROC and AP do not.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Per-class plots</strong></p></td>
+<td><p>off</p></td>
+<td><p>Draws the <strong>Metrics</strong> and <strong>Metrics across thresholds</strong> plots for each selected class instead of the overall scores.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Score recordings without annotation table as empty</strong></p></td>
+<td><p>off</p></td>
+<td><p>Recordings with predictions but no annotation table are scored as if they had no calls, so every prediction on them counts as a false positive. Turn it on only if none of these recordings contains a call of an evaluated class. By default, they are not scored.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reading-the-results">
+<span id="eval-results"></span><h2>Reading the results<a class="headerlink" href="#reading-the-results" title="Link to this heading">#</a></h2>
+<p>The header line names what was compared, for example:</p>
+<blockquote>
+<div><p><strong>Recordings:</strong> 8 · <strong>windows:</strong> 223 of 3 s · <strong>classes:</strong> 10 · <strong>confidence threshold:</strong> 0.25</p>
+</div></blockquote>
+<p>that is, the recordings evaluated, the number of windows and their length, the number of selected classes and the threshold.</p>
+<section id="the-table">
+<h3>The table<a class="headerlink" href="#the-table" title="Link to this heading">#</a></h3>
+<p>The table has one row per selected class, the classes with annotations first.
+It has a column for each selected metric, rounded to three decimals, and the <strong>Annotated windows</strong> column: the windows annotated with the class, the positives its scores rest on.
+Scores of a class with only a few annotated windows are uncertain.</p>
+<p>A selected class without annotated windows in the evaluated recordings has no recall, F1, AP or AUROC, and its precision could only count false positives: its row shows <strong>n/a</strong>, and it is left out of the overall row.</p>
+<p>The overall row at the bottom combines the classes with annotations, as chosen under <strong>Averaging</strong> in <strong>Select metrics</strong>:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 25.0%" />
+<col style="width: 45.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Averaging</p></th>
+<th class="head"><p>Overall row</p></th>
+<th class="head"><p>How the classes are combined</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Macro (unweighted mean)</p></td>
+<td><p>Overall (mean of 10)</p></td>
+<td><p>The mean of the class values: every class counts the same, rare ones as much as common ones.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Micro (pooled)</p></td>
+<td><p>Overall (pooled, 10)</p></td>
+<td><p>The windows of all classes are pooled and scored as if they were one class: common classes dominate.</p></td>
+</tr>
+<tr class="row-even"><td><p>Weighted (by annotated windows)</p></td>
+<td><p>Overall (weighted mean of 10)</p></td>
+<td><p>The mean of the class values, weighted by their annotated windows.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The number is the count of classes combined; the row’s <strong>Annotated windows</strong> are their sum.
+Changing <strong>Averaging</strong> after a calculation updates the overall row and the overall plots right away.</p>
+</section>
+<section id="notes">
+<h3>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h3>
+<p>Below the table, notes point out what affects the numbers:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Note (example)</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>⚠️ Recordings with predictions but no annotation table, not scored (1): site3_0530</p></td>
+<td><p>These recordings are left out. With <strong>Score recordings without annotation table as empty</strong>, the note says they were scored as recordings without calls.</p></td>
+</tr>
+<tr class="row-odd"><td><p>⚠️ Recordings with annotations but no prediction table; all their annotations count as missed (1): site2_0530</p></td>
+<td><p>Check that the analysis covered these recordings; see the summary line “Annotations only”.</p></td>
+</tr>
+<tr class="row-even"><td><p>📊 Selected classes without annotations in the evaluated recordings, shown as n/a and left out of the overall row (1): Common Cuckoo</p></td>
+<td><p>The n/a rows of the table.</p></td>
+</tr>
+<tr class="row-odd"><td><p>ℹ️ The predictions also contain classes without annotations (classes: 22, detections: 38), e.g. … They are not part of these scores; if your annotations cover every species present, these detections are false positives.</p></td>
+<td><p>Detections of classes you did not annotate. If you annotated every species, they are misidentifications that the per-class scores do not show.</p></td>
+</tr>
+<tr class="row-even"><td><p>ℹ️ The predictions contain no confidence below 0.25, so any lower threshold gives the same results as 0.25.</p></td>
+<td><p>The threshold is below the analysis’ minimum confidence (or, without a parameters file, the lowest confidence in the tables).</p></td>
+</tr>
+<tr class="row-odd"><td><p>ℹ️ AUROC and AP rank all windows by confidence, but the predictions only contain confidences of 0.25 and above; …</p></td>
+<td><p>Shown for a minimum confidence above 0.05. All lower scores count as 0, so AUROC and AP depend on the minimum confidence: compare them only between analyses that used the same one.</p></td>
+</tr>
+<tr class="row-even"><td><p>ℹ️ The per-class plots show the 25 classes with the most annotated windows.</p></td>
+<td><p>Shown when more than 25 classes are selected.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="plots">
+<h3>Plots<a class="headerlink" href="#plots" title="Link to this heading">#</a></h3>
+<p>The three tabs below the notes each hold a plot, which <strong>Download plot</strong> saves as PNG, WebP or JPG:</p>
+<ul class="simple">
+<li><p><strong>Metrics</strong>: the overall value of each selected metric as a bar chart, or, with <strong>Per-class plots</strong>, each metric per class as a line chart.</p></li>
+<li><p><strong>Confusion matrix</strong>: one 2 × 2 matrix per class. Its rows are the windows without (Negative) and with (Positive) an annotation of the class, its columns whether the class was detected at the threshold, and each row adds up to 1. The bottom right value is the recall; the top right one is the share of windows without the class in which it was detected.</p></li>
+<li><p><strong>Metrics across thresholds</strong>: the selected metrics that depend on the threshold (precision, recall, F1 and accuracy) for thresholds from 0.05 to 0.95, overall or, with <strong>Per-class plots</strong>, per class. AUROC and AP do not depend on the threshold and are not drawn.</p></li>
+</ul>
+<p>To choose a threshold, look at <strong>Metrics across thresholds</strong>: a higher threshold usually gives a higher precision and a lower recall.
+Pick the threshold whose balance suits your study and set it as <strong>Confidence threshold</strong> to see the values of each class.
+The best threshold often differs between classes, which <strong>Per-class plots</strong> shows.</p>
+</section>
+<section id="downloads">
+<h3>Downloads<a class="headerlink" href="#downloads" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Download results table</strong> saves the table on screen as CSV or TSV (by the file extension you choose): a <code class="docutils literal notranslate"><span class="pre">Class</span></code> column, the metrics and <code class="docutils literal notranslate"><span class="pre">Annotated</span> <span class="pre">windows</span></code>, one row per class and the overall row last. The cells shown as n/a are empty.</p></li>
+<li><p><strong>Download data table</strong> saves the windows themselves: one row per window with <code class="docutils literal notranslate"><span class="pre">filename</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_index</span></code>, <code class="docutils literal notranslate"><span class="pre">start_time</span></code> and <code class="docutils literal notranslate"><span class="pre">end_time</span></code>, and for each class <code class="docutils literal notranslate"><span class="pre">&lt;class&gt;_confidence</span></code> (the window’s score) and <code class="docutils literal notranslate"><span class="pre">&lt;class&gt;_annotation</span></code> (1 if annotated). It is not limited to the classes and recordings selected under <strong>Select classes and recordings</strong>. Use it to check single windows or for your own statistics.</p></li>
 </ul>
 </section>
-<section id="classes-and-recordings-selection">
-<h2>5. Classes and Recordings Selection<a class="headerlink" href="#classes-and-recordings-selection" title="Link to this heading"></a></h2>
-<p>Once you have uploaded and mapped your files, the system automatically extracts the available classes and recordings.</p>
-<ul class="simple">
-<li><p><strong>Select Classes</strong>: Use the checkbox group to choose specific classes for evaluation. If no selection is made, all classes are included by default.</p></li>
-<li><p><strong>Select Recordings</strong>: Similarly, select the recordings you wish to evaluate to focus on specific data subsets.</p></li>
-</ul>
 </section>
-<section id="parameters-configuration">
-<h2>6. Parameters Configuration<a class="headerlink" href="#parameters-configuration" title="Link to this heading"></a></h2>
-<p>Customize the evaluation process by adjusting the following parameters:</p>
+<section id="metrics">
+<span id="eval-metrics"></span><h2>Metrics<a class="headerlink" href="#metrics" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>Sample Duration (s)</strong>: The length of each audio segment. (Default: 3 seconds – matching BirdNET’s prediction segment.)</p></li>
-<li><p><strong>Recording Duration</strong>: Explicitly set the recording duration. (Default: The recording duration is automatically inferred from your files.)</p></li>
-<li><p><strong>Minimum Overlap (s)</strong>: The minimum time overlap between an annotation and a prediction for them to be considered a match. (Default: 0.5 seconds)</p></li>
-<li><p><strong>Threshold</strong>: The cut-off value to decide if a prediction is positive. (Default: 0.1)</p></li>
-<li><p><strong>Class-wise Metrics</strong>: Toggle this option if you want to compute performance metrics for each class individually. If disabled, metrics are averaged across all classes.</p></li>
-</ul>
-</section>
-<section id="metrics-selection">
-<h2>7. Metrics Selection<a class="headerlink" href="#metrics-selection" title="Link to this heading"></a></h2>
-<p>Select the performance metrics you want to compute and visualize. The available options include:</p>
+<li><p><strong>AUROC</strong> (area under the receiver operating characteristic curve): the probability that a random window with the class scores higher than a random window without it. 0.5 is chance, 1 a perfect ranking. It does not depend on the confidence threshold.</p>
 <ul>
-<li><p><strong>AUROC</strong>: Measures the probability that the model will rank a random positive case higher than a random negative one.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Provides an overall sense of the model’s discriminative power, especially with imbalanced data.</p></li>
-<li><p>Disadvantage: Can be challenging to interpret.</p></li>
+<li><p>Advantage: Summarizes how well the scores separate windows with and without the class over all thresholds, regardless of how common the class is.</p></li>
+<li><p>Disadvantage: Says nothing about a particular threshold. When most windows lack the class, it can be high although the precision at a useful threshold is low. It depends on the analysis’ minimum confidence.</p></li>
 </ul>
-</div></blockquote>
 </li>
-<li><p><strong>Precision</strong>: Indicates how often the model’s positive predictions are correct.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Highlights the model’s accuracy in predicting positives.</p></li>
-<li><p>Disadvantage: Does not account for missed positive cases.</p></li>
+<li><p><strong>Precision</strong>: the share of detections that are correct.</p>
+<ul>
+<li><p>Advantage: Tells how much of the output is right, i.e. how many detections you would discard after checking them.</p></li>
+<li><p>Disadvantage: Ignores missed calls and depends on the threshold. A class that is never detected gets 0.</p></li>
 </ul>
-</div></blockquote>
 </li>
-<li><p><strong>Recall</strong>: Measures the percentage of actual positive cases the model correctly identifies.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Ensures that most positive cases are detected.</p></li>
-<li><p>Disadvantage: May lead to many false positives if not balanced with precision.</p></li>
+<li><p><strong>Recall</strong>: the share of annotated windows that are detected.</p>
+<ul>
+<li><p>Advantage: Tells how many calls the model misses at the threshold.</p></li>
+<li><p>Disadvantage: Ignores false positives: a very low threshold reaches a high recall along with many false positives.</p></li>
 </ul>
-</div></blockquote>
 </li>
-<li><p><strong>F1 Score</strong>: The harmonic mean of precision and recall, offering a balanced metric.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Combines both false positives and false negatives into one score.</p></li>
-<li><p>Disadvantage: Can be less intuitive if precision and recall values differ greatly.</p></li>
+<li><p><strong>F1 Score</strong>: the harmonic mean of precision and recall.</p>
+<ul>
+<li><p>Advantage: One number that is only high when both precision and recall are.</p></li>
+<li><p>Disadvantage: Depends on the threshold, weighs precision and recall equally, which may not match your goal, and hides which of the two is low.</p></li>
 </ul>
-</div></blockquote>
 </li>
-<li><p><strong>Average Precision (AP)</strong>: Summarizes the precision-recall curve by averaging the precision at each recall level.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Provides a single metric across all thresholds.</p></li>
-<li><p>Disadvantage: Can be noisy for classes with few positive cases.</p></li>
+<li><p><strong>Average Precision (AP)</strong>: summarizes the precision over all recall levels, i.e. the precision–recall curve across all thresholds. It does not depend on the confidence threshold.</p>
+<ul>
+<li><p>Advantage: A single, threshold-free number that focuses on the windows with the class, so it stays informative for rare classes.</p></li>
+<li><p>Disadvantage: Noisy for classes with few annotated windows. Its chance level is the share of windows with the class, so the values of common and rare classes are not directly comparable. It depends on the analysis’ minimum confidence.</p></li>
 </ul>
-</div></blockquote>
 </li>
-<li><p><strong>Accuracy</strong>: The overall percentage of correct predictions.</p>
-<blockquote>
-<div><ul class="simple">
-<li><p>Advantage: Simple to understand and calculate.</p></li>
-<li><p>Disadvantage: May be misleading in cases of class imbalance.</p></li>
+<li><p><strong>Accuracy</strong>: the share of correct decisions, windows detected or left undetected correctly. Off by default.</p>
+<ul>
+<li><p>Advantage: Simple to understand.</p></li>
+<li><p>Disadvantage: Misleading for sound recordings: most windows contain no call of a class, so true negatives dominate and accuracy stays high even for a model that detects nothing. A class present in 5 % of the windows reaches an accuracy of 0.95 without a single detection.</p></li>
 </ul>
-</div></blockquote>
 </li>
 </ul>
 </section>
-<section id="actions">
-<h2>8. Actions<a class="headerlink" href="#actions" title="Link to this heading"></a></h2>
-<p>After configuring your files and parameters, use the action buttons to execute the evaluation and visualize the results.</p>
+<section id="troubleshooting">
+<span id="eval-troubleshooting"></span><h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
+<p>A problem found while the tables are read replaces the summary, marked ⚠️; one found when you click <strong>Calculate metrics</strong> appears as an error message.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 33.0%" />
+<col style="width: 33.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Message (example)</p></th>
+<th class="head"><p>Cause</p></th>
+<th class="head"><p>What to do</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The prediction tables have no column “Confidence”. Choose the column for “Confidence” under “Prediction columns”. Columns found: Begin Time (s), End Time (s), Species</p></td>
+<td><p>No table in the directory has the column selected for a required field. Here, the annotation directory was selected as the prediction directory.</p></td>
+<td><p>Check that each button got the right directory. Otherwise, choose the column in the box that opened.</p></td>
+</tr>
+<tr class="row-odd"><td><p>… The files seem to have no header row: their first line holds values, not column names.</p></td>
+<td><p>The tables have no header row, such as Audacity labels.</p></td>
+<td><p>Add a header row, or analyze with the Raven selection table or CSV result type.</p></td>
+</tr>
+<tr class="row-even"><td><p>site1_0530.txt, row 12: “1,5” in the column “End Time (s)” is not a number. Numbers need a decimal point, not a comma.</p></td>
+<td><p>A time, confidence or duration that is not a number. With the second sentence: a decimal comma, as saved by spreadsheets in some languages.</p></td>
+<td><p>Correct the value (row 1 is the first row below the header), or save the table with decimal points. If the column is the wrong one, choose another.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Two prediction tables belong to recordings named “20240530_053000” (site1, site2). Tables are paired by recording name, so the names must be unique: …</p></td>
+<td><p>The same recording name occurs in two folders of the directory, typical for recorders that name files by date and time.</p></td>
+<td><p>Evaluate one site or recorder at a time, or give the recordings unique names (see <a class="reference internal" href="#subfolders-and-unique-names">Subfolders and unique names</a>).</p></td>
+</tr>
+<tr class="row-even"><td><p>The prediction tables of the recording “site1_0530” are in two folders (v2.4, v3.0), for example from two analyses, so they would be pooled. …</p></td>
+<td><p>The directory holds several analyses of the same recordings in subfolders. For annotations, the message says the same about two sets of annotations.</p></td>
+<td><p>Select the folder of one analysis, or keep each recording’s tables in one folder.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The same tables were selected as annotations and as predictions, e.g. site1_0530.BirdNET.selection.table.txt. …</p></td>
+<td><p>The same folder was selected twice, or the annotation directory contains the prediction directory.</p></td>
+<td><p>Select the folder with your annotations and the output folder of the analysis, two separate folders.</p></td>
+</tr>
+<tr class="row-even"><td><p>The tables changed since they were read. Select the annotation or prediction directory again to read them anew.</p></td>
+<td><p>Tables in a directory were changed, added or removed after it was selected.</p></td>
+<td><p>Select the directory again.</p></td>
+</tr>
+<tr class="row-odd"><td><p>None of the annotation tables could be paired with a prediction table, so there is nothing to compare. Tables are paired by recording name: …</p></td>
+<td><p>No recording name occurs in both directories.</p></td>
+<td><p>Compare the names the summary lists under “Annotations only” and “Predictions only”, and name the annotation tables after the audio files. A combined prediction table needs its <strong>Recording (optional)</strong> column, such as <code class="docutils literal notranslate"><span class="pre">Begin</span> <span class="pre">Path</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Annotations</strong> · no tables (.txt or .csv) found in this directory or its subdirectories.</p></td>
+<td><p>Apart from hidden and parameter files, the directory holds no <code class="docutils literal notranslate"><span class="pre">.txt</span></code> or <code class="docutils literal notranslate"><span class="pre">.csv</span></code> files that can be read as tables, for example because the tables are spreadsheets.</p></td>
+<td><p>Select the directory with the tables, or save them as <code class="docutils literal notranslate"><span class="pre">.txt</span></code> or <code class="docutils literal notranslate"><span class="pre">.csv</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Enter a window length in seconds, e.g. 3 for BirdNET or 5 for Perch.</p></td>
+<td><p><strong>Window length (s)</strong> is empty, 0 or negative.</p></td>
+<td><p>Enter the segment length of the model.</p></td>
+</tr>
+<tr class="row-even"><td><p>The minimum overlap must be more than 0 s and at most the window length.</p></td>
+<td><p><strong>Minimum overlap (s)</strong> is 0, negative, empty or longer than the window.</p></td>
+<td><p>Enter a value such as 0.5.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Enter the recording duration in seconds, at least the window length, or leave it empty.</p></td>
+<td><p><strong>Recording duration (s)</strong> is not a number or shorter than a window.</p></td>
+<td><p>Correct it, or leave it empty.</p></td>
+</tr>
+<tr class="row-even"><td><p>The class mapping file cannot be used. It must be a JSON object that maps predicted class names to annotation class names; see the template.</p></td>
+<td><p>The file is not valid JSON, for example because of a comma after the last entry, or it is not an object of names.</p></td>
+<td><p>Compare it with the template from <strong>Download template</strong>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Select at least one metric.</p></td>
+<td><p>No metric is selected under <strong>Select metrics</strong>.</p></td>
+<td><p>Select one.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Results that look wrong:</p>
 <ul class="simple">
-<li><p><strong>Calculate Metrics:</strong> Processes your input files and computes the selected performance metrics.</p></li>
-<li><p><strong>Plot Metrics:</strong> Generates visualizations (line/bar plots) of the computed metrics.</p></li>
-<li><p><strong>Plot Confusion Matrix</strong>: Displays a confusion matrix showing the correct and incorrect predictions for each class.</p></li>
-<li><p><strong>Plot Metrics All Thresholds</strong>: Visualizes how performance metrics change across a range of threshold values, helping you understand trade-offs (e.g., between precision and recall).</p></li>
-<li><p><strong>Download Results Table</strong>: Exports a CSV file containing the computed metrics.</p></li>
-<li><p><strong>Download Data Table</strong>: Exports a CSV file with the processed data that details the alignment between annotations and predictions.</p></li>
+<li><p><strong>A class has a precision, recall and F1 of 0 and an AUROC of 0.5</strong>: it never occurs in the predictions under this name. Check the class line of the summary and <a class="reference internal" href="#eval-class-names"><span class="std std-ref">Class names</span></a>.</p></li>
+<li><p><strong>A lower threshold changes nothing</strong>: the predictions contain no lower confidences. Analyze with a lower minimum confidence.</p></li>
+<li><p><strong>Many false positives</strong> where the model seems right: calls that were not annotated, or <strong>Score recordings without annotation table as empty</strong> turned on for recordings that do have calls.</p></li>
+<li><p><strong>Unexpected misses</strong>: compare <strong>Window length (s)</strong> with the segment length of the analysis; the summary warns when they differ.</p></li>
 </ul>
-</section>
-<section id="step-by-step-usage">
-<h2>9. Step-by-Step Usage<a class="headerlink" href="#step-by-step-usage" title="Link to this heading"></a></h2>
-<section id="file-upload">
-<h3>1. File Upload<a class="headerlink" href="#file-upload" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Navigate to the File Selection section.</p></li>
-<li><p>Upload your annotation and prediction files using the provided file dialog or drag-and-drop interface.</p></li>
-</ul>
-</section>
-<section id="column-mapping">
-<h3>2. Column Mapping<a class="headerlink" href="#column-mapping" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Review and adjust the column mappings using the drop-down menus to match your file’s structure.</p></li>
-</ul>
-</section>
-<section id="optional-class-mapping">
-<h3>3. Optional Class Mapping<a class="headerlink" href="#optional-class-mapping" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>If your class names differ between annotation and prediction files, download the JSON template, update it, and then upload the class mapping file.</p></li>
-</ul>
-</section>
-<section id="select-classes-and-recordings">
-<h3>4. Select Classes and Recordings<a class="headerlink" href="#select-classes-and-recordings" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Use the checkbox groups to select the specific classes and recordings you want to evaluate.</p></li>
-</ul>
-</section>
-<section id="set-parameters">
-<h3>5. Set Parameters<a class="headerlink" href="#set-parameters" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Adjust the sample duration, recording duration, minimum overlap, and threshold values.</p></li>
-<li><p>Toggle the Class-wise Metrics option if you require individual class evaluations.</p></li>
-</ul>
-</section>
-<section id="select-metrics">
-<h3>6. Select Metrics<a class="headerlink" href="#select-metrics" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Check the boxes for the performance metrics (AUROC, Precision, Recall, F1 Score, AP, Accuracy) you wish to compute and visualize.</p></li>
-</ul>
-</section>
-<section id="execute-evaluation-and-visualizations">
-<h3>7. Execute Evaluation and Visualizations<a class="headerlink" href="#execute-evaluation-and-visualizations" title="Link to this heading"></a></h3>
-<ul class="simple">
-<li><p>Click Calculate Metrics to process the data.</p></li>
-<li><p>Generate visualizations by clicking on Plot Metrics, Plot Confusion Matrix, or Plot Metrics All Thresholds</p></li>
-<li><p>Download the results or processed data tables as needed.</p></li>
-</ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Before generating the visualizations, ensure that you have calculated the metrics by clicking the “Calculate Metrics” button.</p>
-</div>
-</section>
-</section>
-<section id="conclusion">
-<h2>10. Conclusion<a class="headerlink" href="#conclusion" title="Link to this heading"></a></h2>
-<p>The Evaluation Tab in BirdNET Analyzer provides a comprehensive and flexible framework to assess the performance of bioacoustic classification models.
-By following this guide, you can efficiently configure your inputs, adjust evaluation parameters, compute key performance metrics, and generate insightful visualizations.
-This tool is designed to streamline your evaluation workflow and deepen your understanding of your model’s performance.</p>
 </section>
 </section>
 
 
-           </div>
-          </div>
-          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="training.html" class="btn btn-neutral float-left" title="Training Custom Classifiers" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="embeddings.html" class="btn btn-neutral float-right" title="Embedding Extraction and Search" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
+    <nav class="bn-pager" aria-label="Previous and next page">
+      <a class="bn-pager-prev" href="training.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Training custom classifiers</span></a>
+      <a class="bn-pager-next" href="embeddings.html"><span><small>Next</small>Embeddings and search</span><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-right"/></svg></a>
+    </nav>
+  </main>
+  <aside class="bn-toc" aria-label="On this page">
+    <p class="bn-toc-title">On this page</p>
+    <ul>
+<li><a class="reference internal" href="#">Evaluation</a><ul>
+<li><a class="reference internal" href="#what-the-tab-measures">What the tab measures</a></li>
+<li><a class="reference internal" href="#preparing-your-data">Preparing your data</a><ul>
+<li><a class="reference internal" href="#annotations">Annotations</a></li>
+<li><a class="reference internal" href="#predictions">Predictions</a></li>
+<li><a class="reference internal" href="#how-tables-are-paired">How tables are paired</a></li>
+<li><a class="reference internal" href="#subfolders-and-unique-names">Subfolders and unique names</a></li>
+<li><a class="reference internal" href="#class-names">Class names</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#step-by-step">Step by step</a><ul>
+<li><a class="reference internal" href="#reading-the-summary">Reading the summary</a></li>
+<li><a class="reference internal" href="#annotation-columns-and-prediction-columns">Annotation columns and prediction columns</a></li>
+<li><a class="reference internal" href="#other-optional-settings">Other optional settings</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#parameters">Parameters</a></li>
+<li><a class="reference internal" href="#reading-the-results">Reading the results</a><ul>
+<li><a class="reference internal" href="#the-table">The table</a></li>
+<li><a class="reference internal" href="#notes">Notes</a></li>
+<li><a class="reference internal" href="#plots">Plots</a></li>
+<li><a class="reference internal" href="#downloads">Downloads</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#metrics">Metrics</a></li>
+<li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
 
-  <hr/>
-
-  <div role="contentinfo">
-    <p>&#169; Copyright 2026, BirdNET-Team.</p>
-  </div>
-
-   
-
-</footer>
-        </div>
+  </aside>
+</div>
+<footer class="bn-footer">
+  <div class="bn-footer-inner">
+    <div class="bn-footer-brand">
+      <a class="bn-brand" href="https://birdnet.cornell.edu">
+        <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+        <span>BirdNET</span>
+      </a>
+      <p>BirdNET-Analyzer is open-source software for analyzing large collections of sound
+        recordings with the BirdNET models. It is developed by the K. Lisa Yang Center for
+        Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz University
+        of Technology.</p>
+      <div class="bn-partners">
+        <img src="../_static/img/cornell-yang-logo-white.png" alt="Cornell Lab of Ornithology, K. Lisa Yang Center for Conservation Bioacoustics" height="30">
+        <img src="../_static/img/tu-chemnitz-logo-white.png" alt="Chemnitz University of Technology" height="45">
       </div>
-    </section>
+      <p class="bn-copyright">&copy; 2026, BirdNET-Team</p>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Documentation</p>
+      <ul>
+        <li><a href="../whats-new.html">What’s new</a></li>
+        <li><a href="../get-started.html">Get started</a></li>
+        <li><a href="../best-practices.html">Guides</a></li>
+        <li><a href="../reference.html">Reference</a></li>
+        <li><a href="../faq.html">FAQ</a></li>
+        <li><a href="../community.html">Community</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Get help</p>
+      <ul>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions">Discussions</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/issues">Report a problem</a></li>
+        <li><a href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit community</a></li>
+        <li><a href="mailto:ccb-birdnet@cornell.edu">Contact</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">BirdNET</p>
+      <ul>
+        <li><a href="https://birdnet.cornell.edu">birdnet.cornell.edu</a></li>
+        <li><a href="https://birdnet.cornell.edu/app/">BirdNET App</a></li>
+        <li><a href="https://birdnet.cornell.edu/live-app/">BirdNET Live App</a></li>
+        <li><a href="https://birdnet.cornell.edu/birdnet-pi/">BirdNET-Pi</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer">Source code</a></li>
+      </ul>
+    </div>
   </div>
-  <script>
-      jQuery(function () {
-          SphinxRtdTheme.Navigation.enable(true);
-      });
-  </script> 
-
-</body>
+</footer>
+  </body>
 </html>

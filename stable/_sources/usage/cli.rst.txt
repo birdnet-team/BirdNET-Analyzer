@@ -17,23 +17,20 @@ birdnet_analyzer.analyze
 
       python -m birdnet_analyzer.analyze /path/to/audio/folder -o /path/to/output/folder
 
-   Here are two example commands to run this BirdNET version:
+   Here are two more example commands:
 
    .. code:: bash
 
-      python3 -m birdnet_analyzer.analyze example/ --slist example/ --min_conf 0.5 --threads 4
+      python -m birdnet_analyzer.analyze /path/to/audio/folder --slist /path/to/species_list.txt --min_conf 0.5 --n_workers 4
 
-      python3 -m birdnet_analyzer.analyze example/ --lat 42.5 --lon -76.45 --week 4 --sensitivity 1.0
+      python -m birdnet_analyzer.analyze /path/to/audio/folder --lat 42.5 --lon -76.45 --week 4 --sensitivity 1.0
 
-birdnet_analyzer.client
-------------------------
-
-.. argparse::
-   :ref: birdnet_analyzer.cli.client_parser
-   :prog: birdnet_analyzer.client
-
-   This script will read an audio file, generate metadata from command line arguments and send it to the server.
-   The server will then analyze the audio file and send back the detection results which will be stored as a JSON file.
+   Directory analyses are resumable: progress is saved continuously to a
+   ``.birdnet-resume`` folder in the output directory, so an interrupted run (crash,
+   power loss, Ctrl+C) can be continued by re-running the same command — files that
+   were already analyzed are skipped. The settings that affect the detections have to
+   match the interrupted run, otherwise the analysis starts over; see
+   :ref:`resumable-analysis` for details.
 
 birdnet_analyzer.embeddings
 ---------------------------
@@ -43,12 +40,61 @@ birdnet_analyzer.embeddings
    :prog: birdnet_analyzer.embeddings
 
    Run ``birdnet_analyzer.embeddings`` to extract feature embeddings instead of class predictions.
-   Result file will contain timestamps and lists of float values representing the embedding for a particular 3-second segment.
+   The embedding of each 3-second segment is stored in a database folder, which :ref:`birdnet_analyzer.search <cli-search>` and the Search tab of the GUI search; ``--file_output`` also writes all embeddings of the database to a CSV file.
    Embeddings can be used for clustering or similarity analysis. Here is an example:
 
    .. code:: bash
 
-      python -m birdnet_analyzer.embeddings example/ --threads 4 --batch_size 16
+      python -m birdnet_analyzer.embeddings -i /path/to/audio/folder -db /path/to/database --batch_size 16
+
+   A new database is filled with the embeddings of BirdNET 3.0, or of the version named with ``--birdnet``.
+   An existing database keeps the version it was created with, and ``birdnet_analyzer.search`` uses that version for the query.
+
+.. _cli-search:
+
+birdnet_analyzer.search
+-----------------------
+
+.. argparse::
+   :ref: birdnet_analyzer.cli.search_parser
+   :prog: birdnet_analyzer.search
+
+   Run ``birdnet_analyzer.search``, installed as the ``birdnet-search`` command and part of the ``embeddings`` extra, to find the segments of an embeddings database that sound most like a query file.
+   ``--audio_root`` is the folder that held the input folder of ``birdnet_analyzer.embeddings``. Here is an example for the database above:
+
+   .. code:: bash
+
+      python -m birdnet_analyzer.search -db /path/to/database -q /path/to/query.wav -o /path/to/results --audio_root /path/to/audio
+
+   :doc:`../best-practices/embeddings` describes the search in the GUI, where you can listen to the results and export them.
+
+.. _cli-evaluation:
+
+birdnet_analyzer.evaluation
+---------------------------
+
+.. argparse::
+   :ref: birdnet_analyzer.evaluation.evaluation_parser
+   :prog: birdnet_analyzer.evaluation
+
+   Run ``birdnet_analyzer.evaluation``, installed as the ``birdnet-evaluate`` command, to compare the result tables of an analysis with your annotations of the same recordings, as the Evaluation tab of the GUI does.
+   :doc:`../best-practices/evaluation-tool` explains how the recordings are cut into windows (``--sample_duration``), how tables and classes are paired and what the metrics mean.
+
+   The columns are detected from the tables' headers, so BirdNET's result tables, and Raven selection tables with a class column such as ``Class`` or ``Species``, need no column options. Here is an example:
+
+   .. code:: bash
+
+      python -m birdnet_analyzer.evaluation --annotation_path annotations/ --prediction_path results/ --class_wise --output_dir evaluation/ --plot_metrics_all_thresholds
+
+   For tables with other column names, name the columns in a JSON object, for example ``--columns_annotations '{"Start Time": "onset", "End Time": "offset", "Class": "species"}'``, and likewise with ``--columns_predictions``, which also takes a ``"Confidence"`` column.
+   The fields an object leaves out are still detected, and ``null`` means no column, such as ``{"Recording": null}`` to pair by file names only.
+   The prediction class column detected is the common name; if your annotations use scientific names, pass ``--columns_predictions '{"Class": "Scientific Name"}'`` (``"Scientific name"`` in CSV files).
+
+   With a file instead of a folder for both paths, the two files are compared as one recording if each holds one recording, whatever their names.
+   A combined result table holds several recordings: then only the one named like the annotation file is scored.
+
+   Unlike the GUI, the command does not read the analysis' parameters file: pass ``--sample_duration 5`` for Perch results.
+   Without ``--selected_classes``, every class of both sides is scored, and the classes without annotations are left out of the overall score.
 
 .. _cli-segments:
 
@@ -67,69 +113,9 @@ birdnet_analyzer.segments
 birdnet_analyzer.species
 -------------------------
 
-The year-round list may contain some species, that are not included in any list for a specific week. See `birdnet-team#211 <https://github.com/birdnet-team/BirdNET-Analyzer/issues/211#issuecomment-1849833360>`_ for more details.
-
 .. argparse::
    :ref: birdnet_analyzer.cli.species_parser
    :prog: birdnet_analyzer.species
-
-birdnet_analyzer.server
--------------------------
-
-.. argparse::
-   :ref: birdnet_analyzer.cli.server_parser
-   :prog: birdnet_analyzer.server
-
-   You can host your own analysis service and API by launching the ``birdnet_analyzer.server`` script.
-   This will allow you to send files to this server, store submitted files, analyze them and send detection results back to a client.
-   This could be a local service, running on a desktop PC, or a remote server.
-   The API can be accessed locally or remotely through a browser or Python client (or any other client implementation).
-
-   Install one additional package with ``pip install bottle``.
-
-   Start the server with ``python -m birdnet_analyzer.server``.
-   You can also specify a host name or IP and port number, e.g., ``python -m birdnet_analyzer.server --host localhost --port 8080``.
-
-   The server is single-threaded, so you’ll need to start multiple instances for higher throughput. This service is intented for short audio files (e.g., 1-10 seconds).
-
-   Query the API with a client.
-   You can use the provided Python client or any other client implementation.
-   Request payload needs to be ``multipart/form-data`` with the following fields:
-   ``audio`` for raw audio data as byte code, and ``meta`` for additional information on the audio file.
-   Take a look at our example client implementation in the ``birdnet_analyzer.client`` script.
-
-   Parse results from the server. The server will send back a JSON response with the detection results. The response also contains a msg field, indicating success or error. Results consist of a sorted list of (species, score) tuples.
-
-   This is an example response:
-
-   .. code:: json
-
-      {
-         "msg": "success",
-         "results": [
-            [
-                  "Poecile atricapillus_Black-capped Chickadee",
-                  0.7889
-            ],
-            [
-                  "Spinus tristis_American Goldfinch",
-                  0.5028
-            ],
-            [
-                  "Junco hyemalis_Dark-eyed Junco",
-                  0.4943
-            ],
-            [
-                  "Baeolophus bicolor_Tufted Titmouse",
-                  0.4345
-            ],
-            [
-                  "Haemorhous mexicanus_House Finch",
-                  0.2301
-            ]
-         ]
-      }
-   
 
 birdnet_analyzer.train
 -------------------------
@@ -145,33 +131,35 @@ birdnet_analyzer.train
    All you need is a dataset of labeled audio files, organized in folders by species (we use folder names as labels).
    This also works for non-bird species, as long as you have a dataset of labeled audio files.
    
-   Audio files will be resampled to 48 kHz and converted into 3-second segments (we support different crop segemnattion modes for files longer than 3 seconds; we pad with random noise if the file is shorter). We recommend using at least 100 audio files per species (although training also works with less data).
+   Audio files will be resampled to the sample rate of the base model (48 kHz for BirdNET 2.4, 32 kHz for BirdNET 3.0) and converted into 3-second segments (we support different crop segmentation modes for files longer than 3 seconds; we pad with zeros if the file is shorter). We recommend using at least 100 audio files per species (although training also works with less data).
+
+   The classifier is trained on the embeddings of one BirdNET version, chosen with ``--birdnet`` (3.0 by default), and only works with that version.
    
    You can download a sample training data set `here <https://drive.google.com/file/d/16hgka5aJ4U69ane9RQn_quVmgjVY2AY5/edit>`_.
 
    1. Collect training data and organize in folders based on species names.
    2. Species labels should be in the format ``<scientific name>_<species common name>`` (e.g., ``Poecile atricapillus_Black-capped Chickadee``), but other formats work as well.
    3. It can be helpful to include a non-event class. If you name a folder 'Noise', 'Background', 'Other' or 'Silence', it will be treated as a non-event class.
-   4. Run the training script with ``python birdnet_analyzer.train <path to training data folder> -o <path to trained classifier model output>``.
+   4. Run the training script with ``python -m birdnet_analyzer.train <path to training data folder> -o <path to trained classifier model output>``.
 
-   **The script saves the trained classifier model based on the best validation loss achieved during training. This ensures that the model saved is optimized for performance according to the chosen metric.**
+   **Training stops early once the validation score (``--autotune_metric``, AUPRC by default) stops improving, and the saved classifier keeps the weights of its best epoch.**
 
    After training, you can use the custom trained classifier with the ``--classifier`` argument of the ``birdnet_analyzer.analyze`` script.
-   If you want to use the custom classifier in Raven, make sure to set ``--model_format raven``.
+   If you want to use the custom classifier in Raven, make sure to set ``--model_formats raven``.
 
    .. note::
-      Adjusting hyperparameters (e.g., number of hidden units, learning rate, etc.) can have a big impact on the performance of the classifier.
-      We recommend trying different hyperparameter settings. If you want to automate this process, you can use the ``--autotune`` argument (in that case, make sure to install ``keras_tuner`` with ``pip install keras-tuner``).
+      The defaults, including a learning rate chosen for the base model, were chosen by comparing training runs on real recordings; changing the other hyperparameters rarely improved a classifier.
+      To experiment anyway, see :doc:`the hyperparameters <../implementation-details/training-hyperparameters>`. ``--autotune`` searches them automatically (it needs the ``train`` extra, ``pip install birdnet_analyzer[train]``, which provides ``optuna``).
 
    **Example usage** (when downloading and unzipping the sample training data set):
 
    .. code:: bash
 
       python -m birdnet_analyzer.train train_data/ -o checkpoints/custom/Custom_Classifier.tflite
-      python -m birdnet_analyzer.analyze example/ --classifier checkpoints/custom/Custom_Classifier.tflite
+      python -m birdnet_analyzer.analyze /path/to/audio/folder --classifier checkpoints/custom/Custom_Classifier.tflite
 
    .. note::
-      Setting a custom classifier will also set the new labels file. Due to these custom labels, the location filter and locale will be disabled.
+      Setting a custom classifier will also set the new labels file. The species names come from that file, so ``--locale`` has no effect. A location (``--lat``/``--lon``) keeps only the classifier's species that the geo model predicts there, or, with a warning, all of them if it predicts none.
    
    **Negative samples**
 
@@ -185,7 +173,8 @@ birdnet_analyzer.train
 
    To train with multi-label data separate the class labels with commas in the folder names (e.g., ``Poecile atricapillus_Black-capped Chickadee,Cardinalis cardinalis_Northern Cardinal``).
    This can also be combined with negative samples as described above.
-   The validation split will be performed combination of classes, so you might want to ensure sufficient data for each combination of classes.
+   A negative sample also counts as not containing any other class, so a recording that does contain another trained species belongs in a combined folder (e.g., ``Cardinalis cardinalis_Northern Cardinal,-Poecile atricapillus_Black-capped Chickadee``).
+   The validation split is made per combination of classes, so give each combination at least two files.
    When using multi-label data the upsampling mode will be limited to 'repeat'.
 
-   .. note:: Custom classifiers trained with BirdNET-Analyzer are licensed under the `Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0) <https://creativecommons.org/licenses/by-nc-sa/4.0/>`_.
+   .. note:: Custom classifiers trained with BirdNET-Analyzer are subject to the license terms of the model they were trained with: the `Apache License 2.0 <https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md>`_ with its `acceptable use policy <https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md>`_ for BirdNET 3.0, the `Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0) <https://creativecommons.org/licenses/by-nc-sa/4.0/>`_ for BirdNET 2.4.

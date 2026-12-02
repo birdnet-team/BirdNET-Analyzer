@@ -47,7 +47,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -137,7 +137,7 @@ var projects_data = [
     "Contact": null,
     "Website": "https://www.difficultbirds.com",
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -227,7 +227,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -242,7 +242,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_frogs_image.png",
+    "Species Image": "_static/dummy_frogs_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "frog"
   },
@@ -257,7 +257,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -302,7 +302,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_frogs_image.png",
+    "Species Image": "_static/dummy_frogs_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "frog"
   },
@@ -362,7 +362,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -377,7 +377,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -525,9 +525,9 @@ var projects_data = [
     "Latitude": 46,
     "Longitude": 7,
     "Contact": "jean-nicolas.pradervand@vogelwarte.ch",
-    "Website": "https://www.vogelwarte.ch/modx/en/projects/priority-species/recovery-programme-for-the-scops-owl",
+    "Website": "https://www.vogelwarte.ch/en/projects/conservation-of-the-eurasian-scops-owl/",
     "Paper": null,
-    "Species Image": "https://www.vogelwarte.ch/modx/assets/assets/images/projekte/artenfoerderung/104_Raphael-Arelettaz_Zwergohreule_3_2.jpg",
+    "Species Image": "https://www.vogelwarte.ch/wp-content/uploads/2023/11/Arlettaz-Raphael-Station-ornithologique-Sous-station-Valais_104_Zwergohreule_Arlettaz-Raphael_3_2.jpg",
     "Species Image Credit": "R. Arlettaz",
     "Species Icon": "feather"
   },
@@ -540,10 +540,10 @@ var projects_data = [
       "Latitude": 12.3658204658984,
       "Longitude": -1.51282844580757,
       "Contact": "gabriel.marcacci@vogelwarte.ch",
-      "Website": "https://newtree.org/projekte/burkina-faso/",
+      "Website": "https://newtree.org/",
       "Paper": null,
-      "Species Image": "https://newtree.org/wp-content/uploads/2015/12/Innenaussen2_web.jpg",
-      "Species Image Credit": "newTree.org",
+      "Species Image": null,
+      "Species Image Credit": null,
       "Species Icon": "feather"
   },
   {
@@ -572,7 +572,7 @@ var projects_data = [
       "Contact": "jean-nicolas.pradervand@vogelwarte.ch",
       "Website": null,
       "Paper": null,
-      "Species Image": "_static/dummy_birds_image.png",
+      "Species Image": "_static/dummy_birds_image.jpg",
       "Species Image Credit": "ChatGPT",
       "Species Icon": "feather"
   },
@@ -647,7 +647,7 @@ var projects_data = [
     "Contact": "katzenberger@dda-web.de",
     "Website": "https://rieselfelder-muenster.de/",
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -677,7 +677,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -737,7 +737,7 @@ var projects_data = [
     "Contact": "ajpc1@st-andrews.ac.uk",
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -782,8 +782,8 @@ var projects_data = [
     "Contact": null,
     "Website": "https://thesoundofnorway.com",
     "Paper": "https://hdl.handle.net/11250/2832294",
-    "Species Image": "https://www.nina.no/Portals/NINA/WebSitesCreative_MyContentManager/19376/51e905ef-e514-4b8a-8ff7-921cf7b12191_resized.jpg",
-    "Species Image Credit": "nina.no",
+    "Species Image": null,
+    "Species Image Credit": null,
     "Species Icon": "feather"
   },
   {
@@ -887,7 +887,7 @@ var projects_data = [
     "Contact": "matteo.anderle@eurac.edu",
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -902,7 +902,7 @@ var projects_data = [
     "Contact": "Sunny Tseng, sunnyyctseng@gmail.com",
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -932,7 +932,7 @@ var projects_data = [
   "Contact":  "ssc@iwr.uni-heidelberg.de",
   "Website": "github.com/ssciwr/faunanet",
   "Paper": null,
-  "Species Image": "_static/dummy_project_image.png",
+  "Species Image": "_static/dummy_project_image.jpg",
   "Species Image Credit": "ChatGPT",
   "Species Icon": "feather"
 },
@@ -947,22 +947,22 @@ var projects_data = [
   "Contact": "Lin.schwarzkopf@jcu.edu.au",
   "Website": "Vertecolab.weebly.com",
   "Paper": null,
-  "Species Image": "_static/dummy_project_image.png",
+  "Species Image": "_static/dummy_project_image.jpg",
   "Species Image Credit": "ChatGPT",
   "Species Icon": "feather"
 },
 {
-  "Project name": "NWE-Monitoring",
-  "Organization/Project lead": "Northwest German Forest Research Institute- David Singer, Jonas Hagge",
+  "Project name": "Biodiversity monitoring in forests under natural development",
+  "Organization/Project lead": "Northwest German Forest Research Institute - David Singer, Jonas Hagge",
   "Target species": "Birds",
   "Country": "Germany",
   "Region/Location": "Lower-Saxony",
   "Latitude": 52.4,
   "Longitude": 9.8,
   "Contact": "david.singer@nw-fva.de",
-  "Website": "https://www.nw-fva.de/forschen/projekte/nwe-monitoring-ni",
-  "Paper": null,
-  "Species Image": "_static/dummy_birds_image.png",
+  "Website": "https://doi.org/10.5281/zenodo.14535158",
+  "Paper": "https://doi.org/10.1007/s10336-025-02307-y",
+  "Species Image": "_static/dummy_birds_image.jpg",
   "Species Image Credit": "ChatGPT",
   "Species Icon": "feather"
 },
@@ -982,6 +982,36 @@ var projects_data = [
   "Species Icon": "feather"
 },
 {
+  "Project name": "Biodiversity monitoring - Wildnisgebiet Solling",
+  "Organization/Project lead": "Northwest German Forest Research Institute - David Singer",
+  "Target species": "Birds",
+  "Country": "Germany",
+  "Region/Location": "Lower-Saxony, Solling",
+  "Latitude": 51.713,
+  "Longitude": 9.678,
+  "Contact": "david.singer@nw-fva.de",
+  "Website": "https://www.nw-fva.de/forschen/projekte/wildnisgebiet-solling",
+  "Paper": null,
+  "Species Image": "https://www.nw-fva.de/fileadmin/_processed_/7/b/csm_Wildnis_Naturwald_Limker_Strang_DSinger_1200_6a3c7e65e6.jpg",
+  "Species Image Credit": "David Singer",
+  "Species Icon": "feather"
+},
+{
+  "Project name": "Bird monitoring - Mittelwald Liebenburg",
+  "Organization/Project lead": "Northwest German Forest Research Institute - David Singer",
+  "Target species": "Birds",
+  "Country": "Germany",
+  "Region/Location": "Lower-Saxony",
+  "Latitude": 51.983,
+  "Longitude": 10.415,
+  "Contact": "david.singer@nw-fva.de",
+  "Website": "https://www.nw-fva.de/forschen/projekte/win-1",
+  "Paper": null,
+  "Species Image": "https://www.nw-fva.de/fileadmin/_processed_/2/3/csm_WIN_1a_AMolder_1200_2830a80628.jpg",
+  "Species Image Credit": "Andreas Mölder",
+  "Species Icon": "feather"
+},
+{
   "Project name": "Agro4esterie – Biodiversity Monitoring in Agroforestry Systems in Switzerland",
   "Organization/Project lead": "AGROSCOPE",
   "Target species": "Birds",
@@ -992,7 +1022,7 @@ var projects_data = [
   "Contact": "sonja.kay@agroscope.admin.ch, jaromir.kunzelmann@agroscope.admin.ch",
   "Website": null,
   "Paper": "https://link.ira.agroscope.ch/de-CH/publication/52503",
-  "Species Image": "_static/dummy_birds_image.png",
+  "Species Image": "_static/dummy_birds_image.jpg",
   "Species Image Credit": "ChatGPT",
   "Species Icon": "feather"
 },
@@ -1127,7 +1157,7 @@ var projects_data = [
     "Contact": null,
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -1142,7 +1172,7 @@ var projects_data = [
     "Contact": "spiloptila@gmail.com",
     "Website": null,
     "Paper": null,
-    "Species Image": "_static/dummy_birds_image.png",
+    "Species Image": "_static/dummy_birds_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -1157,7 +1187,7 @@ var projects_data = [
     "Contact": "mike@haven2.com",
     "Website": "www.EarsInTheDriftless.com",
     "Paper": null,
-    "Species Image": "_static/dummy_project_image.png",
+    "Species Image": "_static/dummy_project_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },
@@ -1172,7 +1202,7 @@ var projects_data = [
     "Contact": "hanna.martens@uni-greifswald.de",
     "Website": "https://www.moorwissen.de/moor-pv-2.html",
     "Paper": null,
-    "Species Image": "_static/dummy_project_image.png",
+    "Species Image": "_static/dummy_project_image.jpg",
     "Species Image Credit": "ChatGPT",
     "Species Icon": "feather"
   },				
@@ -1189,6 +1219,21 @@ var projects_data = [
     "Paper": null,
     "Species Image": "https://www.thuenen.de/media/_processed_/a/b/csm_2024-05-22_Paludi_Netz_Zentrale_4_3_bf52f8a12f.jpg",
     "Species Image Credit": "Thünen-Institut",
+    "Species Icon": "feather"
+  },
+  {
+    "Project name": "Beak Tech: Urban vs Rural Vocal Activity Monitoring",
+    "Organization/Project lead": "Beak Tech",
+    "Target species": "Birds",
+    "Country": "United Kingdom",
+    "Region/Location": "Lake District National Park",
+    "Latitude": 54.311,
+    "Longitude": -2.736,
+    "Contact": "hello@beaktech.org",
+    "Website": "https://beaktech.org",
+    "Paper": "https://beaktech.org/blog/urban-vs-rural-bird-activity",
+    "Species Image": "https://beaktech.org/images/wren.webp",
+    "Species Image Credit": "Sandra Standbridge / Depositphotos",
     "Species Icon": "feather"
   },
 ];

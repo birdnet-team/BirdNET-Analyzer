@@ -4,11 +4,15 @@
     "path": "dev"
   },
   {
-    "name": "v2.4.0 (stable)",
+    "name": "v3.0.0 (stable)",
     "path": "stable",
     "aliases": [
-      "v2.4.0"
+      "v3.0.0"
     ]
+  },
+  {
+    "name": "v2.4.0",
+    "path": "v2.4.0"
   },
   {
     "name": "v2.3.0",

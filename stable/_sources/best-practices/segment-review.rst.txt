@@ -1,28 +1,23 @@
-Segment Review
+Segment review
 ==============
 
-This document provides a quick overview of the segment review process in BirdNET-Analyzer, which is essential for validating species detection results.
-You can also listen to an AI-generated summary of this guide in the audio player below.
-
-.. raw:: html
-
-    <audio controls>
-      <source src="../_static/BirdNET_Guide-Segment_review-NotebookLM.mp3" type="audio/mpeg">
-      Your browser does not support the audio element.
-    </audio>
-
-| 
-| `Source: Google NotebookLM`
+Segment review means listening to a sample of the detections of a species and marking each one as correct or wrong.
+It shows how reliable the detections are at each confidence score and helps you to choose a threshold for your recordings.
+The work has two steps: extract short audio segments from the results of an analysis, then label them in the "Review" tab.
 
 Prepare Audio and Result Files
 ------------------------------
 
-The BirdNET Analyzer uses the batch analysis result tables, such as the output formats "table", "kaleidoscope" or "csv".
-To obtain batch analysis result tables, run the analysis via the GUI or the :ref:`command line <cli-docs>`, which automatically generates the result files.
+The segments tool reads the result tables of a batch analysis: Raven selection tables, CSV files and Kaleidoscope tables (``table``, ``csv`` and ``kaleidoscope`` on the command line).
+To obtain them, run the analysis in the :guilabel:`Batch analysis` tab of the GUI or on the :ref:`command line <cli-docs>`; :ref:`gui-result-files` describes the files.
 
 .. warning::
 
-    The output format "audacity" is not supported for the segments tool since it is missing certain columns. Use "table", "kaleidoscope", or "csv" formats instead.
+    Audacity labels name no audio file, so the segments tool reads them only as the results per recording of an analysis with :guilabel:`Split tables by input file` (``--split_tables``), not the combined ``BirdNET_AudacityLabels.txt``. Use a Raven selection table, CSV or Kaleidoscope for combined results.
+
+    The segments tool does not read Parquet results, neither ``BirdNET_CombinedTable.parquet`` nor the ones per recording. Also write a Raven selection table, CSV or Kaleidoscope results when you want to extract segments.
+
+A combined result table names each recording where it was during the analysis. If the recordings have moved since, for example because the drive got another letter or the folder was copied to another computer, select the folder that holds them now as the audio folder: the segments tool looks there for a recording it does not find, by its file name and the folders it is in. A recording that two files there match equally well is skipped.
 
 Using the "Segments" Tool in the GUI or Command Line
 -----------------------------------------------------
@@ -37,9 +32,9 @@ The GUI and command line tool allow you to set various parameters to customize t
 
 * **Minimum Confidence** (``min_conf``): Set a minimum confidence value for predictions to be considered.
 * **Maximum Confidence** (``max_conf``): Set a maximum confidence value for predictions to be considered.
-* **Maximum Number of Segments** (``num_seq``): Specify how many segments per species should be extracted.
+* **Maximum Number of Segments** (``max_segments``): Specify how many segments per species should be extracted.
 * **Audio Speed** (``audio_speed``): Adjust the playback speed. Extracted segments will be saved with the adjusted speed (e.g., to listen to ultrasonic calls).
-* **Segment Length** (``seq_length``): Define how long the extracted audio segments should be. If you set to more than 3 seconds, each segment will be padded with audio from the source recording. For example, for 5-second segment length, 1 second of audio before and after each extracted segment will be included. For 7 seconds, 2 seconds will be included, and so on. The first and last segment of each audio file might be shorter than the specified length.
+* **Segment Length** (``seg_length``): Define how long the extracted audio segments should be. If you set to more than 3 seconds, each segment will be padded with audio from the source recording. For example, for 5-second segment length, 1 second of audio before and after each extracted segment will be included. For 7 seconds, 2 seconds will be included, and so on. The first and last segment of each audio file might be shorter than the specified length.
 * **Segment Collection Mode** (``collection_mode``): Choose how segments are selected. Following options are available:
     
     * **random**: Select segments randomly.
@@ -72,7 +67,6 @@ Using the Review Tab in the GUI
 
 The resulting audio segments can be manually reviewed to assess the accuracy of the predictions.
 It is important to note that BirdNET *confidence values are not probabilities* but a measure of the algorithm's prediction reliability.
-We recommended to start with the highest confidence scores and work down to the lower scores.
 
 The review tab in the GUI allows you to systematically review and label the extracted segments.
 It provides tools for visualizing spectrograms, listening to audio segments, and categorizing them as positive or negative detections.
@@ -82,7 +76,7 @@ In the GUI select the "Review" tab and select the segments directory you want to
 You can now either select the parent directory containing all the different species subfolders or a specific species subfolder to review.
 If you select the parent directory, the GUI will automatically select the first species subfolder, but you can switch between species via a dropdown menu.
 
-Depending on your selection the segments will be shuffled or sorted by confidence value.
+The segments of a species are played one after the other, starting with the highest confidence.
 Each segment will be displayed with an audio player and its spectrogram.
 After listening to a segment, you can either mark it as a positive detection (if you hear the species) or a negative detection (if you do not hear the species).
 The BirdNET Analyzer will create two directories: one for positive detections and one for negative detections, and move the marked segments accordingly.
@@ -92,13 +86,26 @@ The "Undo" button allows you to revert the last action if needed.
 
     You can also use the up (positive) and down (negative) arrow keys to assign labels. The left arrow key will undo the last action and the right arrow key will skip to the next segment without labeling it.
 
-With the number of segments reviewed, the GUI will also display a logistic regression plot.
-This plot shows the relationship between the confidence values and the likelihood of correct detections.
 All of the plots including the spectrogram can be downloaded as PNG files for further analysis or documentation.
 
 .. note::
 
     The review tab can be used on any directory containing audio files, not just those created by the segments tool. This allows you to review any set of audio files, including those from other sources.
+
+Finding a threshold
+-------------------
+
+A threshold is the confidence above which you accept the detections of a species. The review gives you one in three steps:
+
+1. **Extract segments from the whole confidence range.** In the :guilabel:`Segments` tab, choose the :guilabel:`Collection mode` ``balanced`` or ``random``, not ``confidence``: with only the highest-scoring segments, the review cannot show where the detections start to be wrong.
+2. **Review all segments of the species.** The tab plays them from the highest confidence down, so a review that stops early has only covered the high-scoring segments. As soon as a species has positive and negative segments, the :guilabel:`Regression` plot shows how the share of correct detections rises with the confidence: the curve is a logistic regression through your answers.
+3. **Read the threshold from the plot.** Its legend marks the confidence at which a detection of this species is correct with a probability of 85, 90, 95 or 99 %, for example ``p=0.90 threshold>=0.62``: a detection with a confidence of 0.62 is expected to be correct with a probability of 90 %, and one with a higher confidence more often. A probability that is not reached at any confidence has no entry.
+
+Use the value you choose as :guilabel:`Minimum confidence` when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results.
+
+A threshold holds for one species, one model, one set of analysis settings and recordings like the ones you reviewed. Determine it again for another species, after a change of the model or of a setting that changes the scores, such as :guilabel:`Sensitivity` and :guilabel:`Merge consecutive detections`, and for recordings from other places and recorders.
+
+`Wood and Kahl (2024) <https://doi.org/10.1007/s10336-024-02144-5>`_ describe the method and what to consider when you apply it. For R, :doc:`../birdnetr` names packages that support the same workflow.
 
 Alternative Approaches
 ----------------------

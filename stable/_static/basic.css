@@ -211,8 +211,8 @@ table.modindextable td {
 /* -- general body styles --------------------------------------------------- */
 
 div.body {
-    min-width: 360px;
-    max-width: 800px;
+    min-width: 0;
+    max-width: none;
 }
 
 div.body p, div.body dd, div.body li, div.body blockquote {

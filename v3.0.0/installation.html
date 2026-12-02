@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Installation &#8212; BirdNET-Analyzer documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=c309799c" />
+    <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=3eed47c4" />
+    <script src="_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"></script>
+    <link rel="icon" href="_static/birdnet-icon.ico"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Upgrading from 2.4" href="upgrading.html" />
+    <link rel="prev" title="Get started" href="get-started.html" />
+    <link rel="preload" href="_static/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="_static/birdnet.js" defer></script>
+     
+  </head><body class="">
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-sprite" aria-hidden="true">
+<symbol id="bi-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
+<symbol id="bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></symbol>
+<symbol id="bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></symbol>
+<symbol id="bi-box-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/><path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/></symbol>
+<symbol id="bi-download" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></symbol>
+<symbol id="bi-arrow-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></symbol>
+<symbol id="bi-chevron-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-chevron-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></symbol>
+<symbol id="bi-clipboard" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/></symbol>
+<symbol id="bi-check2" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-pause-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5 6.25a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0zm3.5 0a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0z"/></symbol>
+<symbol id="bi-sliders" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></symbol>
+<symbol id="bi-hdd-stack" viewBox="0 0 16 16"><path d="M14 10a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM2 9a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2z"/><path d="M5 11.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M14 3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M5 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/></symbol>
+<symbol id="bi-chat-square-text" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-mortarboard" viewBox="0 0 16 16"><path d="M8.211 2.047a.5.5 0 0 0-.422 0l-7.5 3.5a.5.5 0 0 0 .025.917l7.5 3a.5.5 0 0 0 .372 0L14 7.14V13a1 1 0 0 0-1 1v2h3v-2a1 1 0 0 0-1-1V6.739l.686-.275a.5.5 0 0 0 .025-.917zM8 8.46 1.758 5.965 8 3.052l6.242 2.913z"/><path d="M4.176 9.032a.5.5 0 0 0-.656.327l-.5 1.7a.5.5 0 0 0 .294.605l4.5 1.8a.5.5 0 0 0 .372 0l4.5-1.8a.5.5 0 0 0 .294-.605l-.5-1.7a.5.5 0 0 0-.656-.327L8 10.466zm-.068 1.873.22-.748 3.496 1.311a.5.5 0 0 0 .352 0l3.496-1.311.22.748L8 12.46z"/></symbol>
+<symbol id="bi-bar-chart-line" viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></symbol>
+<symbol id="bi-translate" viewBox="0 0 16 16"><path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/><path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm7.138 9.995q.289.451.63.846c-.748.575-1.673 1.001-2.768 1.292.178.217.451.635.555.867 1.125-.359 2.08-.844 2.886-1.494.777.665 1.739 1.165 2.93 1.472.133-.254.414-.673.629-.89-1.125-.253-2.057-.694-2.82-1.284.681-.747 1.222-1.651 1.621-2.757H14V8h-3v1.047h.765c-.318.844-.74 1.546-1.272 2.13a6 6 0 0 1-.415-.492 2 2 0 0 1-.94.31"/></symbol>
+<symbol id="bi-ubuntu" viewBox="0 0 16 16"><path d="M2.273 9.53a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.547Zm9.467-4.984a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546M7.4 13.108a5.54 5.54 0 0 1-3.775-2.88 3.27 3.27 0 0 1-1.944.24 7.4 7.4 0 0 0 5.328 4.465c.53.113 1.072.169 1.614.166a3.25 3.25 0 0 1-.666-1.9 6 6 0 0 1-.557-.091m3.828 2.285a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546m3.163-3.108a7.44 7.44 0 0 0 .373-8.726 3.3 3.3 0 0 1-1.278 1.498 5.57 5.57 0 0 1-.183 5.535 3.26 3.26 0 0 1 1.088 1.693M2.098 3.998a3.3 3.3 0 0 1 1.897.486 5.54 5.54 0 0 1 4.464-2.388c.037-.67.277-1.313.69-1.843a7.47 7.47 0 0 0-7.051 3.745"/></symbol>
+<symbol id="bi-windows" viewBox="0 0 16 16"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4.026 6.378L16 16V8.395zM16 0 7.33 1.244v6.414H16z"/></symbol>
+<symbol id="bi-apple" viewBox="0 0 16 16"><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/></symbol>
+<symbol id="bi-terminal" viewBox="0 0 16 16"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9M3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708z"/><path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="bi-journal-text" viewBox="0 0 16 16"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></symbol>
+<symbol id="bi-question-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"/></symbol>
+<symbol id="bi-people" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></symbol>
+<symbol id="bi-globe2" viewBox="0 0 16 16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></symbol>
+<symbol id="bi-cpu" viewBox="0 0 16 16"><path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></symbol>
+<symbol id="bi-soundwave" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.5 2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-1 0v-11a.5.5 0 0 1 .5-.5m-2 2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m4 0a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m-6 1.5A.5.5 0 0 1 5 6v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m8 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m-10 1A.5.5 0 0 1 3 7v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5m12 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-layers" viewBox="0 0 16 16"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/></symbol>
+<symbol id="bi-clock-history" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/><path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/><path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-exclamation-triangle" viewBox="0 0 16 16"><path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"/><path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/></symbol>
+<symbol id="bi-info-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>
+<symbol id="bi-lightbulb" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></symbol>
+<symbol id="bi-collection" viewBox="0 0 16 16"><path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1zm2-2a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM0 13a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 16 13V6a1.5 1.5 0 0 0-1.5-1.5h-13A1.5 1.5 0 0 0 0 6zm1.5.5A.5.5 0 0 1 1 13V6a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5z"/></symbol>
+<symbol id="bi-bug" viewBox="0 0 16 16"><path d="M4.355.522a.5.5 0 0 1 .623.333l.291.956A5 5 0 0 1 8 1c1.007 0 1.946.298 2.731.811l.29-.956a.5.5 0 1 1 .957.29l-.41 1.352A5 5 0 0 1 13 6h.5a.5.5 0 0 0 .5-.5V5a.5.5 0 0 1 1 0v.5A1.5 1.5 0 0 1 13.5 7H13v1h1.5a.5.5 0 0 1 0 1H13v1h.5a1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 1 1-1 0v-.5a.5.5 0 0 0-.5-.5H13a5 5 0 0 1-10 0h-.5a.5.5 0 0 0-.5.5v.5a.5.5 0 1 1-1 0v-.5A1.5 1.5 0 0 1 2.5 10H3V9H1.5a.5.5 0 0 1 0-1H3V7h-.5A1.5 1.5 0 0 1 1 5.5V5a.5.5 0 0 1 1 0v.5a.5.5 0 0 0 .5.5H3c0-1.364.547-2.601 1.432-3.503l-.41-1.352a.5.5 0 0 1 .333-.623M4 7v4a4 4 0 0 0 3.5 3.97V7zm4.5 0v7.97A4 4 0 0 0 12 11V7zM12 6a4 4 0 0 0-1.334-2.982A3.98 3.98 0 0 0 8 2a3.98 3.98 0 0 0-2.667 1.018A4 4 0 0 0 4 6z"/></symbol>
+<symbol id="bi-envelope" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></symbol>
+<symbol id="bi-reddit" viewBox="0 0 16 16"><path d="M6.167 8a.83.83 0 0 0-.83.83c0 .459.372.84.83.831a.831.831 0 0 0 0-1.661m1.843 3.647c.315 0 1.403-.038 1.976-.611a.23.23 0 0 0 0-.306.213.213 0 0 0-.306 0c-.353.363-1.126.487-1.67.487-.545 0-1.308-.124-1.671-.487a.213.213 0 0 0-.306 0 .213.213 0 0 0 0 .306c.564.563 1.652.61 1.977.61zm.992-2.807c0 .458.373.83.831.83s.83-.381.83-.83a.831.831 0 0 0-1.66 0z"/><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.828-1.165c-.315 0-.602.124-.812.325-.801-.573-1.9-.945-3.121-.993l.534-2.501 1.738.372a.83.83 0 1 0 .83-.869.83.83 0 0 0-.744.468l-1.938-.41a.2.2 0 0 0-.153.028.2.2 0 0 0-.086.134l-.592 2.788c-1.24.038-2.358.41-3.17.992-.21-.2-.496-.324-.81-.324a1.163 1.163 0 0 0-.478 2.224q-.03.17-.029.353c0 1.795 2.091 3.256 4.669 3.256s4.668-1.451 4.668-3.256c0-.114-.01-.238-.029-.353.401-.181.688-.592.688-1.069 0-.65-.525-1.165-1.165-1.165"/></symbol>
+<symbol id="bi-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14 2.5a.5.5 0 0 0-.5-.5h-6a.5.5 0 0 0 0 1h4.793L2.146 13.146a.5.5 0 0 0 .708.708L13 3.707V8.5a.5.5 0 0 0 1 0z"/></symbol>
+</svg>
+<a class="bn-skip" href="#bn-main">Skip to content</a>
+<header class="bn-header">
+  <div class="bn-header-inner">
+    <button class="bn-nav-toggle" type="button" aria-controls="bn-nav" aria-expanded="false" aria-label="Open the navigation"><svg class="bn-icon" aria-hidden="true"><use href="#bi-list"/></svg></button>
+    <a class="bn-brand" href="index.html">
+      <img src="_static/img/birdnet-logo.png" alt="" width="32" height="32">
+      <span>BirdNET-Analyzer</span>
+    </a>
+    <span class="bn-version-slot" title="Documentation version">3.0.0</span>
+    <nav class="bn-topnav" aria-label="Sections">
+      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link active" href="get-started.html" aria-current="true">Get started</a>
+      <a class="bn-topnav-link" href="best-practices.html">Guides</a>
+      <a class="bn-topnav-link" href="reference.html">Reference</a>
+      <a class="bn-topnav-link" href="faq.html">FAQ</a>
+      <a class="bn-topnav-link" href="community.html">Community</a>
+    </nav>
+    <form class="bn-search" action="search.html" method="get" role="search">
+      <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+      <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    </form>
+    <a class="bn-header-icon" href="https://github.com/birdnet-team/BirdNET-Analyzer" title="BirdNET-Analyzer on GitHub" aria-label="BirdNET-Analyzer on GitHub"><svg class="bn-icon" aria-hidden="true"><use href="#bi-github"/></svg></a>
+  </div>
+</header>
+<div class="bn-page bn-has-toc">
+  <aside class="bn-sidebar" id="bn-nav" aria-label="Navigation">
+    <div class="bn-sidebar-inner">
+      <form class="bn-drawer-search" action="search.html" method="get" role="search">
+        <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+        <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+      </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">3.0.0</span></p>
+      <nav class="bn-drawer-sections" aria-label="Sections">
+        <a href="index.html">Home</a>
+        <a class="" href="whats-new.html">What’s new</a>
+        <a class="active" href="get-started.html">Get started</a>
+        <a class="" href="best-practices.html">Guides</a>
+        <a class="" href="reference.html">Reference</a>
+        <a class="" href="faq.html">FAQ</a>
+        <a class="" href="community.html">Community</a>
+      </nav>
+      <nav class="bn-tree-nav" aria-label="Get started">
+        <a class="bn-tree-title" href="get-started.html">Get started</a>
+        <ul class="bn-tree">
+          <li class="current active">
+            <a href="" aria-current="page">Installation</a>
+          </li>
+          <li class="">
+            <a href="upgrading.html">Upgrading from 2.4</a>
+          </li>
+          <li class="">
+            <a href="usage/gui.html">Using the GUI</a>
+          </li>
+          <li class="">
+            <a href="usage/docker.html">Docker</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+  <div class="bn-scrim" hidden></div>
+
+  <main class="bn-main" id="bn-main">
+    <div class="bn-banner-slot"></div>
+    <p class="bn-label"><a href="get-started.html">Get started</a></p>
+    <div class="body bn-article" role="main">
+      
+  <section id="installation">
+<span id="id1"></span><h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
+<section id="gui-installer">
+<h2>GUI installer<a class="headerlink" href="#gui-installer" title="Link to this heading">#</a></h2>
+<p>Installers for Windows and macOS and packages for Linux are attached to each release on our <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">Releases page</a>. Download the file for your system; the sections below name the files.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.</p>
+</div>
+</section>
+<section id="windows">
+<h2>Windows<a class="headerlink" href="#windows" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the Releases page (about 770 MB).</p></li>
+<li><p>Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
+<span class="guilabel">Install for me only (recommended)</span> needs no administrator rights.</p></li>
+<li><p>Accept the license and follow the remaining pages; you can keep the suggested folder.</p></li>
+<li><p>Start BirdNET-Analyzer from the Start menu. <a class="reference internal" href="usage/gui.html"><span class="doc">Using the GUI</span></a> describes the window.</p></li>
+</ol>
+<p>The program takes about 2.4 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
+all users; <a class="reference internal" href="whats-new.html#faq-update-2-4-0"><span class="std std-ref">Version 2.4.0 installed</span></a> says what is kept. To remove the program, use <span class="guilabel">Apps</span> in the Windows
+settings.</p>
+<p>Once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">winget</span> <span class="n">install</span> <span class="n">BirdNETTeam</span><span class="p">.</span><span class="n">BirdNETAnalyzer</span>
+<span class="n">winget</span> <span class="n">upgrade</span> <span class="n">BirdNETTeam</span><span class="p">.</span><span class="n">BirdNETAnalyzer</span>
+</pre></div>
+</div>
+</section>
+<section id="macos">
+<h2>macOS<a class="headerlink" href="#macos" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-mac_arm64.dmg</span></span></code> is a disk image. Open it and drag BirdNET-Analyzer-GUI onto the
+Applications folder; if an earlier version is there, the Finder asks whether to replace it.</p>
+<p>Settings and the models are kept in <code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/BirdNET-Analyzer-GUI</span></code>.</p>
+</section>
+<section id="linux">
+<h2>Linux<a class="headerlink" href="#linux" title="Link to this heading">#</a></h2>
+<p>Two packages are attached to each <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">release</a>.
+Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span></code> (about 1.1 GB) runs without installation and without
+administrator rights. In a terminal, in the folder with the download, make the file executable and start it:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chmod<span class="w"> </span>+x<span class="w"> </span>BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
+./BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
+</pre></div>
+</div>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet-analyzer_&lt;version&gt;_amd64.deb</span></span></code> (about 1 GB, about 3 GB once installed) is for Debian, Ubuntu and their
+derivatives. It adds a menu entry and the <code class="docutils literal notranslate"><span class="pre">birdnet-analyzer-gui</span></code> and <code class="docutils literal notranslate"><span class="pre">birdnet-analyze</span></code> commands:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>./birdnet-analyzer_&lt;version&gt;_amd64.deb
+</pre></div>
+</div>
+</li>
+</ul>
+<p>Of the <a class="reference internal" href="usage/cli.html#cli-docs"><span class="std std-ref">command line tools</span></a>, both packages contain the analysis: <code class="docutils literal notranslate"><span class="pre">birdnet-analyze</span></code> with the Debian
+package, <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">./BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span> <span class="pre">analyze</span></code> with the AppImage. Both take the options of
+<code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.analyze</span></code>, and <code class="docutils literal notranslate"><span class="pre">--help</span></code> lists them. The command line tools for segments, species lists, training,
+embeddings, search and evaluation come with the <a class="reference internal" href="#python-package">Python package</a> only; the GUI of both packages has all of these
+functions.</p>
+<p>To update, install the newer Debian package with the same command, or replace the AppImage file with the newer one;
+neither updates by itself. Settings and the downloaded models are kept in <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">~/.local/share/BirdNET-Analyzer-GUI</span></span></code> and
+stay in use after an update.</p>
+</section>
+<section id="models-and-the-first-start">
+<h2>Models and the first start<a class="headerlink" href="#models-and-the-first-start" title="Link to this heading">#</a></h2>
+<p>The installers and the Linux packages contain the default BirdNET 3.0 model, including its species range model,
+so the first analysis works without an internet connection. Everything else is downloaded the first time it is used and kept for later
+runs, with the progress shown in the GUI: the other models (BirdNET 2.4, about 80 MB, its species range model, about
+46 MB, which a location filter with BirdNET 2.4 uses, and Perch, about 380 MB), and
+the model that training needs to
+export a custom classifier as a TFLite or Raven model (about 320 MB for BirdNET 3.0, about 125 MB for 2.4). The first
+training with one of these exports downloads it as soon as the training data are loaded. An analysis never does, and
+neither does a training that saves only the detached classifier. A pip installation contains no model and downloads
+the default one the same way, about 380 MB, on the first analysis or training.</p>
+<p>The settings tab of the GUI lists every model, whether it is on the computer and how large its download is. Where a
+model is chosen, a line below the choice says so when the first use is going to download it, and the location
+settings of an analysis say so for the species range model.</p>
+<p>The macOS app contains the BirdNET 2.4 model as well, so analyses with BirdNET 2.4 need no download there. Its species
+range model and the model that exports a custom classifier are downloaded as described above.</p>
+<p>The Windows installer keeps the BirdNET 2.4 model of the installation it replaces, which every release up to 2.4.0
+contained: analyses and training with BirdNET 2.4 go on without a download. The species range model of 2.4 is not
+among the files it can keep, so the first analysis with BirdNET 2.4 and a location filter downloads it. From an
+installation of 1.x, which kept the GUI language and the last used folders inside the installation folder, it also
+keeps those, for every user of the computer who has none of their own yet.</p>
+<p>Do not install 1.5.0 or 1.5.1 over this version: their installer deletes <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">%LOCALAPPDATA%\BirdNET-Analyzer-GUI</span></span></code>,
+the folder that holds the models of this version.</p>
+<p>The installed application keeps its models in</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">%LOCALAPPDATA%\BirdNET-Analyzer-GUI\models</span></span></code> on Windows,</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="bn-wrap"><span class="pre">Support/BirdNET-Analyzer-GUI/models</span></span></code> on macOS,</p></li>
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">~/.local/share/BirdNET-Analyzer-GUI/models</span></span></code> on Linux.</p></li>
+</ul>
+<p>The settings tab of the GUI shows this directory and lets you choose another one, for example on a drive with more
+space; models that are already downloaded stay where they are and have to be moved by hand.
+Setting the environment variable <code class="docutils literal notranslate"><span class="pre">BIRDNET_APP_DATA</span></code> to a directory overrides both. A pip installation without
+either uses the directory of the <code class="docutils literal notranslate"><span class="pre">birdnet</span></code> library (<code class="docutils literal notranslate"><span class="pre">%APPDATA%\birdnet</span></code>,
+<code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/birdnet</span></code> or <code class="docutils literal notranslate"><span class="pre">~/.local/share/birdnet</span></code>).</p>
+<p id="install-offline"><strong>Computers without internet access.</strong> Models the installer does not contain have to come from a computer that is
+online and runs the same BirdNET-Analyzer version. There, run one analysis with each model you need. For training,
+also run one training with a TFLite or Raven export, on the BirdNET version (2.4 or 3.0) you will train on. Then copy
+the whole model directory, hidden files included, into the same place on the offline computer, or onto a drive and
+select that directory in the settings tab.</p>
+<p>A pip installation can fetch the export model without a training run, in its own environment (<code class="docutils literal notranslate"><span class="pre">'2.4'</span></code> for BirdNET
+2.4):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import birdnet_analyzer, birdnet; birdnet.load('acoustic', '3.0', 'pb')"</span>
+</pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">BIRDNET_OFFLINE=1</span></code> set, nothing is downloaded and a missing model is reported at once. Training reports a
+missing export model once the training data are loaded, before the tuning and the training itself.</p>
+<p><strong>Restricted networks.</strong> The models come from <code class="docutils literal notranslate"><span class="pre">zenodo.org</span></code>, <code class="docutils literal notranslate"><span class="pre">github.com</span></code> (which redirects to
+<code class="docutils literal notranslate"><span class="pre">githubusercontent.com</span></code>) and <code class="docutils literal notranslate"><span class="pre">tuc.cloud</span></code>; a firewall has to allow these. The GUI and the command line tools
+verify downloads with the certificates of the operating system, so a company or campus proxy that inspects HTTPS
+works as long as its certificate is installed there, as it is for the browser. A proxy entered in the Windows
+settings is used, as are the environment variables <code class="docutils literal notranslate"><span class="pre">HTTP_PROXY</span></code> and <code class="docutils literal notranslate"><span class="pre">HTTPS_PROXY</span></code>; an automatic proxy
+configuration script is not.</p>
+<p><strong>Uninstalling</strong> BirdNET-Analyzer keeps the models and the settings, and so do deleting the macOS app, removing the
+Debian package (<code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">remove</span> <span class="pre">birdnet-analyzer</span></code>) and deleting the AppImage file. To remove them as well, delete
+the model directory and the folder that holds the settings: <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">%APPDATA%\BirdNET-Analyzer-GUI</span></span></code> on Windows,
+<code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/BirdNET-Analyzer-GUI</span></code> on macOS and <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">~/.local/share/BirdNET-Analyzer-GUI</span></span></code> on Linux.
+On macOS and Linux the model directory lies inside that folder unless you chose another one.</p>
+</section>
+<section id="raven-pro">
+<h2>Raven Pro<a class="headerlink" href="#raven-pro" title="Link to this heading">#</a></h2>
+<p>If you want to analyze audio files without any additional coding or package install, you can now use <a class="reference external" href="https://ravensoundsoftware.com/software/raven-pro/">Raven Pro software</a> to run BirdNET models.
+After download, BirdNET is available through the new “Learning detector” feature in Raven Pro.</p>
+<p>For more information on how to use this feature, please visit the <a class="reference external" href="https://ravensoundsoftware.com/article-categories/learning-detector/">Raven Pro Knowledge Base</a>.</p>
+<p><a class="reference external" href="https://tuc.cloud/index.php/s/2TX59Qda2X92Ppr/download/BirdNET_GLOBAL_6K_V2.4_Model_Raven.zip">Download the BirdNET 2.4 model for Raven Pro here</a>, extract the zip-file and move the extracted folder to the Raven models folder.
+On Windows, the models folder is <code class="docutils literal notranslate"><span class="pre">C:\Users\&lt;Your</span> <span class="pre">user</span> <span class="pre">name&gt;\Raven</span> <span class="pre">Pro</span> <span class="pre">1.6\Models</span></code>. Start Raven Pro and select <em>BirdNET_GLOBAL_6K_V2.4_Model_Raven</em> as learning detector.</p>
+</section>
+<section id="python-package">
+<h2>Python Package<a class="headerlink" href="#python-package" title="Link to this heading">#</a></h2>
+<p>BirdNET-Analyzer is on <a class="reference external" href="https://pypi.org/project/birdnet-analyzer/">PyPI</a> and needs Python 3.11 to 3.13:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>birdnet_analyzer
+</pre></div>
+</div>
+<p>This provides the command line tools <code class="docutils literal notranslate"><span class="pre">birdnet-analyze</span></code>, <code class="docutils literal notranslate"><span class="pre">birdnet-segments</span></code>, <code class="docutils literal notranslate"><span class="pre">birdnet-species</span></code>, <code class="docutils literal notranslate"><span class="pre">birdnet-train</span></code>
+and <code class="docutils literal notranslate"><span class="pre">birdnet-evaluate</span></code>. Additional feature sets are available as extras:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Extra</p></th>
+<th class="head"><p>Adds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">embeddings</span></code></p></td>
+<td><p>embedding extraction and similarity search (<code class="docutils literal notranslate"><span class="pre">birdnet-embeddings</span></code>, <code class="docutils literal notranslate"><span class="pre">birdnet-search</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">train</span></code></p></td>
+<td><p>hyperparameter autotuning when training custom classifiers</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gui</span></code></p></td>
+<td><p>the graphical user interface (<code class="docutils literal notranslate"><span class="pre">birdnet-gui</span></code>), including <code class="docutils literal notranslate"><span class="pre">embeddings</span></code> and <code class="docutils literal notranslate"><span class="pre">train</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">all</span></code></p></td>
+<td><p>everything above (currently the same set as <code class="docutils literal notranslate"><span class="pre">gui</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"birdnet_analyzer[all]"</span>
+</pre></div>
+</div>
+<p>On Linux, the <code class="docutils literal notranslate"><span class="pre">gui</span></code> extra needs the system libraries listed under <a class="reference internal" href="#command-line-installation">Command line installation</a>.</p>
+<section id="using-birdnet-in-your-own-python-code">
+<h3>Using BirdNET in your own Python code<a class="headerlink" href="#using-birdnet-in-your-own-python-code" title="Link to this heading">#</a></h3>
+<p>To run BirdNET models from your own code, install the <a class="reference external" href="https://pypi.org/project/birdnet/">birdnet</a> library, which BirdNET-Analyzer runs its analyses with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>birdnet
+</pre></div>
+</div>
+<p>You can then run BirdNET with:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">birdnet</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">birdnet</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"acoustic"</span><span class="p">,</span> <span class="s2">"3.0"</span><span class="p">,</span> <span class="s2">"onnx"</span><span class="p">)</span>
+    <span class="n">predictions</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"soundscape.wav"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For more examples and documentation, make sure to visit <a class="reference external" href="https://pypi.org/project/birdnet/">pypi.org/project/birdnet/</a>.</p>
+<p>For any feature request or questions regarding <cite>birdnet</cite>, please add an issue or PR at <a class="reference external" href="https://github.com/birdnet-team/birdnet">github.com/birdnet-team/birdnet</a>.</p>
+</section>
+</section>
+<section id="command-line-installation">
+<h2>Command line installation<a class="headerlink" href="#command-line-installation" title="Link to this heading">#</a></h2>
+<p>Requires Python 3.11 to 3.13.</p>
+<p>Clone the repository</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/birdnet-team/BirdNET-Analyzer.git
+<span class="nb">cd</span><span class="w"> </span>BirdNET-Analyzer
+</pre></div>
+</div>
+<p>Install the packages</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>.
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If you also want to use the GUI, you need to install the additional packages with: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.[gui]</span></code>.
+The <code class="docutils literal notranslate"><span class="pre">train</span></code> extra adds the hyperparameter autotuning of the training, the <code class="docutils literal notranslate"><span class="pre">embeddings</span></code> extra the embedding and search tools: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.[train]</span></code> and <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.[embeddings]</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.[all]</span></code> to install all packages.</p>
+<p>On Linux, the <code class="docutils literal notranslate"><span class="pre">gui</span></code> extra installs PySide6 for the application window. Qt needs the system’s xcb
+libraries; on Debian and Ubuntu, <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt</span> <span class="pre">install</span> <span class="pre">libxcb-cursor0</span> <span class="pre">libxcb-icccm4</span> <span class="pre">libxcb-keysyms1</span>
+<span class="pre">libxcb-shape0</span> <span class="pre">libxkbcommon-x11-0</span></code> covers the ones a desktop installation may lack.</p>
+</div>
+<p>Verify the installation</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>&lt;some-audio-file.wav&gt;
+</pre></div>
+</div>
+</section>
+</section>
+
+
+    </div>
+    <nav class="bn-pager" aria-label="Previous and next page">
+      <a class="bn-pager-prev" href="get-started.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Get started</span></a>
+      <a class="bn-pager-next" href="upgrading.html"><span><small>Next</small>Upgrading from 2.4</span><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-right"/></svg></a>
+    </nav>
+  </main>
+  <aside class="bn-toc" aria-label="On this page">
+    <p class="bn-toc-title">On this page</p>
+    <ul>
+<li><a class="reference internal" href="#">Installation</a><ul>
+<li><a class="reference internal" href="#gui-installer">GUI installer</a></li>
+<li><a class="reference internal" href="#windows">Windows</a></li>
+<li><a class="reference internal" href="#macos">macOS</a></li>
+<li><a class="reference internal" href="#linux">Linux</a></li>
+<li><a class="reference internal" href="#models-and-the-first-start">Models and the first start</a></li>
+<li><a class="reference internal" href="#raven-pro">Raven Pro</a></li>
+<li><a class="reference internal" href="#python-package">Python Package</a><ul>
+<li><a class="reference internal" href="#using-birdnet-in-your-own-python-code">Using BirdNET in your own Python code</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#command-line-installation">Command line installation</a></li>
+</ul>
+</li>
+</ul>
+
+  </aside>
+</div>
+<footer class="bn-footer">
+  <div class="bn-footer-inner">
+    <div class="bn-footer-brand">
+      <a class="bn-brand" href="https://birdnet.cornell.edu">
+        <img src="_static/img/birdnet-logo.png" alt="" width="32" height="32">
+        <span>BirdNET</span>
+      </a>
+      <p>BirdNET-Analyzer is open-source software for analyzing large collections of sound
+        recordings with the BirdNET models. It is developed by the K. Lisa Yang Center for
+        Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz University
+        of Technology.</p>
+      <div class="bn-partners">
+        <img src="_static/img/cornell-yang-logo-white.png" alt="Cornell Lab of Ornithology, K. Lisa Yang Center for Conservation Bioacoustics" height="30">
+        <img src="_static/img/tu-chemnitz-logo-white.png" alt="Chemnitz University of Technology" height="45">
+      </div>
+      <p class="bn-copyright">&copy; 2026, BirdNET-Team</p>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Documentation</p>
+      <ul>
+        <li><a href="whats-new.html">What’s new</a></li>
+        <li><a href="get-started.html">Get started</a></li>
+        <li><a href="best-practices.html">Guides</a></li>
+        <li><a href="reference.html">Reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="community.html">Community</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Get help</p>
+      <ul>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions">Discussions</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/issues">Report a problem</a></li>
+        <li><a href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit community</a></li>
+        <li><a href="mailto:ccb-birdnet@cornell.edu">Contact</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">BirdNET</p>
+      <ul>
+        <li><a href="https://birdnet.cornell.edu">birdnet.cornell.edu</a></li>
+        <li><a href="https://birdnet.cornell.edu/app/">BirdNET App</a></li>
+        <li><a href="https://birdnet.cornell.edu/live-app/">BirdNET Live App</a></li>
+        <li><a href="https://birdnet.cornell.edu/birdnet-pi/">BirdNET-Pi</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer">Source code</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>
