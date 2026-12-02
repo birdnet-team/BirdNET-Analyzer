@@ -346,12 +346,15 @@ def build_single_analysis_tab() -> None:
                 elem_classes="path-textbox",
             )
 
-        # The detections are listed in the results table below, not in a second one.
         player = SignaVisPlayer(
             visible=False,
             elem_id="single-file-player",
+            # The player's own label table below the spectrogram. Off because the
+            # detections are listed in the results table below; set True to show it
+            # (columns via label_table_columns).
             label_table=False,
-            # BirdNET detections cover the whole band: strips along the top.
+            # How labels are drawn in the spectrogram. BirdNET detections cover the
+            # whole band, so strips along the top ("lanes"); "focus" is the default.
             label_display="lanes",
             toolbar=[*VIEWER_TOOLBAR, "follow", "fit", "contrast"],
             # Its shortcuts listen on the whole window and would take Space from
