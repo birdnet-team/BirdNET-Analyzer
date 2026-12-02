@@ -48,6 +48,13 @@ body:
         The application shows it at the bottom left of its window. With pip,
         `pip show birdnet_analyzer` prints it.
       placeholder: For example 3.0.0
+  - type: input
+    id: system
+    attributes:
+      label: System details
+      description: >-
+        The "Report a problem" button of the application fills this in. Otherwise, for
+        example: Windows 11, or macOS 15 on Apple silicon.
   - type: dropdown
     id: model
     attributes:

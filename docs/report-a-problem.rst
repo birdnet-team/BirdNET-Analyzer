@@ -12,9 +12,11 @@ On GitHub
 Problems are collected on GitHub, where BirdNET-Analyzer is developed. You need a GitHub
 account, which is free.
 
-1. Open the `problem report form
-   <https://github.com/birdnet-team/BirdNET-Analyzer/issues/new?template=bug_report.yml>`_
-   and sign in when GitHub asks for it.
+1. In the application, press :guilabel:`Report a problem` in the **Settings** tab, above
+   the error log. It opens the report form in your browser with the version and your
+   system filled in. Without the application, open the `problem report form
+   <https://github.com/birdnet-team/BirdNET-Analyzer/issues/new?template=bug_report.yml>`_.
+   Sign in when GitHub asks for it.
 2. Fill in what you know. A short report is better than none.
 3. Submit the form. With the default settings of an account, GitHub sends you an email when
    someone answers.
@@ -35,7 +37,8 @@ What to include
   the tab and the button; for the command line, copy the whole command.
 - The version of BirdNET-Analyzer. The application shows it at the bottom left of its
   window; with pip, ``pip show birdnet_analyzer`` prints it.
-- Your operating system, and how you installed BirdNET-Analyzer.
+- Your operating system, and how you installed BirdNET-Analyzer. The **Settings** tab of
+  the application shows both, with the version, in one line that you can copy.
 - The error log. In the application, the **Settings** tab shows it at the bottom and can
   copy it. The files behind it are described under :ref:`log-files`.
 - For an analysis, the file ``birdnet.analyze-params.csv`` from the output folder, which

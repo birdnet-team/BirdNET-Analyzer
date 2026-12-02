@@ -15,7 +15,7 @@ from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 from html import escape
 from typing import TYPE_CHECKING, Literal, cast, get_args
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import gradio as gr
 from birdnet.globals import ACOUSTIC_MODEL_VERSIONS, MODEL_LANGUAGE_EN_US
@@ -808,6 +808,50 @@ def build_header(logo="assets/img/birdnet_logo.png"):
         )
 
 
+_REPORT_FORM = "https://github.com/birdnet-team/BirdNET-Analyzer/issues/new"
+_REPORT_EMAIL = "ccb-birdnet@cornell.edu"
+
+
+def _app_version() -> str:
+    if settings.FROZEN:
+        return os.environ["GUI_VERSION"]
+
+    from importlib import metadata
+
+    try:
+        return metadata.version("birdnet_analyzer")
+    except metadata.PackageNotFoundError:
+        return "main"
+
+
+def _system_details() -> str:
+    import platform
+
+    details = [
+        platform.platform(),
+        platform.machine(),
+        "installed application" if settings.FROZEN else "Python package",
+        f"Python {platform.python_version()}",
+    ]
+
+    if sys.platform == "linux":
+        with suppress(OSError):
+            details.insert(0, platform.freedesktop_os_release()["PRETTY_NAME"])
+
+    return ", ".join(details)
+
+
+def _report_url(system: str = "") -> str:
+    """The problem form on GitHub with the version and ``system`` filled in."""
+    fields = {"template": "bug_report.yml", "version": _app_version()}
+
+    # Text fields only: whether GitHub fills dropdowns from the link is untested.
+    if system:
+        fields["system"] = system
+
+    return f"{_REPORT_FORM}?{urlencode(fields)}"
+
+
 def build_footer():
     with gr.Row():
         gr.Markdown(
@@ -817,6 +861,7 @@ def build_footer():
         <div style="display: flex;flex-direction: row;">{loc.localize("footer-gui-version")}:&nbsp<span
                 id="current-version">{os.environ["GUI_VERSION"] if settings.FROZEN else "main"}</span><span
                 style="display: none" id="update-available"><a>+</a></span></div>
+        <a href='{escape(_report_url())}' target='_blank'>{loc.localize("settings-tab-report-button-label")}</a>
     </div>
     <div>K. Lisa Yang Center for Conservation Bioacoustics<br>Chemnitz University of Technology</div>
     <div>{loc.localize("footer-help")}:&nbsp;<a href='https://birdnet.cornell.edu/analyzer'
@@ -1064,15 +1109,23 @@ def build_settings():
                     show_progress="hidden",
                 )
 
+        report_label = loc.localize("settings-tab-report-button-label")
+
         gr.Markdown(
             loc.localize("settings-tab-error-log-report-info")
             + "\n\n"
-            + loc.localize("settings-tab-error-log-issue-info").format(
-                github="[GitHub](https://github.com/birdnet-team/BirdNET-Analyzer/issues)"
+            + loc.localize("settings-tab-report-form-info").format(
+                button=f"**{report_label}**", email=_REPORT_EMAIL
             ),
             label=loc.localize("settings-tab-error-log-textbox-label"),
             elem_classes="mh-200",
         )
+        report_details_tb = gr.Textbox(
+            label=loc.localize("settings-tab-report-details-label"),
+            interactive=False,
+            buttons=["copy"],
+        )
+        report_btn = gr.Button(report_label)
 
         error_log_tb = gr.TextArea(
             label=loc.localize("settings-tab-error-log-textbox-label"),
@@ -1084,6 +1137,12 @@ def build_settings():
             placeholder=loc.localize("settings-tab-error-log-textbox-placeholder"),
             buttons=["copy"],
         )
+
+        @gui_runtime_error_handler
+        def on_report_click():
+            import webbrowser
+
+            webbrowser.open(_report_url(_system_details()))
 
         @gui_runtime_error_handler
         def on_language_change(value):
@@ -1104,7 +1163,7 @@ def build_settings():
         @gui_runtime_error_handler
         def on_tab_select(value: gr.SelectData):
             if not value.selected:
-                return "", gr.skip(), gr.skip()
+                return "", gr.skip(), gr.skip(), gr.skip()
 
             error_log = ""
 
@@ -1113,15 +1172,26 @@ def build_settings():
                     lines = [line.decode("utf-8", errors="ignore") for line in f]
                     error_log = "".join(lines[-100:])
 
-            return error_log, _stored_model_rows(), _stored_models_info()
+            return (
+                error_log,
+                _stored_model_rows(),
+                _stored_models_info(),
+                f"{_app_version()}, {_system_details()}",
+            )
 
+        report_btn.click(on_report_click, show_progress="hidden")
         languages_dropdown.input(
             on_language_change, inputs=languages_dropdown, show_progress="hidden"
         )
         theme_radio.input(on_theme_change, inputs=theme_radio, show_progress="hidden")
         settings_tab.select(
             on_tab_select,
-            outputs=[error_log_tb, stored_models_df, stored_models_info],
+            outputs=[
+                error_log_tb,
+                stored_models_df,
+                stored_models_info,
+                report_details_tb,
+            ],
             show_progress="hidden",
         )
 
