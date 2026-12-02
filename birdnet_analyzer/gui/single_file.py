@@ -349,9 +349,7 @@ def build_single_analysis_tab() -> None:
         player = SignaVisPlayer(
             visible=False,
             elem_id="single-file-player",
-            # The player's own label table below the spectrogram. Off because the
-            # detections are listed in the results table below; set True to show it
-            # (columns via label_table_columns).
+            # The detections are listed in the results table below, not in a second one.
             label_table=False,
             # How labels are drawn in the spectrogram. BirdNET detections cover the
             # whole band, so strips along the top ("lanes"); "focus" is the default.
@@ -361,6 +359,8 @@ def build_single_analysis_tab() -> None:
             # a button focused anywhere, in other tabs too.
             options={
                 "transportStyle": "hero",
+                # The label tracks below the spectrogram, one row per species.
+                "showLabelOverview": True,
                 "keyboardShortcuts": False,
                 # A quarter of the spectrogram data of "classic", same look.
                 "defaultPreset": "classicSmall",
