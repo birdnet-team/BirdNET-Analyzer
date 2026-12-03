@@ -1,7 +1,8 @@
 import logging
 
-# Before anything loads usearch (under perch-hoplite): on Linux, pyarrow, onnxruntime
-# and TensorFlow crash the process when they load after it.
+# Before anything loads usearch (under perch-hoplite): loaded after it, pyarrow,
+# onnxruntime and TensorFlow crash the process on Linux systems with an older C++
+# library (seen with GCC 12's on Ubuntu 22.04; GCC 14's does not crash).
 import pyarrow  # noqa: F401
 
 from birdnet_analyzer.settings import (

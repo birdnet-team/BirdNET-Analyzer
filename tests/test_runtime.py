@@ -126,16 +126,25 @@ import json
 import os
 import sys
 
+pyarrow_loaded = []
+
+
+def note_pyarrow_at_usearch(event, args):
+    if event == "import" and args[0] == "usearch.compiled" and not pyarrow_loaded:
+        pyarrow_loaded.append("pyarrow.lib" in sys.modules)
+
+
+sys.addaudithook(note_pyarrow_at_usearch)
+
 from birdnet_analyzer.embeddings.core import get_or_create_database
 
 get_or_create_database(os.path.join(sys.argv[1], "db"), 1024).db.close()
 
-import onnxruntime
 import pandas as pd
 
 table = os.path.join(sys.argv[1], "table.parquet")
 pd.DataFrame({"start": [0.0]}).to_parquet(table)
-print(json.dumps(pd.read_parquet(table)["start"].tolist()))
+print(json.dumps([pyarrow_loaded, pd.read_parquet(table)["start"].tolist()]))
 """
 
 
@@ -228,7 +237,12 @@ def test_an_analysis_can_load_its_libraries_after_an_embeddings_database_was_ope
 ):
     pytest.importorskip("perch_hoplite")
 
-    assert _run_probe(ANALYSIS_AFTER_EMBEDDINGS_PROBE, tmp_path, str(tmp_path)) == [0.0]
+    pyarrow_loaded, table = _run_probe(
+        ANALYSIS_AFTER_EMBEDDINGS_PROBE, tmp_path, str(tmp_path)
+    )
+
+    assert pyarrow_loaded == [True]
+    assert table == [0.0]
 
 
 def test_onnxruntime_keeps_no_telemetry_identity_once_an_entry_point_ran(tmp_path):
