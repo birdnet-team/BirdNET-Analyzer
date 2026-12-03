@@ -35,8 +35,9 @@ Once the package is listed in the Windows Package Manager, you can also install 
 macOS
 -----
 
-``BirdNET-Analyzer-<version>-mac_arm64.dmg`` is a disk image. Open it and drag BirdNET-Analyzer-GUI onto the
-Applications folder; if an earlier version is there, the Finder asks whether to replace it.
+``BirdNET-Analyzer-<version>-mac_arm64.dmg`` (about 0.8 GB, about 1.7 GB once installed) is a disk image. Open it and
+drag BirdNET-Analyzer-GUI onto the Applications folder; if an earlier version is there, the Finder asks whether to
+replace it.
 
 Settings and the models are kept in ``~/Library/Application Support/BirdNET-Analyzer-GUI``.
 
