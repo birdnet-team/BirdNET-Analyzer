@@ -43,8 +43,8 @@ def configure_runtime():
     """
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("WRAPT_DISABLE_EXTENSIONS", "true")
-    # Otherwise the library follows the start method that the first process pool
-    # or tqdm bar fixes for the whole process.
+    # Otherwise the library uses whatever start method something else in the
+    # process has fixed by then.
     os.environ.setdefault("BIRDNET_START_METHOD", "spawn")
 
     for name, off in _TELEMETRY_OPT_OUTS.items():
