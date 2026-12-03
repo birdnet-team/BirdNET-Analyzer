@@ -139,6 +139,7 @@ def embeddings(
             fpath = os.path.relpath(result.inputs[i], audio_root)
             file_dur = float(input_durations[i])
             recording_id = _ensure_recording(db, fpath, deployment_id)
+            stored = _stored_offsets(db, recording_id)
             windows_batch = []
             embeddings_batch = []
 
@@ -155,6 +156,9 @@ def embeddings(
 
                 s_end = min(s_end, file_dur)
 
+                if np.isclose(stored, [s_start, s_end], rtol=0, atol=1e-6).all(1).any():
+                    continue
+
                 windows_batch.append(
                     {
                         "recording_id": recording_id,
@@ -164,10 +168,12 @@ def embeddings(
                 embeddings_batch.append(result.embeddings[i, j, :])
 
             if windows_batch:
+                # "skip" compares all pairs of windows one by one: minutes for an
+                # hour of slowed-down audio.
                 db.insert_windows_batch(
                     windows_batch=windows_batch,
                     embeddings_batch=np.asarray(embeddings_batch),
-                    handle_duplicates="skip",
+                    handle_duplicates="allow",
                 )
                 pending_since_commit += len(windows_batch)
 
@@ -246,6 +252,18 @@ def _ensure_recording(
     if recordings:
         return recordings[0].id
     return db.insert_recording(filename=fpath, deployment_id=deployment_id)
+
+
+def _stored_offsets(
+    db: sqlite_usearch_impl.SQLiteUSearchDB, recording_id: int
+) -> np.ndarray:
+    """The start and end of each window stored for the recording, one per row."""
+    from ml_collections import config_dict
+
+    windows = db.get_all_windows(
+        filter=config_dict.create(eq={"recording_id": recording_id})
+    )
+    return np.array([w.offsets for w in windows], dtype=float).reshape(-1, 2)
 
 
 def get_or_create_database(

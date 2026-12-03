@@ -155,7 +155,6 @@ def test_embeddings_are_stored_at_their_place_in_the_recording_at_any_speed(
     np.testing.assert_array_equal(
         embeddings_batch[1], np.array([5, 6, 7, 8], dtype=np.float32)
     )
-    assert call_kwargs["handle_duplicates"] == "skip"
 
 
 def test_embeddings_cli_requires_input(capsys):
@@ -273,6 +272,35 @@ def test_embeddings_name_and_return_the_files_they_could_not_read(
     assert [r.getMessage() for r in caplog.records] == [
         f"1 of 2 audio files could not be read and were skipped:\n  {broken}"
     ]
+
+
+def test_adding_a_recording_again_stores_only_the_segments_that_are_new(
+    monkeypatch, tmp_path
+):
+    from birdnet_analyzer import model_utils
+
+    result = _make_empty_encoding_result()
+    result.n_inputs = 1
+    result.inputs = np.array([str(tmp_path / "recordings" / "a.wav")])
+    result.input_durations = np.array([6.0])
+    monkeypatch.setattr(model_utils, "get_embeddings", lambda *a, **k: result)
+    vectors = np.eye(1280, dtype=np.float32)
+    database = str(tmp_path / "db")
+
+    for overlap, rows in ((0.0, [0, 2]), (1.5, [0, 1, 2, 3])):
+        result.overlap_duration_s = overlap
+        result.max_n_segments = len(rows)
+        result.embeddings = vectors[rows][None]
+        result.embeddings_masked = np.zeros((1, len(rows), 1), dtype=bool)
+        embeddings(str(tmp_path / "recordings"), database, overlap=overlap)
+
+    with open_database(database) as db:
+        stored = sorted(
+            (*db.get_window(w).offsets, int(db.get_embedding(w).argmax()))
+            for w in db.match_window_ids()
+        )
+
+    assert stored == [(0.0, 3.0, 0), (1.5, 4.5, 1), (3.0, 6.0, 2), (4.5, 6.0, 3)]
 
 
 def _count_embeddings(database: str) -> int:
