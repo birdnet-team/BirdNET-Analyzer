@@ -71,6 +71,65 @@ def test_a_single_file_analysis_without_write_permission_fails_before_analysing(
     assert raised.value.filename == str(unwritable_folder)
 
 
+def _providers(monkeypatch, *providers):
+    import onnxruntime
+
+    monkeypatch.setattr(
+        onnxruntime,
+        "get_available_providers",
+        lambda: [*providers, "CPUExecutionProvider"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("frozen", "advice"),
+    [
+        (False, "pip uninstall -y onnxruntime onnxruntime-gpu"),
+        (True, "install the Python package"),
+    ],
+    ids=["python package", "installer"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
+def test_a_gpu_that_onnx_runtime_cannot_use_stops_the_analysis_with_what_to_do(
+    tmp_path, monkeypatch, frozen, advice
+):
+    _providers(monkeypatch)
+    monkeypatch.setattr(settings, "FROZEN", frozen)
+
+    with pytest.raises(ValueError, match=advice):
+        analyze(SOUNDSCAPE, str(tmp_path), device="GPU")
+
+
+@pytest.mark.parametrize(
+    ("arguments", "device"),
+    [
+        ({}, "GPU:1"),
+        ({"birdnet": "2.4"}, "CPU"),
+        ({"classifier": "cc.tflite"}, "CPU"),
+        ({"model": "perch"}, "CPU"),
+    ],
+    ids=["3.0", "2.4", "classifier", "perch"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference")
+def test_only_birdnet_3_0_is_analyzed_on_the_gpu(
+    mock_run_inference, arguments, device, env, monkeypatch, caplog
+):
+    _providers(monkeypatch, "CUDAExecutionProvider")
+    mock_run_inference.return_value = object()
+
+    with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
+        analyze(
+            env["input_dir"],
+            env["output_dir"],
+            device="gpu:1",
+            _return_only=True,
+            **arguments,
+        )
+
+    assert mock_run_inference.call_args.kwargs["device"] == device
+    assert ("runs on the CPU" in caplog.text) == (device == "CPU")
+
+
 def test_a_mistyped_input_creates_no_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
@@ -149,10 +208,13 @@ def test_analyze_cli_accepts_full_parser_surface(mock_run_inference, env):
             "de",
             "--use_perch",
             "--split_tables",
+            "--device",
+            "gpu:1",
         ]
     )
 
     kwargs = vars(args)
+    assert kwargs["device"] == "GPU:1"
     assert kwargs["use_perch"] is True
     assert kwargs["model"] == "perch"
     kwargs.pop("use_perch", None)

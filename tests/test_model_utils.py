@@ -255,6 +255,35 @@ def test_run_inference_keeps_the_sensitivity_for_3_0(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(
+    ("device", "n_workers", "started"),
+    [("CPU", None, None), ("GPU", None, 1), ("GPU:1", 3, 3)],
+)
+def test_a_gpu_analysis_starts_one_worker_unless_told_otherwise(
+    monkeypatch, tmp_path, device, n_workers, started
+):
+    from contextlib import contextmanager
+    from unittest.mock import MagicMock
+
+    seen = {}
+
+    @contextmanager
+    def fake_predict_session(**kwargs):
+        seen.update(kwargs)
+        yield MagicMock()
+
+    fake_model = MagicMock()
+    fake_model.predict_session = fake_predict_session
+    monkeypatch.setattr(model_utils.birdnet, "load", lambda *a, **k: fake_model)
+
+    audio = tmp_path / "a.wav"
+    audio.write_bytes(b"")
+
+    model_utils.run_inference(str(audio), device=device, n_workers=n_workers)
+
+    assert (seen["device"], seen["n_workers"]) == (device, started)
+
+
+@pytest.mark.parametrize(
     ("version", "requested", "expected"),
     [
         (

@@ -249,6 +249,7 @@ def test_analysis_params_become_cli_defaults_that_explicit_arguments_override(
     assert args.split_tables is True
     assert args.slist == "/data/birds.txt"
     assert args.rtype == ["table", "csv"]
+    assert args.device == "CPU"
 
     overridden = parser.parse_args(
         ["recordings", "--min_conf", "0.9", "--no-split_tables"]
