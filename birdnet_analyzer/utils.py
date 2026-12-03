@@ -38,12 +38,14 @@ _UNACTIONABLE_WARNINGS = [
 def configure_runtime():
     """Prepares the process of a shipped application (CLI or GUI).
 
-    Sets defaults for the environment variables its libraries read when they are
-    first imported, keeping any value the user set, and hides the warnings a user
-    cannot act on.
+    Sets defaults for the environment variables its libraries read, keeping any
+    value the user set, and hides the warnings a user cannot act on.
     """
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("WRAPT_DISABLE_EXTENSIONS", "true")
+    # Otherwise the library follows the start method that the first process pool
+    # or tqdm bar fixes for the whole process.
+    os.environ.setdefault("BIRDNET_START_METHOD", "spawn")
 
     for name, off in _TELEMETRY_OPT_OUTS.items():
         os.environ.setdefault(name, off)
