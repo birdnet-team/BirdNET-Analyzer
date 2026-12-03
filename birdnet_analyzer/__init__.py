@@ -1,5 +1,9 @@
 import logging
 
+# Before anything loads usearch (under perch-hoplite): on Linux, pyarrow, onnxruntime
+# and TensorFlow crash the process when they load after it.
+import pyarrow  # noqa: F401
+
 from birdnet_analyzer.settings import (
     apply_matplotlib_config_directory,
     apply_model_directory,

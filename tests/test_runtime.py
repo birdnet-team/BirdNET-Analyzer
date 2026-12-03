@@ -121,6 +121,23 @@ files = (os.path.join(root, f) for root, _, names in os.walk(home) for f in name
 print(json.dumps(sorted(f for f in files if "onnxruntime" in f.lower())))
 """
 
+ANALYSIS_AFTER_EMBEDDINGS_PROBE = """
+import json
+import os
+import sys
+
+from birdnet_analyzer.embeddings.core import get_or_create_database
+
+get_or_create_database(os.path.join(sys.argv[1], "db"), 1024).db.close()
+
+import onnxruntime
+import pandas as pd
+
+table = os.path.join(sys.argv[1], "table.parquet")
+pd.DataFrame({"start": [0.0]}).to_parquet(table)
+print(json.dumps(pd.read_parquet(table)["start"].tolist()))
+"""
+
 
 def _run_probe(probe: str, tmp_path, *args: str):
     home = str(tmp_path)
@@ -204,6 +221,14 @@ def test_an_entry_point_configures_the_runtimes_unless_the_user_did(
 
 def test_the_gui_configures_the_runtimes_before_it_imports_its_libraries(tmp_path):
     assert _run_probe(GUI_CONFIGURES_FIRST_PROBE, tmp_path) == []
+
+
+def test_an_analysis_can_load_its_libraries_after_an_embeddings_database_was_opened(
+    tmp_path,
+):
+    pytest.importorskip("perch_hoplite")
+
+    assert _run_probe(ANALYSIS_AFTER_EMBEDDINGS_PROBE, tmp_path, str(tmp_path)) == [0.0]
 
 
 def test_onnxruntime_keeps_no_telemetry_identity_once_an_entry_point_ran(tmp_path):
