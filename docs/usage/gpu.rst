@@ -113,14 +113,34 @@ Scores on a GPU
 
 With version 1.6.0 of the birdnet library, which runs the models, scores from the tested
 card differ from those of the CPU, because the card computes with fewer digits. The
-largest difference was 0.015 at batch size 1 and 0.014 at batch sizes 16, 64 and 128. A
-detection whose score is close to the minimum confidence can therefore appear in the
-results of one device and not of the other. A change of the batch size changes the
-scores on the card too, by up to 0.003 in the same tests. Analyzing the same recordings
-again with the same batch size gives the same scores.
+largest difference seen in tests with 109 recordings was about 0.02; other recordings
+can differ more. A detection whose score is close to the minimum confidence can
+therefore appear in the results of one device and not of the other. A change of the
+batch size changes the scores on the card too, by up to about 0.006 in the same tests.
+Analyzing the same recordings again with the same batch size gives the same scores.
 
-For the same reason, an interrupted GPU analysis only continues on the GPU and with the
-same batch size; otherwise it starts over (see :ref:`resumable-analysis`).
+If you need the CPU's scores on the card, set the environment variable
+``NVIDIA_TF32_OVERRIDE`` to 0 for the analysis. On Linux:
+
+.. code-block:: bash
+
+   NVIDIA_TF32_OVERRIDE=0 birdnet-analyze /path/to/recordings -o /path/to/results --device GPU --batch_size 64
+
+In the same tests, the scores then agreed to about 0.00003. A detection exactly at the
+minimum confidence can still differ.
+
+The setting makes larger batches slower. On the tested card, the 11 recordings above
+took about a fifth longer at batch sizes 16 and 64 and about a third longer at 128. For
+ten times as many recordings, it was about a third and about a half. At batch size 1, it
+made almost no difference.
+
+On Windows, run ``set NVIDIA_TF32_OVERRIDE=0`` in the command prompt first. This has not
+been tested.
+
+An interrupted GPU analysis only continues on the GPU and with the same batch size;
+otherwise it starts over (see :ref:`resumable-analysis`). It does not notice a change of
+``NVIDIA_TF32_OVERRIDE``: continue it with the same setting, or its results mix scores
+of both kinds.
 
 The parameters file of an analysis, ``birdnet.analyze-params.csv``, records the device.
 ``--load_params`` does not apply it: the device is the one on the command line.
