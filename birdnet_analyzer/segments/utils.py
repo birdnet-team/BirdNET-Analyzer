@@ -584,9 +584,7 @@ def extract_segments(
             1.0.
     Returns:
         tuple[str, bool]: A tuple containing the file path and a boolean indicating if
-        segments were successfully extracted.
-    Raises:
-        Exception: If there is an error opening the audio file or extracting segments.
+        segments were successfully extracted. A failure is logged as an error.
     """
     try:
         cut_segments(
