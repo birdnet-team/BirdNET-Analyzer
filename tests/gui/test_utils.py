@@ -474,13 +474,86 @@ class _WindowEvent(list):
         return self
 
 
-def _open_window_with_a_fake_webview(monkeypatch, screen=(1920, 1080)):
+def _a_webview2_browser(monkeypatch):
+    """Stands in for pywebview's WebView2 browser.
+
+    ``start`` does what pywebview does when the browser reports that it is ready,
+    which is where the page gets loaded.
+    """
+
+    class EdgeChrome:
+        def on_webview_ready(self, sender, args):
+            sender.navigate()
+
+    def navigate():
+        for on_navigation_starting in browser.NavigationStarting:
+            on_navigation_starting(browser, None)
+
+        browser.pages_loaded += 1
+
+    browser = SimpleNamespace(
+        NavigationStarting=_WindowEvent(),
+        CoreWebView2=SimpleNamespace(
+            Profile=SimpleNamespace(PreferredColorScheme="auto")
+        ),
+        navigate=navigate,
+        pages_loaded=0,
+        start=lambda: EdgeChrome().on_webview_ready(
+            browser, SimpleNamespace(IsSuccess=True)
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "webview.platforms.edgechromium",
+        SimpleNamespace(EdgeChrome=EdgeChrome),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "Microsoft.Web.WebView2.Core",
+        SimpleNamespace(
+            CoreWebView2PreferredColorScheme=SimpleNamespace(Dark="dark", Light="light")
+        ),
+    )
+
+    return browser
+
+
+def test_the_page_is_painted_in_the_saved_theme_from_its_first_frame(
+    monkeypatch, tmp_path
+):
+    gu.settings.set_setting("theme", "dark")
+    browser = _a_webview2_browser(monkeypatch)
+
+    gu._paint_first_frame_in_theme(str(tmp_path))
+    browser.start()
+
+    assert browser.CoreWebView2.Profile.PreferredColorScheme == "dark"
+    assert browser.pages_loaded == 1
+
+    gu.settings.set_setting("theme", "light")
+    browser.navigate()
+
+    assert browser.CoreWebView2.Profile.PreferredColorScheme == "light"
+
+
+def test_the_browser_profile_other_applications_share_keeps_its_colours(monkeypatch):
+    gu.settings.set_setting("theme", "dark")
+    browser = _a_webview2_browser(monkeypatch)
+
+    gu._paint_first_frame_in_theme(None)
+    browser.start()
+
+    assert browser.CoreWebView2.Profile.PreferredColorScheme == "auto"
+
+
+def _open_window_with_a_fake_webview(monkeypatch, screen=(1920, 1080), browser=None):
     """Runs open_window up to the point where the real one blocks.
 
     Returns the URL and the other arguments of the window.
     """
     windows = []
     events = SimpleNamespace(shown=_WindowEvent(), loaded=_WindowEvent())
+    browser = browser or _a_webview2_browser(monkeypatch)
     webview = SimpleNamespace(
         settings={},
         screens=[SimpleNamespace(width=screen[0], height=screen[1])],
@@ -488,7 +561,7 @@ def _open_window_with_a_fake_webview(monkeypatch, screen=(1920, 1080)):
             windows.append((url, kwargs))
             or SimpleNamespace(events=events, uid="master")
         ),
-        start=lambda **kwargs: None,
+        start=lambda **kwargs: browser.start(),
     )
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setitem(sys.modules, "webview.platforms", SimpleNamespace())
@@ -507,6 +580,16 @@ def _open_window_with_a_fake_webview(monkeypatch, screen=(1920, 1080)):
         gr.close_all()
 
     return windows[0]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="WebView2 is the Windows browser")
+def test_the_window_opens_in_the_saved_theme(appdir, monkeypatch):
+    gu.settings.set_setting("theme", "dark")
+    browser = _a_webview2_browser(monkeypatch)
+
+    _open_window_with_a_fake_webview(monkeypatch, browser=browser)
+
+    assert browser.CoreWebView2.Profile.PreferredColorScheme == "dark"
 
 
 @pytest.mark.parametrize("screen", [(1366, 768), (1280, 720), (1024, 600)])

@@ -2662,6 +2662,49 @@ def _webview_storage_path() -> str | None:
     return str(directory) if os.access(directory, os.W_OK) else None
 
 
+def _prefer_theme_color_scheme(sender, _args):
+    try:
+        from Microsoft.Web.WebView2.Core import (  # type: ignore
+            CoreWebView2PreferredColorScheme,
+        )
+
+        sender.CoreWebView2.Profile.PreferredColorScheme = (
+            CoreWebView2PreferredColorScheme.Dark
+            if settings.theme() == "dark"
+            else CoreWebView2PreferredColorScheme.Light
+        )
+    except Exception:
+        logger.warning("The window loads in the system's colours.", exc_info=True)
+
+
+def _paint_first_frame_in_theme(storage_path: str | None) -> None:
+    """Has WebView2 paint a page's first frame in the saved theme.
+
+    That frame follows prefers-color-scheme, not the theme in the URL. The preference
+    persists in the browser profile, so pywebview's shared default one is left alone.
+    """
+    if storage_path is None:
+        return
+
+    try:
+        from webview.platforms.edgechromium import EdgeChrome
+
+        on_webview_ready = EdgeChrome.on_webview_ready
+    except (ImportError, AttributeError):
+        logger.warning("The window loads in the system's colours.", exc_info=True)
+
+        return
+
+    def on_webview_ready_with_theme(self, sender, args):
+        # pywebview navigates from this handler, so subscribe before it runs.
+        if args.IsSuccess:
+            sender.NavigationStarting += _prefer_theme_color_scheme
+
+        on_webview_ready(self, sender, args)
+
+    EdgeChrome.on_webview_ready = on_webview_ready_with_theme
+
+
 def _open_links_as_the_desktop_would() -> None:
     """Keeps the app's log file and libraries away from a browser a link opens.
 
@@ -2802,6 +2845,7 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
     )
     set_window(_WINDOW)
     _WINDOW.events.shown += _close_splash
+    storage_path = _webview_storage_path()
 
     if sys.platform == "win32":
         import ctypes
@@ -2821,13 +2865,14 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
 
         _WINDOW.events.shown += color_title_bar
         _WINDOW.events.loaded += color_title_bar
+        _paint_first_frame_in_theme(storage_path)
 
     if settings.FROZEN and sys.platform == "linux":
         _open_links_as_the_desktop_would()
 
     webview.start(
         private_mode=False,
-        storage_path=_webview_storage_path(),
+        storage_path=storage_path,
         # Only the Linux backends take one; elsewhere it comes with the bundle.
         icon=os.path.join(SCRIPT_DIR, "assets/img/birdnet_logo.png")
         if sys.platform == "linux"
