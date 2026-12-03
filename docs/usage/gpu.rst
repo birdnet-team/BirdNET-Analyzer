@@ -112,11 +112,12 @@ Scores on a GPU
 ---------------
 
 With version 1.6.0 of the birdnet library, which runs the models, scores from an NVIDIA
-GPU differ from those of the CPU by up to about 0.01: the card computes with fewer
-digits. A detection whose score is close to the minimum confidence
+GPU differ from those of the CPU, because the card computes with fewer digits. On the
+computer it was tested on, the largest difference was 0.015 at batch size 1 and 0.014 at
+batch sizes 16, 64 and 128. A detection whose score is close to the minimum confidence
 can therefore appear in the results of one device and not of the other. A change of the
-batch size changes the scores on a GPU too, by up to about 0.002. Two GPU analyses with
-the same batch size give the same scores.
+batch size changes the scores on a GPU too, by up to 0.003 in the same tests. Two GPU
+analyses with the same batch size give the same scores.
 
 For the same reason, an interrupted GPU analysis only continues on the GPU and with the
 same batch size; otherwise it starts over (see :ref:`resumable-analysis`).

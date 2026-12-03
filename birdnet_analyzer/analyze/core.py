@@ -136,7 +136,7 @@ def analyze(
         device (str, optional): "CPU", "GPU", or "GPU:<index>" for one of several
             NVIDIA cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU
             build of ONNX Runtime installed; any other model runs on the CPU, with a
-            warning. Defaults to "CPU".
+            warning. On a GPU, set batch_size to 16 or more. Defaults to "CPU".
         rtype (str | list[str], optional): Result file format(s): "table" (Raven
             selection table), "audacity", "kaleidoscope", "csv" or "parquet".
             Defaults to "table".
