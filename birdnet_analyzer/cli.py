@@ -517,6 +517,35 @@ def computing_resources_args():
     return p
 
 
+def _device(value: str) -> str:
+    from birdnet_analyzer.model_utils import parse_device
+
+    try:
+        return parse_device(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
+def device_args():
+    """Argument parser for the device of an analysis (--device)."""
+    p = argparse.ArgumentParser(add_help=False)
+
+    p.add_argument(
+        "--device",
+        type=_device,
+        default="CPU",
+        metavar="{CPU,GPU,GPU:<index>}",
+        help="Analyze on the CPU or on an NVIDIA graphics card; GPU:<index> picks one "
+        "of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU "
+        "build of ONNX Runtime installed in place of the CPU build, as the "
+        "documentation page 'GPU analysis' describes. Any other model runs on the "
+        "CPU, with a warning. On a GPU, --n_workers defaults to 1; raise "
+        "--batch_size to 16 or more. --load_params does not set the device.",
+    )
+
+    return p
+
+
 def db_args():
     """Argument parser for the database path (-db/--database)."""
     p = argparse.ArgumentParser(add_help=False)
@@ -551,6 +580,7 @@ def analyzer_parser():
         locale_args(),
         bs_args(),
         computing_resources_args(),
+        device_args(),
         load_params_args("analysis", "birdnet.analyze-params.csv"),
         verbosity_args(),
     ]

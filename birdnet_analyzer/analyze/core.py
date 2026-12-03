@@ -76,6 +76,7 @@ def analyze(
     batch_size: int = 1,
     n_workers: int | None = None,
     n_producers: int = 1,
+    device: str = "CPU",
     rtype: RESULT_TYPES | list[RESULT_TYPES] = "table",
     sf_thresh: float = 0.03,
     top_n: int | None = None,
@@ -132,6 +133,10 @@ def analyze(
             CPU core.
         n_producers (int, optional): Number of processes reading the audio files.
             Defaults to 1.
+        device (str, optional): "CPU", "GPU", or "GPU:<index>" for one of several
+            NVIDIA cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU
+            build of ONNX Runtime installed; any other model runs on the CPU, with a
+            warning. On a GPU, ``n_workers`` defaults to 1. Defaults to "CPU".
         rtype (str | list[str], optional): Result file format(s): "table" (Raven
             selection table), "audacity", "kaleidoscope", "csv" or "parquet".
             Defaults to "table".
@@ -185,6 +190,7 @@ def analyze(
     from birdnet_analyzer.analyze.resume import ResumeJournal, RunMetadata
     from birdnet_analyzer.model_utils import (
         classifier_version,
+        effective_device,
         effective_sensitivity,
         run_geomodel,
         run_inference,
@@ -212,6 +218,7 @@ def analyze(
 
     # Settled before the params file, result columns and resume fingerprint see it.
     sensitivity = effective_sensitivity(sensitivity, model)
+    device = effective_device(device, model, birdnet, classifier)
     validate_min_conf(min_conf)
 
     species_list_file = slist if isinstance(slist, (str, Path)) else ""
@@ -235,6 +242,8 @@ def analyze(
         top_n=top_n,
         sf_thresh=sf_thresh,
         locale=locale,
+        device=device,
+        batch_size=batch_size,
     )
 
     if not output:
@@ -326,6 +335,7 @@ def analyze(
             callback=on_update,
             n_workers=n_workers,
             n_producers=n_producers,
+            device=device,
             on_file_complete=journal.on_file_complete if journal else None,
         )
 
@@ -413,6 +423,7 @@ def analyze(
                     "batch_size": batch_size,
                     "n_workers": n_workers or "",
                     "n_producers": n_producers,
+                    "device": device,
                     "rtype": ", ".join(rtypes),
                     "additional_columns": ", ".join(additional_columns)
                     if additional_columns
@@ -487,6 +498,11 @@ def _resume_fingerprint_params(**params) -> dict:
     output formatting (rtype, merge_consecutive, split_tables, ...) may change
     between an interrupted run and its resume.
     """
+    if params["device"] == "CPU":
+        # Only on a GPU do these change the scores. Without them, a CPU run keeps the
+        # fingerprint that earlier versions gave it.
+        del params["device"], params["batch_size"]
+
     slist = params["slist"]
 
     if slist is None or isinstance(slist, (str, Path)):
