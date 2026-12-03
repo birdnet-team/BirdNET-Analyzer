@@ -26,6 +26,14 @@ You can further specify the following parameters for the extraction:
 .. note::
     The audio speed and bandpass parameters will be stored in the database and will also be applied during the search process.
 
+.. warning::
+    Create these databases anew with a version later than 3.0.0 if their audio speed was changed:
+
+    - Databases made with 2.0.0 to 2.1.0. Version 3.0.0 and later read their times wrongly.
+    - Databases that 3.0.0 made or added recordings to. They hold wrong times, and segments are missing where the audio was slowed down.
+
+    Adding the recordings again does not correct such a database. Audio clips and CSV files that 3.0.0 exported from it are wrong, too.
+
 .. note::
     A new database is filled with the embeddings of BirdNET 3.0. An existing database keeps the model it was created with, shown next to it in the GUI,
     for adding recordings and for searching; if that is BirdNET 2.4, the model is downloaded when it is first needed.
@@ -75,7 +83,7 @@ However, the exported audio will always be in the original speed and without any
 This is to ensure that the exported audio retains its original sample rate and also to make using it in the training process more intuitive.
 
 As the processed audio snippets are always 3 seconds long after the audio speed modifier, the exported audio files may be shorter or longer.
-For example with an audio speed modifier of 2, e.g. double speed, the exported audio will only be 1.5 seconds long.
+For example with an audio speed modifier of 2, e.g. double speed, the exported audio will be 6 seconds long.
 
 3.2. Search via CLI
 ^^^^^^^^^^^^^^^^^^^
