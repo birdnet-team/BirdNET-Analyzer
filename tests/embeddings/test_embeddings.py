@@ -85,25 +85,36 @@ def test_embeddings_cli_accepts_full_parser_surface(
     assert mock_csv_output.called
 
 
+@pytest.mark.parametrize(
+    ("speed", "overlap", "offsets"),
+    [
+        (1.0, 0.0, [[0.0, 3.0], [3.0, 5.0]]),
+        (2.0, 1.0, [[0.0, 5.0], [4.0, 5.0]]),
+        (0.5, 1.0, [[0.0, 1.5], [1.0, 2.5], [2.0, 3.5]]),
+    ],
+)
 @patch("birdnet_analyzer.embeddings.core._ensure_recording")
 @patch("birdnet_analyzer.embeddings.core._ensure_deployment")
 @patch("birdnet_analyzer.embeddings.core._check_database_settings")
 @patch("birdnet_analyzer.embeddings.core.get_or_create_database")
 @patch("birdnet_analyzer.model_utils.get_embeddings")
-def test_embeddings_inserts_windows_per_file_in_batch(
+def test_embeddings_are_stored_at_their_place_in_the_recording_at_any_speed(
     mock_get_embeddings: MagicMock,
     mock_get_db: MagicMock,
     mock_check_settings: MagicMock,
     mock_ensure_deployment: MagicMock,
     mock_ensure_recording: MagicMock,
     tmp_path,
+    speed,
+    overlap,
+    offsets,
 ):
     audio_input = str(tmp_path)
     example_wav = str(tmp_path / "example.wav")
 
     mock_result = MagicMock()
     mock_result.segment_duration_s = 3.0
-    mock_result.overlap_duration_s = 0.0
+    mock_result.overlap_duration_s = overlap
     mock_result.n_inputs = 1
     mock_result.max_n_segments = 3
     mock_result.embeddings = np.array(
@@ -119,7 +130,12 @@ def test_embeddings_inserts_windows_per_file_in_batch(
     mock_ensure_deployment.return_value = 10
     mock_ensure_recording.return_value = 20
 
-    embeddings(audio_input=audio_input, database=str(tmp_path / "test.sqlite"))
+    embeddings(
+        audio_input=audio_input,
+        database=str(tmp_path / "test.sqlite"),
+        overlap=overlap,
+        audio_speed=speed,
+    )
 
     expected_fpath = str(
         pathlib.Path(example_wav).relative_to(pathlib.Path(audio_input).parent)
@@ -131,11 +147,8 @@ def test_embeddings_inserts_windows_per_file_in_batch(
     windows_batch = call_kwargs["windows_batch"]
     embeddings_batch = call_kwargs["embeddings_batch"]
 
-    assert windows_batch == [
-        {"recording_id": 20, "offsets": [0.0, 3.0]},
-        {"recording_id": 20, "offsets": [3.0, 5.0]},
-    ]
-    assert embeddings_batch.shape == (2, 4)
+    assert windows_batch == [{"recording_id": 20, "offsets": o} for o in offsets]
+    assert embeddings_batch.shape == (len(offsets), 4)
     np.testing.assert_array_equal(
         embeddings_batch[0], np.array([1, 2, 3, 4], dtype=np.float32)
     )
@@ -289,28 +302,3 @@ def test_a_folder_named_from_the_working_directory_is_embedded_like_its_full_pat
     embeddings(str(recordings), database, n_workers=1)
 
     assert _count_embeddings(database) == n_embeddings
-
-
-def test_speed_scaled_embeddings_keep_the_original_timeline(tmp_path):
-    import soundfile as sf
-
-    recordings = tmp_path / "recordings"
-    recordings.mkdir()
-    rate = 48000
-    sf.write(
-        str(recordings / "test.wav"), np.zeros(12 * rate, dtype=np.float32), rate
-    )
-    database = str(tmp_path / "db")
-
-    embeddings(str(recordings), database, audio_speed=2.0, n_workers=1)
-
-    with open_database(database) as db:
-        offsets = sorted(
-            tuple(db.get_window(window_id).offsets)
-            for window_id in db.match_window_ids()
-        )
-
-    # 3 s segments at twice the speed: 6 s of the recording per segment.
-    np.testing.assert_allclose(
-        offsets, [(0.0, 6.0), (6.0, 12.0)], atol=1e-3
-    )
