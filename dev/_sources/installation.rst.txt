@@ -186,6 +186,10 @@ and ``birdnet-evaluate``. Additional feature sets are available as extras:
 
 On Linux, the ``gui`` extra needs the system libraries listed under `Command line installation`_.
 
+Used as a Python library on older Linux distributions such as Ubuntu 22.04, a script that builds an embeddings
+database and then analyses or trains in the same process can end with a segmentation fault. ``import pyarrow`` at the
+top of the script avoids it. The applications and the command line tools are not affected.
+
 Using BirdNET in your own Python code
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
