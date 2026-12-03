@@ -5,7 +5,7 @@ GPU analysis
 
 An analysis with BirdNET 3.0 can run on an NVIDIA graphics card (a GPU) instead of the
 processor (the CPU). On the computer it was tested on, the GPU analyzed 11 recordings of
-10 minutes in about 6 seconds; the CPU took about 32 seconds.
+10 minutes in about 6 seconds at batch size 64; the CPU took about 32 seconds.
 
 This works from the command line and from Python, with BirdNET-Analyzer installed as a
 Python package. The GUI, the installers, the Linux packages and the Docker image analyze
