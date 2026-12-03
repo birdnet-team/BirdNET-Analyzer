@@ -124,9 +124,7 @@ def embeddings(
 
         seg_dur = result.segment_duration_s
         seg_overlap = result.overlap_duration_s
-        # The library segments the sped-up audio, so a segment covers seg_dur *
-        # audio_speed seconds of the recording: the offsets scale like the
-        # timestamps of an analysis.
+        # Segments are cut from the sped-up audio, offsets are times in the recording.
         step = (seg_dur - seg_overlap) * audio_speed
         seg_dur_scaled = seg_dur * audio_speed
 
