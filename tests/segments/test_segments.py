@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from birdnet_analyzer import logs, settings
 from birdnet_analyzer.cli import segments_parser
 from birdnet_analyzer.segments import utils as segments_utils
 from birdnet_analyzer.segments.core import segments
@@ -608,6 +609,30 @@ def test_a_recording_soundfile_cannot_read_is_decoded_another_way(
     sig, _ = sf.read(clip)
     ends = [4 * RAMP_PER_SECOND, 7 * RAMP_PER_SECOND]
     assert sig[[0, -1]] == pytest.approx(ends, abs=1e-3)
+
+
+@pytest.mark.parametrize("threads", [1, 2])
+def test_a_recording_that_cannot_be_read_is_in_the_error_log_once(tmp_path, threads):
+    audio_dir, results_dir, out = (
+        tmp_path / name for name in ("audio", "results", "segments")
+    )
+    audio_dir.mkdir()
+    readable, broken = audio_dir / "readable.wav", audio_dir / "broken.wav"
+    sf.write(readable, _ramp(10), 48000)
+    broken.write_bytes(b"not audio")
+    _combined_table(results_dir, [(readable, 4, 7), (broken, 4, 7)])
+    logs.setup_logging()
+
+    try:
+        done = segments(str(audio_dir), str(out), str(results_dir), threads=threads)
+    finally:
+        logs._remove_installed_handlers()
+
+    assert sorted(done) == [(str(broken), False), (str(readable), True)]
+    with open(settings.ERROR_LOG_FILE, encoding="utf-8") as f:
+        error_log = f.read()
+    assert error_log.splitlines().count(f"Error: Cannot open audio file {broken}") == 1
+    assert "Traceback" in error_log
 
 
 def test_recordings_moved_since_the_analysis_are_cut_from_the_audio_folder(tmp_path):

@@ -3,11 +3,9 @@ from typing import Literal
 
 
 def _extract_segments_wrapper(entry, output, seg_length, audio_speed):
-    from birdnet_analyzer.segments.utils import extract_segments
+    from birdnet_analyzer.segments.utils import cut_segments
 
-    return extract_segments(
-        entry[0], output, seg_length, entry[1], audio_speed=audio_speed
-    )
+    cut_segments(entry[0], output, seg_length, entry[1], audio_speed=audio_speed)
 
 
 def segments(
@@ -70,10 +68,12 @@ def segments(
     import concurrent.futures
 
     from birdnet_analyzer.segments.utils import (
+        CutError,
         extract_segments,
         parse_files,
         parse_folders,
         relocate_audio,
+        report,
     )
 
     output = output or audio_input
@@ -113,12 +113,19 @@ def segments(
         )
 
         with concurrent.futures.ProcessPoolExecutor(max_workers=threads) as executor:
-            futures = (executor.submit(bound_wrapper, arg) for arg in file_list)
+            futures = {executor.submit(bound_wrapper, arg): arg[0] for arg in file_list}
 
             for i, f in enumerate(concurrent.futures.as_completed(futures), start=1):
                 if on_update is not None:
                     on_update((i, len(file_list)))
 
-                result_list.append(f.result())
+                try:
+                    f.result()
+                except CutError as error:
+                    # Here, as a helper process may have no log handlers.
+                    report(error)
+                    result_list.append((futures[f], False))
+                else:
+                    result_list.append((futures[f], True))
 
     return result_list

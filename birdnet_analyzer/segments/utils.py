@@ -589,11 +589,38 @@ def extract_segments(
         Exception: If there is an error opening the audio file or extracting segments.
     """
     try:
-        recording = _Recording(file_path, sample_rate, audio_speed)
-    except Exception as ex:
-        logger.error(f"Error: Cannot open audio file {file_path}", exc_info=ex)
+        cut_segments(
+            file_path, output_path, seg_length, segments, sample_rate, audio_speed
+        )
+    except CutError as error:
+        report(error)
 
         return file_path, False
+
+    return file_path, True
+
+
+class CutError(Exception):
+    """A recording whose segments could not be cut, with the reason as its cause."""
+
+
+def report(error: CutError) -> None:
+    logger.error(str(error), exc_info=error.__cause__)
+
+
+def cut_segments(
+    file_path: str,
+    output_path: str,
+    seg_length: float,
+    segments: list[dict],
+    sample_rate: int = 48000,
+    audio_speed: float = 1.0,
+) -> None:
+    """`extract_segments` that raises a `CutError` instead of logging it."""
+    try:
+        recording = _Recording(file_path, sample_rate, audio_speed)
+    except Exception as ex:
+        raise CutError(f"Error: Cannot open audio file {file_path}") from ex
 
     with closing(recording):
         for seg_cnt, seg in enumerate(segments, 1):
@@ -619,10 +646,6 @@ def extract_segments(
                     audio.save_signal(seg_sig, seg_path, sample_rate)
 
             except Exception as ex:
-                logger.error(
-                    f"Error: Cannot extract segments from {file_path}.", exc_info=ex
-                )
-
-                return file_path, False
-
-    return file_path, True
+                raise CutError(
+                    f"Error: Cannot extract segments from {file_path}."
+                ) from ex
