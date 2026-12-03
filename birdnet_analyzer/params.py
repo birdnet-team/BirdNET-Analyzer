@@ -108,6 +108,7 @@ ANALYSIS_PARAMS: dict[str, _Param] = {
     "Batch size": _Param("batch_size", _to_int),
     "Number of workers": _Param("n_workers", _to_int),
     "Number of producers": _Param("n_producers", _to_int),
+    "Device": _Param("device"),
     "Result type(s)": _Param("rtype", _to_list, keep_empty=True),
     "Additional columns": _Param("additional_columns", _to_list, keep_empty=True),
     "Latitude": _Param("lat", float),
@@ -198,7 +199,8 @@ def load_analysis_params(path: str) -> dict[str, Any]:
     Returns:
         The recorded parameters as keyword arguments for
         :func:`birdnet_analyzer.analyze.analyze`. Parameters that cannot be read are
-        left out.
+        left out, and so is the device, which belongs to the computer that ran the
+        analysis.
 
     Raises:
         ValueError: If the file is not an analysis parameters file.

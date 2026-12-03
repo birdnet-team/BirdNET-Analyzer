@@ -22,6 +22,7 @@ ANALYSIS_DEFAULTS = {
     "Batch size": "8",
     "Number of workers": "4",
     "Number of producers": "2",
+    "Device": "GPU",
     "Result type(s)": "table, csv",
     "Additional columns": "lat, lon",
     "Latitude": "",

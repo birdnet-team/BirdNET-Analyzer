@@ -503,8 +503,8 @@ def computing_resources_args():
         "--n_workers",
         type=_whole_number,
         help=(
-            "Number of worker processes for audio processing. Defaults to as many as "
-            "fit the available memory, at most one per CPU core."
+            "Number of worker processes for audio processing. On the CPU, defaults to "
+            "as many as fit the available memory, at most one per CPU core."
         ),
     )
     p.add_argument(
@@ -512,6 +512,35 @@ def computing_resources_args():
         type=_whole_number,
         default=1,
         help="Number of producer processes for audio processing. Defaults to 1.",
+    )
+
+    return p
+
+
+def _device(value: str) -> str:
+    from birdnet_analyzer.model_utils import parse_device
+
+    try:
+        return parse_device(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
+def device_args():
+    """Argument parser for the device of an analysis (--device)."""
+    p = argparse.ArgumentParser(add_help=False)
+
+    p.add_argument(
+        "--device",
+        type=_device,
+        default="CPU",
+        metavar="{CPU,GPU,GPU:<index>}",
+        help="Analyze on the CPU or on an NVIDIA graphics card; GPU:<index> picks one "
+        "of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU "
+        "build of ONNX Runtime installed in place of the CPU build, as the "
+        "documentation page 'GPU analysis' describes. On a GPU, --n_workers defaults "
+        "to 1; raise --batch_size to 16 or more. --load_params does not set the "
+        "device.",
     )
 
     return p
@@ -551,6 +580,7 @@ def analyzer_parser():
         locale_args(),
         bs_args(),
         computing_resources_args(),
+        device_args(),
         load_params_args("analysis", "birdnet.analyze-params.csv"),
         verbosity_args(),
     ]
