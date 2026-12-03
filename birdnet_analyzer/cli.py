@@ -503,8 +503,8 @@ def computing_resources_args():
         "--n_workers",
         type=_whole_number,
         help=(
-            "Number of worker processes for audio processing. Defaults to as many as "
-            "fit the available memory, at most one per CPU core."
+            "Number of worker processes for audio processing. On the CPU, defaults to "
+            "as many as fit the available memory, at most one per CPU core."
         ),
     )
     p.add_argument(
@@ -538,9 +538,9 @@ def device_args():
         help="Analyze on the CPU or on an NVIDIA graphics card; GPU:<index> picks one "
         "of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU "
         "build of ONNX Runtime installed in place of the CPU build, as the "
-        "documentation page 'GPU analysis' describes. Any other model runs on the "
-        "CPU, with a warning. On a GPU, --n_workers defaults to 1; raise "
-        "--batch_size to 16 or more. --load_params does not set the device.",
+        "documentation page 'GPU analysis' describes. On a GPU, --n_workers defaults "
+        "to 1; raise --batch_size to 16 or more. --load_params does not set the "
+        "device.",
     )
 
     return p

@@ -135,8 +135,8 @@ def analyze(
             Defaults to 1.
         device (str, optional): "CPU", "GPU", or "GPU:<index>" for one of several
             NVIDIA cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU
-            build of ONNX Runtime installed; any other model runs on the CPU, with a
-            warning. On a GPU, set batch_size to 16 or more. Defaults to "CPU".
+            build of ONNX Runtime installed. On a GPU, set batch_size to 16 or more.
+            Defaults to "CPU".
         rtype (str | list[str], optional): Result file format(s): "table" (Raven
             selection table), "audacity", "kaleidoscope", "csv" or "parquet".
             Defaults to "table".
@@ -172,9 +172,9 @@ def analyze(
             with ``slist``, ``classifier`` is a folder or combined with ``model``
             "perch", ``lat``, ``lon``, ``week`` or ``min_conf`` is out of range,
             ``model`` is unknown, ``audio_input`` does not exist or holds no supported
-            audio file, ``device`` is unknown, BirdNET 3.0 is to run on a GPU that the
-            installed ONNX Runtime cannot use,
-            or none of the species in an ``slist`` file (with
+            audio file, ``device`` is unknown, a model other than BirdNET 3.0 is to
+            run on a GPU, BirdNET 3.0 is to run on a GPU that the installed ONNX
+            Runtime cannot use, or none of the species in an ``slist`` file (with
             ``strict_species_list``, not all of them) are in the model.
         FileNotFoundError: If the ``slist`` file or ``classifier`` does not exist.
         NotADirectoryError: If ``output`` or a folder above it is a file.
@@ -500,8 +500,8 @@ def _resume_fingerprint_params(**params) -> dict:
     between an interrupted run and its resume.
     """
     if params["device"] == "CPU":
-        # Only on a GPU do these change the scores. Without them, a CPU run keeps the
-        # fingerprint that earlier versions gave it.
+        # Only on a GPU do these change the scores. Leaving them out keeps CPU journals
+        # of 3.0.0 valid: test_an_analysis_interrupted_under_3_0_0_continues.
         del params["device"], params["batch_size"]
 
     slist = params["slist"]

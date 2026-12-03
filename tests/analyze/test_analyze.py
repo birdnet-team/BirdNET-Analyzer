@@ -102,34 +102,36 @@ def test_a_gpu_that_onnx_runtime_cannot_use_stops_the_analysis_with_what_to_do(
         analyze(SOUNDSCAPE, str(tmp_path), device="GPU")
 
 
-@pytest.mark.parametrize(
-    ("arguments", "device"),
-    [
-        ({}, "GPU:1"),
-        ({"birdnet": "2.4"}, "CPU"),
-        ({"classifier": "cc.tflite"}, "CPU"),
-        ({"model": "perch"}, "CPU"),
-    ],
-    ids=["3.0", "2.4", "classifier", "perch"],
-)
 @patch("birdnet_analyzer.model_utils.run_inference")
-def test_only_birdnet_3_0_is_analyzed_on_the_gpu(
-    mock_run_inference, arguments, device, env, monkeypatch, caplog
+def test_birdnet_3_0_is_analyzed_on_the_gpu_asked_for(
+    mock_run_inference, env, monkeypatch
 ):
     _providers(monkeypatch, "CUDAExecutionProvider")
     mock_run_inference.return_value = object()
 
-    with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
-        analyze(
-            env["input_dir"],
-            env["output_dir"],
-            device="gpu:1",
-            _return_only=True,
-            **arguments,
-        )
+    analyze(env["input_dir"], env["output_dir"], device="gpu:1", _return_only=True)
 
-    assert mock_run_inference.call_args.kwargs["device"] == device
-    assert ("runs on the CPU" in caplog.text) == (device == "CPU")
+    assert mock_run_inference.call_args.kwargs["device"] == "GPU:1"
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"birdnet": "2.4"}, "BirdNET 2.4 analyzes on the CPU"),
+        ({"classifier": "cc.tflite"}, "A custom classifier analyzes on the CPU"),
+        ({"model": "perch"}, "Perch analyzes on the CPU"),
+        ({"device": "cuda"}, "Unknown device 'cuda'"),
+    ],
+    ids=["2.4", "classifier", "perch", "misspelled"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
+def test_a_device_that_cannot_be_used_stops_the_analysis_before_it_starts(
+    tmp_path, monkeypatch, arguments, message
+):
+    _providers(monkeypatch, "CUDAExecutionProvider")
+
+    with pytest.raises(ValueError, match=message):
+        analyze(SOUNDSCAPE, str(tmp_path), **{"device": "GPU", **arguments})
 
 
 def test_a_mistyped_input_creates_no_folder(tmp_path, monkeypatch):
@@ -216,7 +218,7 @@ def test_analyze_cli_accepts_full_parser_surface(mock_run_inference, env):
     )
 
     kwargs = vars(args)
-    assert kwargs["device"] == "GPU:1"
+    assert kwargs.pop("device") == "GPU:1"
     assert kwargs["use_perch"] is True
     assert kwargs["model"] == "perch"
     kwargs.pop("use_perch", None)

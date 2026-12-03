@@ -12,8 +12,8 @@ Python package. The GUI, the installers, the Linux packages and the Docker image
 on the CPU.
 
 Only BirdNET 3.0 analyzes on a GPU. An analysis with BirdNET 2.4, Perch or a custom
-classifier runs on the CPU, and a warning says so before it starts. The species range
-model, which a location filter uses, always runs on the CPU.
+classifier runs on the CPU: asked for a GPU, it stops with an error before it starts.
+The species range model, which a location filter uses, always runs on the CPU.
 
 Installation
 ------------
@@ -111,13 +111,13 @@ stops the analysis with an error that contains ``Failed to allocate memory``.
 Scores on a GPU
 ---------------
 
-With version 1.6.0 of the birdnet library, which runs the models, scores from an NVIDIA
-GPU differ from those of the CPU, because the card computes with fewer digits. On the
-computer it was tested on, the largest difference was 0.015 at batch size 1 and 0.014 at
-batch sizes 16, 64 and 128. A detection whose score is close to the minimum confidence
-can therefore appear in the results of one device and not of the other. A change of the
-batch size changes the scores on a GPU too, by up to 0.003 in the same tests. Two GPU
-analyses with the same batch size give the same scores.
+With version 1.6.0 of the birdnet library, which runs the models, scores from the tested
+card differ from those of the CPU, because the card computes with fewer digits. The
+largest difference was 0.015 at batch size 1 and 0.014 at batch sizes 16, 64 and 128. A
+detection whose score is close to the minimum confidence can therefore appear in the
+results of one device and not of the other. A change of the batch size changes the
+scores on the card too, by up to 0.003 in the same tests. Analyzing the same recordings
+again with the same batch size gives the same scores.
 
 For the same reason, an interrupted GPU analysis only continues on the GPU and with the
 same batch size; otherwise it starts over (see :ref:`resumable-analysis`).
@@ -127,6 +127,9 @@ The parameters file of an analysis, ``birdnet.analyze-params.csv``, records the 
 
 When it does not work
 ---------------------
+
+``Only BirdNET 3.0 analyzes on a GPU``
+   The analysis uses BirdNET 2.4, Perch or a custom classifier. Leave out ``--device``.
 
 ``The installed ONNX Runtime cannot use an NVIDIA GPU``
    The CPU build of ONNX Runtime is in use, for example after an upgrade of

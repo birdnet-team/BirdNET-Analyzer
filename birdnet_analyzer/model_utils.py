@@ -493,11 +493,9 @@ def effective_device(
 ) -> str:
     """The device the analysis will run on.
 
-    Only BirdNET 3.0 runs on a GPU. Any other model runs on the CPU, with a warning.
-
     Raises:
-        ValueError: ``device`` is unknown, or BirdNET 3.0 is to run on a GPU that the
-            installed ONNX Runtime cannot use.
+        ValueError: ``device`` is unknown, a model other than BirdNET 3.0 is to run on
+            a GPU, or the installed ONNX Runtime cannot use the GPU.
     """
     device = parse_device(device)
 
@@ -505,7 +503,7 @@ def effective_device(
         return device
 
     if classifier:
-        other_model = "a custom classifier"
+        other_model = "A custom classifier"
     elif model == "perch":
         other_model = "Perch"
     elif version != "3.0":
@@ -514,12 +512,10 @@ def effective_device(
         _require_onnxruntime_gpu()
         return device
 
-    logger.warning(
-        "Only BirdNET 3.0 analyzes on a GPU, so this analysis with %s runs on the CPU.",
-        other_model,
+    raise ValueError(
+        f"Only BirdNET 3.0 analyzes on a GPU. {other_model} analyzes on the CPU: "
+        "leave out the device or set it to CPU."
     )
-
-    return "CPU"
 
 
 def _require_onnxruntime_gpu() -> None:
