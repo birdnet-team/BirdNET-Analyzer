@@ -141,13 +141,13 @@
 <section id="windows">
 <h2>Windows<a class="headerlink" href="#windows" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
-<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the Releases page (about 770 MB).</p></li>
+<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the Releases page (about 650 MB).</p></li>
 <li><p>Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
 <span class="guilabel">Install for me only (recommended)</span> needs no administrator rights.</p></li>
 <li><p>Accept the license and follow the remaining pages; you can keep the suggested folder.</p></li>
 <li><p>Start BirdNET-Analyzer from the Start menu. <a class="reference internal" href="usage/gui.html"><span class="doc">Using the GUI</span></a> describes the window.</p></li>
 </ol>
-<p>The program takes about 2.4 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+<p>The program takes about 2.3 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
 version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
 all users; <a class="reference internal" href="whats-new.html#faq-update-2-4-0"><span class="std std-ref">Version 2.4.0 installed</span></a> says what is kept. To remove the program, use <span class="guilabel">Apps</span> in the Windows
 settings.</p>
@@ -159,8 +159,9 @@ settings.</p>
 </section>
 <section id="macos">
 <h2>macOS<a class="headerlink" href="#macos" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-mac_arm64.dmg</span></span></code> is a disk image. Open it and drag BirdNET-Analyzer-GUI onto the
-Applications folder; if an earlier version is there, the Finder asks whether to replace it.</p>
+<p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-mac_arm64.dmg</span></span></code> (about 0.8 GB, about 1.7 GB once installed) is a disk image. Open it and
+drag BirdNET-Analyzer-GUI onto the Applications folder; if an earlier version is there, the Finder asks whether to
+replace it.</p>
 <p>Settings and the models are kept in <code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/BirdNET-Analyzer-GUI</span></code>.</p>
 </section>
 <section id="linux">
@@ -168,14 +169,14 @@ Applications folder; if an earlier version is there, the Finder asks whether to 
 <p>Two packages are attached to each <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">release</a>.
 Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.</p>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span></code> (about 1.1 GB) runs without installation and without
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span></code> (about 0.9 GB) runs without installation and without
 administrator rights. In a terminal, in the folder with the download, make the file executable and start it:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chmod<span class="w"> </span>+x<span class="w"> </span>BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
 ./BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
 </pre></div>
 </div>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet-analyzer_&lt;version&gt;_amd64.deb</span></span></code> (about 1 GB, about 3 GB once installed) is for Debian, Ubuntu and their
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet-analyzer_&lt;version&gt;_amd64.deb</span></span></code> (about 0.85 GB, about 2.5 GB once installed) is for Debian, Ubuntu and their
 derivatives. It adds a menu entry and the <code class="docutils literal notranslate"><span class="pre">birdnet-analyzer-gui</span></code> and <code class="docutils literal notranslate"><span class="pre">birdnet-analyze</span></code> commands:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>./birdnet-analyzer_&lt;version&gt;_amd64.deb
 </pre></div>

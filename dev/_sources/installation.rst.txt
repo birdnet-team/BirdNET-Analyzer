@@ -14,13 +14,13 @@ Installers for Windows and macOS and packages for Linux are attached to each rel
 Windows
 -------
 
-1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 770 MB).
+1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 650 MB).
 2. Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
    :guilabel:`Install for me only (recommended)` needs no administrator rights.
 3. Accept the license and follow the remaining pages; you can keep the suggested folder.
 4. Start BirdNET-Analyzer from the Start menu. :doc:`usage/gui` describes the window.
 
-The program takes about 2.4 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+The program takes about 2.3 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
 version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
 all users; :ref:`faq-update-2-4-0` says what is kept. To remove the program, use :guilabel:`Apps` in the Windows
 settings.
@@ -35,8 +35,9 @@ Once the package is listed in the Windows Package Manager, you can also install 
 macOS
 -----
 
-``BirdNET-Analyzer-<version>-mac_arm64.dmg`` is a disk image. Open it and drag BirdNET-Analyzer-GUI onto the
-Applications folder; if an earlier version is there, the Finder asks whether to replace it.
+``BirdNET-Analyzer-<version>-mac_arm64.dmg`` (about 0.8 GB, about 1.7 GB once installed) is a disk image. Open it and
+drag BirdNET-Analyzer-GUI onto the Applications folder; if an earlier version is there, the Finder asks whether to
+replace it.
 
 Settings and the models are kept in ``~/Library/Application Support/BirdNET-Analyzer-GUI``.
 
@@ -46,7 +47,7 @@ Linux
 Two packages are attached to each `release <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_.
 Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.
 
-- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` (about 1.1 GB) runs without installation and without
+- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` (about 0.9 GB) runs without installation and without
   administrator rights. In a terminal, in the folder with the download, make the file executable and start it:
 
   .. code-block:: bash
@@ -54,7 +55,7 @@ Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04,
      chmod +x BirdNET-Analyzer-<version>-linux_x86_64.AppImage
      ./BirdNET-Analyzer-<version>-linux_x86_64.AppImage
 
-- ``birdnet-analyzer_<version>_amd64.deb`` (about 1 GB, about 3 GB once installed) is for Debian, Ubuntu and their
+- ``birdnet-analyzer_<version>_amd64.deb`` (about 0.85 GB, about 2.5 GB once installed) is for Debian, Ubuntu and their
   derivatives. It adds a menu entry and the ``birdnet-analyzer-gui`` and ``birdnet-analyze`` commands:
 
   .. code-block:: bash
