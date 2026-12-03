@@ -172,7 +172,8 @@ journal folder is deleted, so a finished analysis leaves nothing behind.</p>
 are produced</em>: the input directory, the model and its version, a custom classifier,
 minimum confidence, top-N, sensitivity, overlap, the bandpass frequencies, audio
 speed, latitude/longitude/week, a custom species list, the species filter threshold,
-and the species-name language.</p>
+and the species-name language. For an analysis on a GPU, the device and the batch size
+count too, because they change the scores there (see <a class="reference internal" href="../usage/gpu.html#gpu-analysis"><span class="std std-ref">GPU analysis</span></a>).</p>
 <p>A run only continues if all of these match the interrupted run. If any of them
 changed, the stored progress is discarded and the analysis starts from the beginning
 — results produced with different settings are never mixed.</p>
@@ -186,8 +187,8 @@ file written next to the results restores the original settings.</p>
 </div>
 <p>Settings that only affect how results are <em>formatted</em> may change freely between the
 interrupted run and its resume: the output formats, additional columns, table
-splitting, merging of consecutive detections, batch size, and the number of workers
-and producers. The journal stores raw detections, so the outputs are always written
+splitting, merging of consecutive detections, the batch size of a CPU analysis, and
+the number of workers and producers. The journal stores raw detections, so the outputs are always written
 with the settings of the resuming run.</p>
 </section>
 <section id="changed-and-added-files">

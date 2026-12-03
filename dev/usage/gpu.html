@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>GPU analysis &#8212; BirdNET-Analyzer documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=c309799c" />
+    <link rel="stylesheet" type="text/css" href="../_static/birdnet.css?v=559ed0c4" />
+    <script src="../_static/documentation_options.js?v=3ce10a4d"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"></script>
+    <link rel="icon" href="../_static/birdnet-icon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Guides" href="../best-practices.html" />
+    <link rel="prev" title="Docker" href="docker.html" />
+    <link rel="preload" href="../_static/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="../_static/birdnet.js" defer></script>
+     
+  </head><body class="">
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-sprite" aria-hidden="true">
+<symbol id="bi-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
+<symbol id="bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></symbol>
+<symbol id="bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></symbol>
+<symbol id="bi-box-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/><path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/></symbol>
+<symbol id="bi-download" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></symbol>
+<symbol id="bi-arrow-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></symbol>
+<symbol id="bi-chevron-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-chevron-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></symbol>
+<symbol id="bi-clipboard" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/></symbol>
+<symbol id="bi-check2" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/></symbol>
+<symbol id="bi-pause-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5 6.25a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0zm3.5 0a1.25 1.25 0 1 1 2.5 0v3.5a1.25 1.25 0 1 1-2.5 0z"/></symbol>
+<symbol id="bi-sliders" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></symbol>
+<symbol id="bi-hdd-stack" viewBox="0 0 16 16"><path d="M14 10a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM2 9a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2z"/><path d="M5 11.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M14 3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M5 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/></symbol>
+<symbol id="bi-chat-square-text" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M3 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 6a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 6m0 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/></symbol>
+<symbol id="bi-mortarboard" viewBox="0 0 16 16"><path d="M8.211 2.047a.5.5 0 0 0-.422 0l-7.5 3.5a.5.5 0 0 0 .025.917l7.5 3a.5.5 0 0 0 .372 0L14 7.14V13a1 1 0 0 0-1 1v2h3v-2a1 1 0 0 0-1-1V6.739l.686-.275a.5.5 0 0 0 .025-.917zM8 8.46 1.758 5.965 8 3.052l6.242 2.913z"/><path d="M4.176 9.032a.5.5 0 0 0-.656.327l-.5 1.7a.5.5 0 0 0 .294.605l4.5 1.8a.5.5 0 0 0 .372 0l4.5-1.8a.5.5 0 0 0 .294-.605l-.5-1.7a.5.5 0 0 0-.656-.327L8 10.466zm-.068 1.873.22-.748 3.496 1.311a.5.5 0 0 0 .352 0l3.496-1.311.22.748L8 12.46z"/></symbol>
+<symbol id="bi-bar-chart-line" viewBox="0 0 16 16"><path d="M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z"/></symbol>
+<symbol id="bi-translate" viewBox="0 0 16 16"><path d="M4.545 6.714 4.11 8H3l1.862-5h1.284L8 8H6.833l-.435-1.286zm1.634-.736L5.5 3.956h-.049l-.679 2.022z"/><path d="M0 2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm7.138 9.995q.289.451.63.846c-.748.575-1.673 1.001-2.768 1.292.178.217.451.635.555.867 1.125-.359 2.08-.844 2.886-1.494.777.665 1.739 1.165 2.93 1.472.133-.254.414-.673.629-.89-1.125-.253-2.057-.694-2.82-1.284.681-.747 1.222-1.651 1.621-2.757H14V8h-3v1.047h.765c-.318.844-.74 1.546-1.272 2.13a6 6 0 0 1-.415-.492 2 2 0 0 1-.94.31"/></symbol>
+<symbol id="bi-ubuntu" viewBox="0 0 16 16"><path d="M2.273 9.53a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.547Zm9.467-4.984a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546M7.4 13.108a5.54 5.54 0 0 1-3.775-2.88 3.27 3.27 0 0 1-1.944.24 7.4 7.4 0 0 0 5.328 4.465c.53.113 1.072.169 1.614.166a3.25 3.25 0 0 1-.666-1.9 6 6 0 0 1-.557-.091m3.828 2.285a2.273 2.273 0 1 0 0-4.546 2.273 2.273 0 0 0 0 4.546m3.163-3.108a7.44 7.44 0 0 0 .373-8.726 3.3 3.3 0 0 1-1.278 1.498 5.57 5.57 0 0 1-.183 5.535 3.26 3.26 0 0 1 1.088 1.693M2.098 3.998a3.3 3.3 0 0 1 1.897.486 5.54 5.54 0 0 1 4.464-2.388c.037-.67.277-1.313.69-1.843a7.47 7.47 0 0 0-7.051 3.745"/></symbol>
+<symbol id="bi-windows" viewBox="0 0 16 16"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4.026 6.378L16 16V8.395zM16 0 7.33 1.244v6.414H16z"/></symbol>
+<symbol id="bi-apple" viewBox="0 0 16 16"><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/><path d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282"/></symbol>
+<symbol id="bi-terminal" viewBox="0 0 16 16"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9M3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708z"/><path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="bi-journal-text" viewBox="0 0 16 16"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></symbol>
+<symbol id="bi-question-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"/></symbol>
+<symbol id="bi-people" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></symbol>
+<symbol id="bi-globe2" viewBox="0 0 16 16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></symbol>
+<symbol id="bi-cpu" viewBox="0 0 16 16"><path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></symbol>
+<symbol id="bi-soundwave" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.5 2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-1 0v-11a.5.5 0 0 1 .5-.5m-2 2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m4 0a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5m-6 1.5A.5.5 0 0 1 5 6v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m8 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m-10 1A.5.5 0 0 1 3 7v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5m12 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V7a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-layers" viewBox="0 0 16 16"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/></symbol>
+<symbol id="bi-clock-history" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/><path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/><path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/></symbol>
+<symbol id="bi-exclamation-triangle" viewBox="0 0 16 16"><path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z"/><path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/></symbol>
+<symbol id="bi-info-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>
+<symbol id="bi-lightbulb" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></symbol>
+<symbol id="bi-collection" viewBox="0 0 16 16"><path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1zm2-2a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM0 13a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 16 13V6a1.5 1.5 0 0 0-1.5-1.5h-13A1.5 1.5 0 0 0 0 6zm1.5.5A.5.5 0 0 1 1 13V6a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5z"/></symbol>
+<symbol id="bi-bug" viewBox="0 0 16 16"><path d="M4.355.522a.5.5 0 0 1 .623.333l.291.956A5 5 0 0 1 8 1c1.007 0 1.946.298 2.731.811l.29-.956a.5.5 0 1 1 .957.29l-.41 1.352A5 5 0 0 1 13 6h.5a.5.5 0 0 0 .5-.5V5a.5.5 0 0 1 1 0v.5A1.5 1.5 0 0 1 13.5 7H13v1h1.5a.5.5 0 0 1 0 1H13v1h.5a1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 1 1-1 0v-.5a.5.5 0 0 0-.5-.5H13a5 5 0 0 1-10 0h-.5a.5.5 0 0 0-.5.5v.5a.5.5 0 1 1-1 0v-.5A1.5 1.5 0 0 1 2.5 10H3V9H1.5a.5.5 0 0 1 0-1H3V7h-.5A1.5 1.5 0 0 1 1 5.5V5a.5.5 0 0 1 1 0v.5a.5.5 0 0 0 .5.5H3c0-1.364.547-2.601 1.432-3.503l-.41-1.352a.5.5 0 0 1 .333-.623M4 7v4a4 4 0 0 0 3.5 3.97V7zm4.5 0v7.97A4 4 0 0 0 12 11V7zM12 6a4 4 0 0 0-1.334-2.982A3.98 3.98 0 0 0 8 2a3.98 3.98 0 0 0-2.667 1.018A4 4 0 0 0 4 6z"/></symbol>
+<symbol id="bi-envelope" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></symbol>
+<symbol id="bi-reddit" viewBox="0 0 16 16"><path d="M6.167 8a.83.83 0 0 0-.83.83c0 .459.372.84.83.831a.831.831 0 0 0 0-1.661m1.843 3.647c.315 0 1.403-.038 1.976-.611a.23.23 0 0 0 0-.306.213.213 0 0 0-.306 0c-.353.363-1.126.487-1.67.487-.545 0-1.308-.124-1.671-.487a.213.213 0 0 0-.306 0 .213.213 0 0 0 0 .306c.564.563 1.652.61 1.977.61zm.992-2.807c0 .458.373.83.831.83s.83-.381.83-.83a.831.831 0 0 0-1.66 0z"/><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.828-1.165c-.315 0-.602.124-.812.325-.801-.573-1.9-.945-3.121-.993l.534-2.501 1.738.372a.83.83 0 1 0 .83-.869.83.83 0 0 0-.744.468l-1.938-.41a.2.2 0 0 0-.153.028.2.2 0 0 0-.086.134l-.592 2.788c-1.24.038-2.358.41-3.17.992-.21-.2-.496-.324-.81-.324a1.163 1.163 0 0 0-.478 2.224q-.03.17-.029.353c0 1.795 2.091 3.256 4.669 3.256s4.668-1.451 4.668-3.256c0-.114-.01-.238-.029-.353.401-.181.688-.592.688-1.069 0-.65-.525-1.165-1.165-1.165"/></symbol>
+<symbol id="bi-arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14 2.5a.5.5 0 0 0-.5-.5h-6a.5.5 0 0 0 0 1h4.793L2.146 13.146a.5.5 0 0 0 .708.708L13 3.707V8.5a.5.5 0 0 0 1 0z"/></symbol>
+</svg>
+<a class="bn-skip" href="#bn-main">Skip to content</a>
+<header class="bn-header">
+  <div class="bn-header-inner">
+    <button class="bn-nav-toggle" type="button" aria-controls="bn-nav" aria-expanded="false" aria-label="Open the navigation"><svg class="bn-icon" aria-hidden="true"><use href="#bi-list"/></svg></button>
+    <a class="bn-brand" href="../index.html">
+      <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+      <span>BirdNET-Analyzer</span>
+    </a>
+    <span class="bn-version-slot" title="Documentation version">dev</span>
+    <nav class="bn-topnav" aria-label="Sections">
+      <a class="bn-topnav-link" href="../whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link active" href="../get-started.html" aria-current="true">Get started</a>
+      <a class="bn-topnav-link" href="../best-practices.html">Guides</a>
+      <a class="bn-topnav-link" href="../reference.html">Reference</a>
+      <a class="bn-topnav-link" href="../faq.html">FAQ</a>
+      <a class="bn-topnav-link" href="../community.html">Community</a>
+    </nav>
+    <form class="bn-search" action="../search.html" method="get" role="search">
+      <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+      <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+    </form>
+    <a class="bn-header-icon" href="https://github.com/birdnet-team/BirdNET-Analyzer" title="BirdNET-Analyzer on GitHub" aria-label="BirdNET-Analyzer on GitHub"><svg class="bn-icon" aria-hidden="true"><use href="#bi-github"/></svg></a>
+  </div>
+</header>
+<div class="bn-page bn-has-toc">
+  <aside class="bn-sidebar" id="bn-nav" aria-label="Navigation">
+    <div class="bn-sidebar-inner">
+      <form class="bn-drawer-search" action="../search.html" method="get" role="search">
+        <svg class="bn-icon" aria-hidden="true"><use href="#bi-search"/></svg>
+        <input type="search" name="q" placeholder="Search" aria-label="Search the documentation" autocomplete="off">
+      </form>
+      <p class="bn-drawer-version">Version <span class="bn-version-slot" title="Documentation version">dev</span></p>
+      <nav class="bn-drawer-sections" aria-label="Sections">
+        <a href="../index.html">Home</a>
+        <a class="" href="../whats-new.html">What’s new</a>
+        <a class="active" href="../get-started.html">Get started</a>
+        <a class="" href="../best-practices.html">Guides</a>
+        <a class="" href="../reference.html">Reference</a>
+        <a class="" href="../faq.html">FAQ</a>
+        <a class="" href="../community.html">Community</a>
+      </nav>
+      <nav class="bn-tree-nav" aria-label="Get started">
+        <a class="bn-tree-title" href="../get-started.html">Get started</a>
+        <ul class="bn-tree">
+          <li class="">
+            <a href="../installation.html">Installation</a>
+          </li>
+          <li class="">
+            <a href="../upgrading.html">Upgrading from 2.4</a>
+          </li>
+          <li class="">
+            <a href="gui.html">Using the GUI</a>
+          </li>
+          <li class="">
+            <a href="docker.html">Docker</a>
+          </li>
+          <li class="current active">
+            <a href="" aria-current="page">GPU analysis</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+  <div class="bn-scrim" hidden></div>
+
+  <main class="bn-main" id="bn-main">
+    <div class="bn-banner-slot"></div>
+    <p class="bn-label"><a href="../get-started.html">Get started</a></p>
+    <div class="body bn-article" role="main">
+      
+  <section id="gpu-analysis">
+<span id="id1"></span><h1>GPU analysis<a class="headerlink" href="#gpu-analysis" title="Link to this heading">#</a></h1>
+<p>An analysis with BirdNET 3.0 can run on an NVIDIA graphics card (a GPU) instead of the
+processor (the CPU). On the computer it was tested on, the GPU analyzed 11 recordings of
+10 minutes in about 6 seconds at batch size 64; the CPU took about 32 seconds.</p>
+<p>This works from the command line and from Python, with BirdNET-Analyzer installed as a
+Python package. The GUI, the installers, the Linux packages and the Docker image analyze
+on the CPU.</p>
+<p>Only BirdNET 3.0 analyzes on a GPU. An analysis with BirdNET 2.4, Perch or a custom
+classifier runs on the CPU: asked for a GPU, it stops with an error before it starts.
+The species range model, which a location filter uses, always runs on the CPU.</p>
+<section id="installation">
+<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
+<p>You need:</p>
+<ul class="simple">
+<li><p>an NVIDIA graphics card with its driver. <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span></code> lists the card and, at the
+top, the highest CUDA version the driver supports;</p></li>
+<li><p>CUDA 12 and cuDNN 9, installed where the system finds them, for example from NVIDIA’s
+packages for your Linux distribution;</p></li>
+<li><p>Linux or Windows on a 64-bit Intel or AMD processor, and Python 3.11 to 3.14: the GPU
+build of ONNX Runtime has packages for these only.</p></li>
+</ul>
+<p>BirdNET-Analyzer comes with the CPU build of ONNX Runtime, the library that runs
+BirdNET 3.0. Replace it with the GPU build:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>birdnet_analyzer
+pip<span class="w"> </span>uninstall<span class="w"> </span>-y<span class="w"> </span>onnxruntime<span class="w"> </span>onnxruntime-gpu
+pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-gpu<span class="o">==</span><span class="m">1</span>.26.0
+</pre></div>
+</div>
+<p>Both builds install into the same folder. Uninstall both, then install the GPU build:
+with both installed, the one installed last is used, and uninstalling only one of them
+breaks the other.</p>
+<p><code class="docutils literal notranslate"><span class="pre">onnxruntime-gpu</span></code> 1.26.0 is the last release built for CUDA 12. Later releases need
+CUDA 13.</p>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>Installing or upgrading BirdNET-Analyzer installs the CPU build again, and a GPU
+analysis then stops with an error. Run the last two commands again afterwards.</p>
+</div>
+</section>
+<section id="running-an-analysis">
+<h2>Running an analysis<a class="headerlink" href="#running-an-analysis" title="Link to this heading">#</a></h2>
+<p>On the command line, add <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">GPU</span></code> and a larger batch size:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>birdnet-analyze<span class="w"> </span>/path/to/recordings<span class="w"> </span>-o<span class="w"> </span>/path/to/results<span class="w"> </span>--device<span class="w"> </span>GPU<span class="w"> </span>--batch_size<span class="w"> </span><span class="m">64</span>
+</pre></div>
+</div>
+<p>In Python:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">birdnet_analyzer</span><span class="w"> </span><span class="kn">import</span> <span class="n">analyze</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">analyze</span><span class="p">(</span><span class="s2">"/path/to/recordings"</span><span class="p">,</span> <span class="s2">"/path/to/results"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"GPU"</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">GPU</span></code> is the first card. On a computer with several, <code class="docutils literal notranslate"><span class="pre">GPU:1</span></code> is the second in the
+order CUDA counts them.</p>
+<p>If BirdNET 3.0 cannot use the GPU, the analysis stops with an error instead of running
+on the CPU. To watch the card at work, run <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span></code> during an analysis: it lists a
+Python process that uses the card’s memory.</p>
+</section>
+<section id="batch-size-and-workers">
+<h2>Batch size and workers<a class="headerlink" href="#batch-size-and-workers" title="Link to this heading">#</a></h2>
+<p>The batch size is the number of 3-second segments the card scores at once. It is 1
+unless you set it. On the computer it was tested on, for 11 recordings of 10 minutes:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Device</p></th>
+<th class="head"><p>Batch size</p></th>
+<th class="head"><p>Time</p></th>
+<th class="head"><p>Memory on the card</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>CPU</p></td>
+<td><p>1</p></td>
+<td><p>32 s</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>GPU</p></td>
+<td><p>1</p></td>
+<td><p>11 s</p></td>
+<td><p>0.8 GB</p></td>
+</tr>
+<tr class="row-even"><td><p>GPU</p></td>
+<td><p>16</p></td>
+<td><p>7 s</p></td>
+<td><p>1.3 GB</p></td>
+</tr>
+<tr class="row-odd"><td><p>GPU</p></td>
+<td><p>64</p></td>
+<td><p>6 s</p></td>
+<td><p>1.3 GB</p></td>
+</tr>
+</tbody>
+</table>
+<p>On a GPU, the analysis starts one worker process unless <code class="docutils literal notranslate"><span class="pre">--n_workers</span></code> says otherwise.
+Each worker loads its own copy of the model onto the card, so two workers need twice the
+memory. A batch size or a number of workers that does not fit into the card’s memory
+stops the analysis with an error that contains <code class="docutils literal notranslate"><span class="pre">Failed</span> <span class="pre">to</span> <span class="pre">allocate</span> <span class="pre">memory</span></code>.</p>
+</section>
+<section id="scores-on-a-gpu">
+<h2>Scores on a GPU<a class="headerlink" href="#scores-on-a-gpu" title="Link to this heading">#</a></h2>
+<p>With version 1.6.0 of the birdnet library, which runs the models, scores from the tested
+card differ from those of the CPU, because the card computes with fewer digits. The
+largest difference was 0.015 at batch size 1 and 0.014 at batch sizes 16, 64 and 128. A
+detection whose score is close to the minimum confidence can therefore appear in the
+results of one device and not of the other. A change of the batch size changes the
+scores on the card too, by up to 0.003 in the same tests. Analyzing the same recordings
+again with the same batch size gives the same scores.</p>
+<p>For the same reason, an interrupted GPU analysis only continues on the GPU and with the
+same batch size; otherwise it starts over (see <a class="reference internal" href="../implementation-details/resumable-analysis.html#resumable-analysis"><span class="std std-ref">Resumable analysis</span></a>).</p>
+<p>The parameters file of an analysis, <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code>, records the device.
+<code class="docutils literal notranslate"><span class="pre">--load_params</span></code> does not apply it: the device is the one on the command line.</p>
+</section>
+<section id="when-it-does-not-work">
+<h2>When it does not work<a class="headerlink" href="#when-it-does-not-work" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">Only</span> <span class="pre">BirdNET</span> <span class="pre">3.0</span> <span class="pre">analyzes</span> <span class="pre">on</span> <span class="pre">a</span> <span class="pre">GPU</span></code></dt><dd><p>The analysis uses BirdNET 2.4, Perch or a custom classifier. Leave out <code class="docutils literal notranslate"><span class="pre">--device</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">The</span> <span class="pre">installed</span> <span class="pre">ONNX</span> <span class="pre">Runtime</span> <span class="pre">cannot</span> <span class="pre">use</span> <span class="pre">an</span> <span class="pre">NVIDIA</span> <span class="pre">GPU</span></code></dt><dd><p>The CPU build of ONNX Runtime is in use, for example after an upgrade of
+BirdNET-Analyzer. Run the two <code class="docutils literal notranslate"><span class="pre">pip</span></code> commands of the installation again.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">ONNX</span> <span class="pre">Runtime</span> <span class="pre">...</span> <span class="pre">was</span> <span class="pre">asked</span> <span class="pre">for</span> <span class="pre">'CUDAExecutionProvider'</span> <span class="pre">...</span> <span class="pre">but</span> <span class="pre">could</span> <span class="pre">not</span> <span class="pre">create</span> <span class="pre">it</span></code></dt><dd><p>The GPU build cannot load CUDA or cuDNN, or there is no card with that number. The
+lines above this error name what is missing. <code class="docutils literal notranslate"><span class="pre">Require</span> <span class="pre">cuDNN</span> <span class="pre">9.*</span> <span class="pre">and</span> <span class="pre">CUDA</span> <span class="pre">13.*</span></code>, for
+example, means a release of <code class="docutils literal notranslate"><span class="pre">onnxruntime-gpu</span></code> that needs CUDA 13.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Failed</span> <span class="pre">to</span> <span class="pre">allocate</span> <span class="pre">memory</span></code></dt><dd><p>The card’s memory is full. Lower <code class="docutils literal notranslate"><span class="pre">--batch_size</span></code> or <code class="docutils literal notranslate"><span class="pre">--n_workers</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="what-has-been-tested">
+<h2>What has been tested<a class="headerlink" href="#what-has-been-tested" title="Link to this heading">#</a></h2>
+<p>GPU analyses were tested on one computer: Ubuntu 22.04, an NVIDIA GeForce RTX 3080 Ti
+with driver 575 (CUDA 12.9), CUDA 12.9 and cuDNN 9 installed system-wide, Python 3.13
+and <code class="docutils literal notranslate"><span class="pre">onnxruntime-gpu</span></code> 1.26.0.</p>
+<p>Nobody has tested Windows, CUDA 13 with <code class="docutils literal notranslate"><span class="pre">onnxruntime-gpu</span></code> 1.27 or later, CUDA and
+cuDNN from pip packages instead of a system installation, other NVIDIA cards, or a
+computer with several cards. Macs and graphics cards of other makers are not supported:
+there, a GPU analysis stops with an error.</p>
+</section>
+</section>
+
+
+    </div>
+    <nav class="bn-pager" aria-label="Previous and next page">
+      <a class="bn-pager-prev" href="docker.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Docker</span></a>
+      <a class="bn-pager-next" href="../best-practices.html"><span><small>Next</small>Guides</span><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-right"/></svg></a>
+    </nav>
+  </main>
+  <aside class="bn-toc" aria-label="On this page">
+    <p class="bn-toc-title">On this page</p>
+    <ul>
+<li><a class="reference internal" href="#">GPU analysis</a><ul>
+<li><a class="reference internal" href="#installation">Installation</a></li>
+<li><a class="reference internal" href="#running-an-analysis">Running an analysis</a></li>
+<li><a class="reference internal" href="#batch-size-and-workers">Batch size and workers</a></li>
+<li><a class="reference internal" href="#scores-on-a-gpu">Scores on a GPU</a></li>
+<li><a class="reference internal" href="#when-it-does-not-work">When it does not work</a></li>
+<li><a class="reference internal" href="#what-has-been-tested">What has been tested</a></li>
+</ul>
+</li>
+</ul>
+
+  </aside>
+</div>
+<footer class="bn-footer">
+  <div class="bn-footer-inner">
+    <div class="bn-footer-brand">
+      <a class="bn-brand" href="https://birdnet.cornell.edu">
+        <img src="../_static/img/birdnet-logo.png" alt="" width="32" height="32">
+        <span>BirdNET</span>
+      </a>
+      <p>BirdNET-Analyzer is open-source software for analyzing large collections of sound
+        recordings with the BirdNET models. It is developed by the K. Lisa Yang Center for
+        Conservation Bioacoustics at the Cornell Lab of Ornithology and Chemnitz University
+        of Technology.</p>
+      <div class="bn-partners">
+        <img src="../_static/img/cornell-yang-logo-white.png" alt="Cornell Lab of Ornithology, K. Lisa Yang Center for Conservation Bioacoustics" height="30">
+        <img src="../_static/img/tu-chemnitz-logo-white.png" alt="Chemnitz University of Technology" height="45">
+      </div>
+      <p class="bn-copyright">&copy; 2026, BirdNET-Team</p>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Documentation</p>
+      <ul>
+        <li><a href="../whats-new.html">What’s new</a></li>
+        <li><a href="../get-started.html">Get started</a></li>
+        <li><a href="../best-practices.html">Guides</a></li>
+        <li><a href="../reference.html">Reference</a></li>
+        <li><a href="../faq.html">FAQ</a></li>
+        <li><a href="../community.html">Community</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">Get help</p>
+      <ul>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions">Discussions</a></li>
+        <li><a href="../report-a-problem.html">Report a problem</a></li>
+        <li><a href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit community</a></li>
+        <li><a href="mailto:ccb-birdnet@cornell.edu">Contact</a></li>
+      </ul>
+    </div>
+    <div class="bn-footer-col">
+      <p class="bn-footer-heading">BirdNET</p>
+      <ul>
+        <li><a href="https://birdnet.cornell.edu">birdnet.cornell.edu</a></li>
+        <li><a href="https://birdnet.cornell.edu/app/">BirdNET App</a></li>
+        <li><a href="https://birdnet.cornell.edu/live-app/">BirdNET Live App</a></li>
+        <li><a href="https://birdnet.cornell.edu/birdnet-pi/">BirdNET-Pi</a></li>
+        <li><a href="https://github.com/birdnet-team/BirdNET-Analyzer">Source code</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>
