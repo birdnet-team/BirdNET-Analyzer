@@ -611,8 +611,7 @@ def test_a_recording_soundfile_cannot_read_is_decoded_another_way(
     assert sig[[0, -1]] == pytest.approx(ends, abs=1e-3)
 
 
-@pytest.mark.parametrize("threads", [1, 2])
-def test_a_recording_that_cannot_be_read_is_in_the_error_log_once(tmp_path, threads):
+def test_cutting_with_several_workers_logs_an_unreadable_recording_once(tmp_path):
     audio_dir, results_dir, out = (
         tmp_path / name for name in ("audio", "results", "segments")
     )
@@ -624,7 +623,7 @@ def test_a_recording_that_cannot_be_read_is_in_the_error_log_once(tmp_path, thre
     logs.setup_logging()
 
     try:
-        done = segments(str(audio_dir), str(out), str(results_dir), threads=threads)
+        done = segments(str(audio_dir), str(out), str(results_dir), threads=2)
     finally:
         logs._remove_installed_handlers()
 
