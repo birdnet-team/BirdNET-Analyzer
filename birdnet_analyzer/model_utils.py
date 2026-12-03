@@ -533,7 +533,12 @@ def _require_onnxruntime_gpu() -> None:
     if "CUDAExecutionProvider" in providers:
         return
 
+    import sys
+
     from birdnet_analyzer import settings
+
+    if sys.platform == "darwin":
+        raise ValueError("On a Mac, BirdNET-Analyzer analyzes on the CPU only.")
 
     if settings.FROZEN:
         raise ValueError(

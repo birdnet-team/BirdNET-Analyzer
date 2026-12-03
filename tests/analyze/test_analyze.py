@@ -82,18 +82,20 @@ def _providers(monkeypatch, *providers):
 
 
 @pytest.mark.parametrize(
-    ("frozen", "advice"),
+    ("platform", "frozen", "advice"),
     [
-        (False, "pip uninstall -y onnxruntime onnxruntime-gpu"),
-        (True, "install the Python package"),
+        ("linux", False, "pip uninstall -y onnxruntime onnxruntime-gpu"),
+        ("win32", True, "install the Python package"),
+        ("darwin", False, "On a Mac"),
     ],
-    ids=["python package", "installer"],
+    ids=["python package", "installer", "mac"],
 )
 @patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
 def test_a_gpu_that_onnx_runtime_cannot_use_stops_the_analysis_with_what_to_do(
-    tmp_path, monkeypatch, frozen, advice
+    tmp_path, monkeypatch, platform, frozen, advice
 ):
     _providers(monkeypatch)
+    monkeypatch.setattr("sys.platform", platform)
     monkeypatch.setattr(settings, "FROZEN", frozen)
 
     with pytest.raises(ValueError, match=advice):

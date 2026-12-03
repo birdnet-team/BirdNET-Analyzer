@@ -8,6 +8,7 @@ Get started
    upgrading
    usage/gui
    usage/docker
+   usage/gpu
 
 BirdNET-Analyzer runs on Windows, macOS and Linux, as an application with a graphical
 interface or as command-line tools. Start with the installation; if you used version 2.4
@@ -41,3 +42,9 @@ before, read what changes for your projects.
       :doc:`usage/docker`
 
       Run the analysis and the other command-line tools in a container.
+
+   .. container:: bn-card
+
+      :doc:`usage/gpu`
+
+      Analyze with BirdNET 3.0 on an NVIDIA graphics card, from the command line or Python.
