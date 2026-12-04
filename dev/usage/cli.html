@@ -250,7 +250,7 @@ match the interrupted run, otherwise the analysis starts over; see
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
 </dd>
 <dt><kbd>--device</kbd></dt>
-<dd><p>Analyze on the CPU or on an NVIDIA graphics card; GPU:&lt;index&gt; picks one of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU build of ONNX Runtime installed in place of the CPU build, as the documentation page ‘GPU analysis’ describes. On a GPU, --n_workers defaults to 1; raise --batch_size to 16 or more. --load_params does not set the device.</p>
+<dd><p>Analyze on the CPU or on an NVIDIA graphics card; GPU:&lt;index&gt; picks one of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU build of ONNX Runtime installed in place of the CPU build, as the documentation page ‘Using a GPU’ describes. On a GPU, --n_workers defaults to 1; raise --batch_size to 16 or more. --load_params does not set the device.</p>
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">CPU</span></code></span></p>
 </dd>
 <dt><kbd>--load_params</kbd></dt>
@@ -722,7 +722,8 @@ When using multi-label data the upsampling mode will be limited to ‘repeat’.
                               <span class="p">[</span><span class="o">--</span><span class="n">load_params</span> <span class="n">PARAMS_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
                               <span class="p">[</span><span class="o">--</span><span class="n">test_data</span> <span class="n">TEST_DATA</span><span class="p">]</span>
                               <span class="p">[</span><span class="o">--</span><span class="n">crop_mode</span> <span class="p">{</span><span class="n">center</span><span class="p">,</span><span class="n">first</span><span class="p">,</span><span class="n">segments</span><span class="p">,</span><span class="n">smart</span><span class="p">}]</span>
-                              <span class="p">[</span><span class="o">--</span><span class="n">birdnet</span> <span class="p">{</span><span class="mf">2.4</span><span class="p">,</span><span class="mf">3.0</span><span class="p">}]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">birdnet</span> <span class="p">{</span><span class="mf">2.4</span><span class="p">,</span><span class="mf">3.0</span><span class="p">}]</span>
+                              <span class="p">[</span><span class="o">--</span><span class="n">device</span> <span class="p">{</span><span class="n">CPU</span><span class="p">,</span><span class="n">GPU</span><span class="p">,</span><span class="n">GPU</span><span class="p">:</span><span class="o">&lt;</span><span class="n">index</span><span class="o">&gt;</span><span class="p">}]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
                               <span class="p">[</span><span class="o">--</span><span class="n">epochs</span> <span class="n">EPOCHS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">val_split</span> <span class="n">VAL_SPLIT</span><span class="p">]</span>
                               <span class="p">[</span><span class="o">--</span><span class="n">learning_rate</span> <span class="n">LEARNING_RATE</span><span class="p">]</span>
                               <span class="p">[</span><span class="o">--</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">focal</span><span class="o">-</span><span class="n">loss</span><span class="p">]</span>
@@ -801,6 +802,10 @@ When using multi-label data the upsampling mode will be limited to ‘repeat’.
 <dd><p>BirdNET version to train on. Its embeddings are the classifier’s input, so the classifier only works with this version. A cache file keeps the version it was created with.</p>
 <p class="bn-opt-meta bn-opt-choices"><span class="bn-opt-label">Choices</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">2.4</span></code> <code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">3.0</span></code></span></p>
+</dd>
+<dt><kbd>--device</kbd></dt>
+<dd><p>Embed the training and test data on the CPU or on an NVIDIA graphics card; GPU:&lt;index&gt; picks one of several cards. Only BirdNET 3.0 embeds on a GPU, and only with the GPU build of ONNX Runtime installed in place of the CPU build, as the documentation page ‘Using a GPU’ describes. The classifier itself is always trained on the CPU, and a cache file is already embedded.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">CPU</span></code></span></p>
 </dd>
 <dt><kbd>-o, --output</kbd></dt>
 <dd><p>Path to trained classifier model output.</p>
