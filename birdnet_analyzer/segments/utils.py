@@ -11,7 +11,6 @@ from collections import Counter, defaultdict
 from contextlib import closing
 
 import numpy as np
-import soundfile as sf
 
 import birdnet_analyzer.config as cfg
 from birdnet_analyzer import audio, utils
@@ -510,30 +509,16 @@ _LEAD_IN_S = 1.0
 class _Recording:
     """Reads parts of a recording at ``sample_rate``, sped up by ``speed``.
 
-    A file soundfile opens is read part by part, so the memory in use does not grow
-    with its length. Any other is decoded as a whole.
+    The memory in use does not grow with the length of the recording.
     """
 
     def __init__(self, path: str, sample_rate: int, speed: float):
         self._sample_rate = sample_rate
         self._speed = speed
-        self._signal = None
-
-        try:
-            self._file = sf.SoundFile(path)
-        except sf.LibsndfileError:
-            self._file = None
-            self._signal, _ = audio.open_audio_file(path, sample_rate, speed=speed)
+        self._file = audio.open_recording(path)
 
     def read(self, start: float, end: float) -> np.ndarray:
         """The signal between two times of the recording, in seconds."""
-        if self._file is None:
-            per_second = self._sample_rate / self._speed
-
-            return self._signal[int(start * per_second) : int(end * per_second)]
-
-        import librosa
-
         rate = self._file.samplerate
         first = min(round(start * rate), self._file.frames)
         lead_in = min(first, int(_LEAD_IN_S * rate))
@@ -544,19 +529,10 @@ class _Recording:
             always_2d=True,
         )[lead_in:].mean(axis=1)
 
-        if not len(sig):
-            return sig
-
-        return librosa.resample(
-            sig,
-            orig_sr=int(rate * self._speed),
-            target_sr=self._sample_rate,
-            res_type="soxr_hq",
-        )
+        return audio.resample(sig, int(rate * self._speed), self._sample_rate)
 
     def close(self) -> None:
-        if self._file is not None:
-            self._file.close()
+        self._file.close()
 
 
 def extract_segments(

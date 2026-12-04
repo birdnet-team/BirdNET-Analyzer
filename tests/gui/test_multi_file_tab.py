@@ -1,7 +1,9 @@
 import inspect
 import threading
 
+import numpy as np
 import pytest
+import soundfile as sf
 
 gr = pytest.importorskip("gradio")
 
@@ -28,6 +30,18 @@ def test_a_failing_folder_pick_is_logged_and_shown(
         handler(mfa.build_multi_analysis_tab, "select_directory_on_empty")()
 
     assert len(logged) == 1
+
+
+def test_a_picked_folder_lists_its_recordings_with_their_lengths(
+    appdir, handler, monkeypatch, tmp_path
+):
+    sf.write(tmp_path / "a.wav", np.zeros(110250), 44100)
+    (tmp_path / "b.wav").write_bytes(b"not audio")
+    monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(tmp_path))
+
+    _, _, files = handler(mfa.build_multi_analysis_tab, "select_directory_on_empty")()
+
+    assert files["value"] == [["a.wav", " 0:00:02.500"], ["b.wav", "0:00"]]
 
 
 def test_the_batch_analysis_lets_birdnet_pick_the_worker_count_by_default(

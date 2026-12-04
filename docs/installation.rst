@@ -14,13 +14,13 @@ Installers for Windows and macOS and packages for Linux are attached to each rel
 Windows
 -------
 
-1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 650 MB).
+1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 620 MB).
 2. Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
    :guilabel:`Install for me only (recommended)` needs no administrator rights.
 3. Accept the license and follow the remaining pages; you can keep the suggested folder.
 4. Start BirdNET-Analyzer from the Start menu. :doc:`usage/gui` describes the window.
 
-The program takes about 2.3 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+The program takes about 2.2 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
 version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
 all users; :ref:`faq-update-2-4-0` says what is kept. To remove the program, use :guilabel:`Apps` in the Windows
 settings.

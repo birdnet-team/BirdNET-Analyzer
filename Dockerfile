@@ -4,9 +4,6 @@ FROM python:3.14-slim
 # parallel downloads and a faster resolver. Pin the version for reproducibility.
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv
 
-# Install required packages while keeping the image small
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg  && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 # Install the third-party dependencies from the project metadata alone, before

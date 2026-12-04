@@ -319,8 +319,8 @@ def _load_training_data(
     acoustic_model = model_utils._load_acoustic_for_embeddings(model_version)
     model_sr = int(acoustic_model.get_sample_rate())
 
-    # librosa/scipy release the GIL for the heavy numeric work, so threaded decode
-    # workers parallelise well without multiprocessing's pickling/spawn overhead.
+    # soundfile/soxr/scipy release the GIL for the heavy numeric work, so threaded
+    # decode workers parallelise well without multiprocessing's pickling/spawn overhead.
     n_decode_workers = threads if threads and threads > 0 else (os.cpu_count() or 1)
 
     # Bandpass and speed are already applied in open_audio_file (see

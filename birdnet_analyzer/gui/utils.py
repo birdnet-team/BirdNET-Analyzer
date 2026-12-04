@@ -614,14 +614,14 @@ def get_audio_files_and_durations(folder, max_files=None):
         list: A list of lists, where each inner list contains the relative file path and
             its duration as a string.
     """
-    import librosa
+    from birdnet_analyzer import audio
 
     files_and_durations = []
     files = utils.collect_audio_files(folder, max_files=max_files)
 
     for file_path in files:
         try:
-            duration = format_seconds(librosa.get_duration(path=file_path))
+            duration = format_seconds(audio.get_audio_info(file_path)["duration"])
 
         except Exception as _:
             duration = "0:00"  # Default value in case of an error
@@ -760,39 +760,15 @@ def format_seconds(secs: float):
     return f"{hours:2.0f}:{minutes:02.0f}:{secs:06.3f}"
 
 
-def select_directory(collect_files=True, max_files=None, state_key=None):
+def select_directory(state_key=None):
     """Shows a directory selection system dialog.
 
     Uses the pywebview to create a system dialog.
 
-    Args:
-        collect_files: If True, also lists a files inside the directory.
-
     Returns:
-        If collect_files==True, returns
-        (directory path, list of (relative file path, audio length))
-        else just the directory path.
-        All values will be None of the dialog is cancelled.
+        The directory path, or None if the dialog is cancelled.
     """
-    import librosa
-
-    dir_name = select_folder(state_key=state_key)
-
-    if collect_files:
-        if not dir_name:
-            return None, None
-
-        files = utils.collect_audio_files(dir_name, max_files=max_files)
-
-        return dir_name, [
-            [
-                os.path.relpath(file, dir_name),
-                format_seconds(librosa.get_duration(filename=file)),
-            ]
-            for file in files
-        ]
-
-    return dir_name or None
+    return select_folder(state_key=state_key) or None
 
 
 def build_header(logo="assets/img/birdnet_logo.png"):
