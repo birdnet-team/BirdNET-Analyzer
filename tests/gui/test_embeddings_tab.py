@@ -130,21 +130,38 @@ def test_picking_a_folder_for_a_new_database_leaves_it_empty(
 ):
     folder = tmp_path / "new_db"
     folder.mkdir()
-    monkeypatch.setattr(gu, "select_directory", lambda *a, **k: str(folder))
+    dialogs = {"embeddings-db-dir": str(folder)}
+    monkeypatch.setattr(gu, "select_folder", lambda state_key: dialogs[state_key])
 
-    _, _, model, speed, fmin, fmax, _ = handler(
+    kept, shown, model, speed, fmin, fmax, _ = handler(
         gui_embeddings.build_embeddings_tab, SELECT_DB_DIRECTORY
-    )(None)
+    )("the folder picked before")
 
+    assert (kept, shown) == (str(folder), gr.update(value=str(folder)))
     assert list(folder.iterdir()) == []
     assert model == "BirdNET 3.0"
     assert [u["interactive"] for u in (speed, fmin, fmax)] == [True, True, True]
 
 
+@pytest.mark.parametrize(
+    ("picked", "kept"), [("new", "new"), (None, "old")], ids=["picked", "cancelled"]
+)
+def test_the_recordings_folder_changes_only_when_one_is_picked(
+    appdir, handler, monkeypatch, picked, kept
+):
+    dialogs = {"embeddings-input-dir": picked}
+    monkeypatch.setattr(gu, "select_folder", lambda state_key: dialogs[state_key])
+    select = handler(
+        gui_embeddings.build_embeddings_tab, "select_directory_to_state_and_tb"
+    )
+
+    assert select("old", state_key="embeddings-input-dir") == (kept, kept)
+
+
 def test_picking_a_leftover_folder_treats_it_as_new_and_leaves_it_as_is(
     appdir, handler, monkeypatch, hoplite_leftover
 ):
-    monkeypatch.setattr(gu, "select_directory", lambda *a, **k: hoplite_leftover)
+    monkeypatch.setattr(gu, "select_folder", lambda *a, **k: hoplite_leftover)
 
     _, _, _, speed, fmin, fmax, _ = handler(
         gui_embeddings.build_embeddings_tab, SELECT_DB_DIRECTORY
@@ -158,7 +175,7 @@ def test_picking_an_existing_database_shows_and_locks_its_settings(
     appdir, handler, monkeypatch, hoplite_database, hoplite_connections
 ):
     path = hoplite_database(DB_SETTINGS)
-    monkeypatch.setattr(gu, "select_directory", lambda *a, **k: path)
+    monkeypatch.setattr(gu, "select_folder", lambda *a, **k: path)
     monkeypatch.setattr(gr, "Info", lambda *a, **k: None)
 
     _, _, model, speed, fmin, fmax, _ = handler(
@@ -177,7 +194,7 @@ def test_a_failing_database_read_is_logged_and_shown(
 ):
     logged = []
     monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-    monkeypatch.setattr(gu, "select_directory", lambda *a, **k: str(tmp_path))
+    monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(tmp_path))
 
     def fail(*args, **kwargs):
         raise OSError("disk")
