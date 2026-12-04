@@ -582,8 +582,10 @@ train from it, and <code class="docutils literal notranslate"><span class="pre">
 removed. So were the modules the analysis was built from: <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet_analyzer.analyze.utils</span></span></code>,
 <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet_analyzer.embeddings.utils</span></span></code>, the <code class="docutils literal notranslate"><span class="pre">predict</span></code>, <code class="docutils literal notranslate"><span class="pre">embeddings</span></code> and <code class="docutils literal notranslate"><span class="pre">load_model</span></code>
 functions of <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.model</span></code>, and the run-time settings of
-<code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.config</span></code> such as <code class="docutils literal notranslate"><span class="pre">cfg.MIN_CONFIDENCE</span></code>. <code class="docutils literal notranslate"><span class="pre">analyze()</span></code> returns the
-result of the birdnet library instead of <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.config</span></code> such as <code class="docutils literal notranslate"><span class="pre">cfg.MIN_CONFIDENCE</span></code>. <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.audio</span></code>
+lost <code class="docutils literal notranslate"><span class="pre">get_audio_file_length</span></code> and <code class="docutils literal notranslate"><span class="pre">get_sample_rate</span></code>; use <code class="docutils literal notranslate"><span class="pre">get_audio_info</span></code>, which
+returns both. <code class="docutils literal notranslate"><span class="pre">analyze()</span></code> returns the result of the birdnet library instead of
+<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 <p><strong>What to do.</strong> Update scripts as listed.</p>
 </section>
 <section id="other-changes">
@@ -617,9 +619,14 @@ until “Automatic worker count” is unchecked.</p></li>
 <li><p><strong>m4a and wma files</strong> are no longer offered, neither by the file dialog nor by the
 folder scans of the analysis, training, segments and review tabs. The birdnet
 library reads the formats libsndfile supports (wav, flac, mp3, ogg, aiff, …);
-v2.4.0 decoded the others through audioread, which needs a system decoder (CoreAudio
-on macOS, ffmpeg elsewhere) that the installers never shipped. Convert such files to
-wav or flac first.</p></li>
+v2.4.0 decoded the others through audioread, with CoreAudio, which is part of macOS,
+or with ffmpeg where it was installed. Convert such files to wav or flac first.</p></li>
+<li><p><strong>Segments, search, training and the review tab</strong> read audio with libsndfile only,
+as the analysis does, and so do the spectrogram and the playback of a detection in the
+single analysis tab. Files that only audioread could decode give an error there now,
+for example m4a and wma files named in a result table or used as a search query,
+damaged FLAC and mp3 files, and WAV or AIFF files with a broken structure. Convert
+them to wav or flac.</p></li>
 <li><p><strong>Segment folders</strong> are named after the detection’s common name with the characters a
 folder name cannot hold (<code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">&gt;</span> <span class="pre">:</span> <span class="pre">&quot;</span> <span class="pre">/</span> <span class="pre">\</span> <span class="pre">|</span> <span class="pre">?</span> <span class="pre">*</span></code>) replaced by <code class="docutils literal notranslate"><span class="pre">-</span></code> and a trailing dot or
 space dropped. v2.4.0 used the name as it was, which nested the folders of a name with

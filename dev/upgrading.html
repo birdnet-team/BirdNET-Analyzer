@@ -286,7 +286,9 @@ that only BirdNET 2.4 has, analyze with BirdNET 2.4.</p>
 <section id="m4a-and-wma-files-are-no-longer-read">
 <span id="upgrade-audio-formats"></span><h3><a class="toc-backref" href="#id11" role="doc-backlink">m4a and wma files are no longer read</a><a class="headerlink" href="#m4a-and-wma-files-are-no-longer-read" title="Link to this heading">#</a></h3>
 <p>BirdNET-Analyzer reads wav, flac, mp3, ogg and aiff files. It no longer reads m4a and
-wma files, which only worked on computers with an additional decoder installed.</p>
+wma files. Version 2.4.0 read them only on computers with ffmpeg installed, and m4a
+files also on a Mac. Some damaged or unusual files that version 2.4.0 could still read
+now give an error as well.</p>
 <p><strong>What to do:</strong> Convert such files to wav or flac before you analyze them.</p>
 </section>
 <section id="birdnet-2-4-may-need-a-download-before-its-first-use">

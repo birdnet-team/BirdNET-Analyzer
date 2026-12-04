@@ -510,8 +510,10 @@ The HTTP server and client, ``birdnet_analyzer.network.server`` and ``.client``,
 removed. So were the modules the analysis was built from: ``birdnet_analyzer.analyze.utils``,
 ``birdnet_analyzer.embeddings.utils``, the ``predict``, ``embeddings`` and ``load_model``
 functions of ``birdnet_analyzer.model``, and the run-time settings of
-``birdnet_analyzer.config`` such as ``cfg.MIN_CONFIDENCE``. ``analyze()`` returns the
-result of the birdnet library instead of ``None``.
+``birdnet_analyzer.config`` such as ``cfg.MIN_CONFIDENCE``. ``birdnet_analyzer.audio``
+lost ``get_audio_file_length`` and ``get_sample_rate``; use ``get_audio_info``, which
+returns both. ``analyze()`` returns the result of the birdnet library instead of
+``None``.
 
 **What to do.** Update scripts as listed.
 
@@ -547,9 +549,14 @@ Other changes
 * **m4a and wma files** are no longer offered, neither by the file dialog nor by the
   folder scans of the analysis, training, segments and review tabs. The birdnet
   library reads the formats libsndfile supports (wav, flac, mp3, ogg, aiff, ...);
-  v2.4.0 decoded the others through audioread, which needs a system decoder (CoreAudio
-  on macOS, ffmpeg elsewhere) that the installers never shipped. Convert such files to
-  wav or flac first.
+  v2.4.0 decoded the others through audioread, with CoreAudio, which is part of macOS,
+  or with ffmpeg where it was installed. Convert such files to wav or flac first.
+* **Segments, search, training and the review tab** read audio with libsndfile only,
+  as the analysis does, and so do the spectrogram and the playback of a detection in the
+  single analysis tab. Files that only audioread could decode give an error there now,
+  for example m4a and wma files named in a result table or used as a search query,
+  damaged FLAC and mp3 files, and WAV or AIFF files with a broken structure. Convert
+  them to wav or flac.
 * **Segment folders** are named after the detection's common name with the characters a
   folder name cannot hold (``< > : " / \ | ? *``) replaced by ``-`` and a trailing dot or
   space dropped. v2.4.0 used the name as it was, which nested the folders of a name with
