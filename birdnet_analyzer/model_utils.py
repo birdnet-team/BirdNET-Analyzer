@@ -491,7 +491,10 @@ def parse_device(device: str) -> str:
 def effective_device(
     device: str, model: str, version: str, classifier: str | None = None
 ) -> str:
-    """The device the analysis will run on.
+    """The device the model will run on.
+
+    For a GPU, the library starts its processes with spawn from then on, unless
+    ``BIRDNET_START_METHOD`` is set.
 
     Raises:
         ValueError: ``device`` is unknown, a model other than BirdNET 3.0 is to run on
@@ -510,10 +513,13 @@ def effective_device(
         other_model = f"BirdNET {version}"
     else:
         _require_onnxruntime_gpu()
+        # A process forked after TensorFlow has looked for GPUs in this one, as the
+        # fit of a training does, cannot use the card.
+        os.environ.setdefault("BIRDNET_START_METHOD", "spawn")
         return device
 
     raise ValueError(
-        f"Only BirdNET 3.0 analyzes on a GPU. {other_model} analyzes on the CPU: "
+        f"Only BirdNET 3.0 runs on a GPU. {other_model} runs on the CPU: "
         "leave out the device or set it to CPU."
     )
 
@@ -534,12 +540,12 @@ def _require_onnxruntime_gpu() -> None:
     from birdnet_analyzer import settings
 
     if sys.platform == "darwin":
-        raise ValueError("On a Mac, BirdNET-Analyzer analyzes on the CPU only.")
+        raise ValueError("On a Mac, BirdNET-Analyzer runs on the CPU only.")
 
     if settings.FROZEN:
         raise ValueError(
-            "This installation of BirdNET-Analyzer can only use the CPU. To analyze "
-            f"on an NVIDIA GPU, install the Python package as {_GPU_DOCS} describes."
+            "This installation of BirdNET-Analyzer can only use the CPU. To use an "
+            f"NVIDIA GPU, install the Python package as {_GPU_DOCS} describes."
         )
 
     raise ValueError(

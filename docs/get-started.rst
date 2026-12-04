@@ -47,4 +47,4 @@ before, read what changes for your projects.
 
       :doc:`usage/gpu`
 
-      Analyze with BirdNET 3.0 on an NVIDIA graphics card, from the command line or Python.
+      Analyze and train with BirdNET 3.0 on an NVIDIA graphics card, from the command line or Python.

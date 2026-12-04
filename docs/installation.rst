@@ -187,7 +187,7 @@ and ``birdnet-evaluate``. Additional feature sets are available as extras:
 
 On Linux, the ``gui`` extra needs the system libraries listed under `Command line installation`_.
 
-To analyze with BirdNET 3.0 on an NVIDIA graphics card, install the GPU build of ONNX Runtime as
+To analyze or train with BirdNET 3.0 on an NVIDIA graphics card, install the GPU build of ONNX Runtime as
 :doc:`usage/gpu` describes.
 
 Used as a Python library on older Linux distributions such as Ubuntu 22.04, a script that builds an embeddings

@@ -1,4 +1,5 @@
 import contextlib
+import os
 import pickle
 from unittest.mock import patch
 
@@ -281,6 +282,61 @@ def fake_encoder(monkeypatch):
 def _write_wav(path):
     path.parent.mkdir(parents=True)
     sf.write(path, np.zeros(SR, dtype="float32"), SR)
+
+
+class _SessionOpened(Exception):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("device", "embedded_on", "workers", "start_method"),
+    [("CPU", "CPU", None, None), ("gpu:1", "GPU:1", 1, "spawn")],
+)
+def test_training_data_is_embedded_on_the_device_asked_for(
+    tmp_path, monkeypatch, device, embedded_on, workers, start_method
+):
+    import onnxruntime
+
+    from birdnet_analyzer.train.core import train
+
+    class StopsAtTheSession(_FakeAcousticModel):
+        def encode_session(self, **kwargs):
+            raise _SessionOpened(
+                kwargs | {"start_method": os.environ.get("BIRDNET_START_METHOD")}
+            )
+
+    monkeypatch.setattr(
+        model_utils, "_load_acoustic_for_embeddings", lambda _: StopsAtTheSession()
+    )
+    monkeypatch.setattr(
+        onnxruntime, "get_available_providers", lambda: ["CUDAExecutionProvider"]
+    )
+    monkeypatch.delenv("BIRDNET_START_METHOD", raising=False)
+    _write_wav(tmp_path / "a" / "x.wav")
+    _write_wav(tmp_path / "b" / "x.wav")
+
+    with pytest.raises(_SessionOpened) as opened:
+        train(str(tmp_path), str(tmp_path / "cc"), device=device)
+
+    session = opened.value.args[0]
+    assert (session["device"], session["n_workers"], session["start_method"]) == (
+        embedded_on,
+        workers,
+        start_method,
+    )
+
+
+def test_a_gpu_training_with_birdnet_2_4_stops_before_the_model_loads(tmp_path):
+    _write_wav(tmp_path / "a" / "x.wav")
+    _write_wav(tmp_path / "b" / "x.wav")
+
+    with (
+        patch.object(model_utils, "_load_acoustic_for_embeddings") as mock_load,
+        pytest.raises(ValueError, match=r"BirdNET 2\.4 runs on the CPU"),
+    ):
+        _load_training_data(str(tmp_path), model_version="2.4", device="GPU")
+
+    mock_load.assert_not_called()
 
 
 @pytest.mark.usefixtures("fake_encoder")

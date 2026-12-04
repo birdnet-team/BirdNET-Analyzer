@@ -50,12 +50,13 @@ def train(
     autotune_n_splits: int = 1,
     autotune_metric: AUTOTUNE_METRICS = "val_AUPRC",
     birdnet: ACOUSTIC_MODEL_VERSIONS = DEFAULT_ACOUSTIC_MODEL_VERSION,  # ty:ignore[invalid-parameter-default]
+    device: str = "CPU",
 ):
     """
     Trains a custom classifier model using the BirdNET-Analyzer framework.
 
-    The training runs on the CPU, and TensorFlow in the calling process uses no GPU
-    afterwards either.
+    The classifier is trained on the CPU, and TensorFlow in the calling process uses no
+    GPU afterwards either. ``device`` only chooses where the data is embedded.
     Args:
         audio_input (str): Path to the training data directory or path to a cache file
                            ("train_cache.npz" for example).
@@ -118,6 +119,10 @@ def train(
         autotune_metric (Literal["val_AUPRC", "val_AUROC"], optional): Metric to
             optimize during hyperparameter tuning. Training also stops early on it and
             keeps the weights of its best epoch. Defaults to "val_AUPRC".
+        device (str, optional): Where the training and test data are embedded: "CPU",
+            "GPU", or "GPU:<index>" for one of several NVIDIA cards. Only BirdNET 3.0
+            embeds on a GPU, and only with the GPU build of ONNX Runtime installed. A
+            cache file is already embedded. Defaults to "CPU".
     Returns:
         None
     """
@@ -155,4 +160,5 @@ def train(
         autotune_n_splits=autotune_n_splits,
         autotune_metric=autotune_metric,
         birdnet=birdnet,
+        device=device,
     )
