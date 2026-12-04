@@ -117,9 +117,9 @@ def test_birdnet_3_0_is_analyzed_on_the_gpu_asked_for(
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        ({"birdnet": "2.4"}, "BirdNET 2.4 analyzes on the CPU"),
-        ({"classifier": "cc.tflite"}, "A custom classifier analyzes on the CPU"),
-        ({"model": "perch"}, "Perch analyzes on the CPU"),
+        ({"birdnet": "2.4"}, "BirdNET 2.4 runs on the CPU"),
+        ({"classifier": "cc.tflite"}, "A custom classifier runs on the CPU"),
+        ({"model": "perch"}, "Perch runs on the CPU"),
         ({"device": "cuda"}, "Unknown device 'cuda'"),
     ],
     ids=["2.4", "classifier", "perch", "misspelled"],

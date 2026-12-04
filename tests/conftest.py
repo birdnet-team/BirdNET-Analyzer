@@ -51,6 +51,19 @@ def default_certificate_store():
         truststore.extract_from_ssl()
 
 
+@pytest.fixture(autouse=True)
+def start_method_of_the_library():
+    """Undoes the process-wide choice a job on a GPU makes for the library."""
+    before = os.environ.get("BIRDNET_START_METHOD")
+
+    yield
+
+    if before is None:
+        os.environ.pop("BIRDNET_START_METHOD", None)
+    else:
+        os.environ["BIRDNET_START_METHOD"] = before
+
+
 @pytest.fixture(autouse=True, scope="session")
 def session_tempdir(tmp_path_factory):
     """Keeps the run's temporary files, e.g. the birdnet session logs, out of TEMP.

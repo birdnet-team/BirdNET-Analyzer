@@ -220,6 +220,7 @@ def _load_training_data(
     save_cache_to: str | None = None,
     progress_callback=None,
     model_version: str = DEFAULT_ACOUSTIC_MODEL_VERSION,
+    device: str = "CPU",
 ):
     """Loads the data for training.
 
@@ -246,6 +247,7 @@ def _load_training_data(
         model_version: The BirdNET version whose embeddings become the samples. A
                        cache file was embedded with a fixed version, which is
                        returned instead.
+        device: "CPU", "GPU" or "GPU:<index>", where the data is embedded.
 
     Returns:
         A tuple of (x_train, y_train, files_train, x_test, y_test, labels, is_binary,
@@ -310,6 +312,7 @@ def _load_training_data(
     if save_cache_to:
         _check_cache_destination(save_cache_to)
 
+    device = model_utils.effective_device(device, "birdnet", model_version)
     x_train, y_train, x_test, y_test = [], [], [], []
     # Fail here rather than at export time, after the data has been embedded.
     model.base_model(model_version)
@@ -325,10 +328,11 @@ def _load_training_data(
     # fmax=15000, speed=1.0) to avoid applying them twice.
     with acoustic_model.encode_session(
         batch_size=ENCODE_BATCH_SIZES[model_version],
-        n_workers=None,
+        n_workers=None if device == "CPU" else 1,
         n_producers=1,
         progress_callback=None,
         prefetch_ratio=GLOBAL_PREFETCH_RATIO,
+        device=device,
     ) as session:
 
         def load_data(data_path, allowed_folders):
@@ -766,6 +770,7 @@ def train_model(
     autotune_n_repeats: int = 1,
     autotune_metric: AUTOTUNE_METRICS = "val_AUPRC",
     birdnet: str = DEFAULT_ACOUSTIC_MODEL_VERSION,
+    device: str = "CPU",
     on_epoch_end=None,
     on_trial_result=None,
     on_data_load_end=None,
@@ -819,6 +824,10 @@ def train_model(
         birdnet: The BirdNET version to train on. Its embeddings are the classifier's
             input, so the classifier only works with that version. A cache file keeps
             the version it was embedded with. Defaults to the newest version.
+        device: "CPU", "GPU" or "GPU:<index>", where the training and test data are
+            embedded. Only BirdNET 3.0 embeds on a GPU, and a cache file is already
+            embedded. The classifier is trained on the CPU either way. Defaults to
+            "CPU".
         on_epoch_end: Called with ``(epoch, logs)`` after each epoch of the final
             training. Defaults to None.
         on_trial_result: Called with the number of finished tuning trials, 0 before
@@ -870,6 +879,7 @@ def train_model(
         save_cache_to=save_cache_to,
         progress_callback=on_data_load_end,
         model_version=birdnet,
+        device=device,
     )
 
     if version != birdnet:

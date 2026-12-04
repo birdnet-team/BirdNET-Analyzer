@@ -538,7 +538,7 @@ def device_args():
         help="Analyze on the CPU or on an NVIDIA graphics card; GPU:<index> picks one "
         "of several cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU "
         "build of ONNX Runtime installed in place of the CPU build, as the "
-        "documentation page 'GPU analysis' describes. On a GPU, --n_workers defaults "
+        "documentation page 'Using a GPU' describes. On a GPU, --n_workers defaults "
         "to 1; raise --batch_size to 16 or more. --load_params does not set the "
         "device.",
     )
@@ -870,6 +870,13 @@ def train_parser():
         default=DEFAULT_ACOUSTIC_MODEL_VERSION,
         choices=get_args(ACOUSTIC_MODEL_VERSIONS),
         help="BirdNET version to train on. Its embeddings are the classifier's input, so the classifier only works with this version. A cache file keeps the version it was created with.",
+    )
+    parser.add_argument(
+        "--device",
+        type=_device,
+        default="CPU",
+        metavar="{CPU,GPU,GPU:<index>}",
+        help="Embed the training and test data on the CPU or on an NVIDIA graphics card; GPU:<index> picks one of several cards. Only BirdNET 3.0 embeds on a GPU, and only with the GPU build of ONNX Runtime installed in place of the CPU build, as the documentation page 'Using a GPU' describes. The classifier itself is always trained on the CPU, and a cache file is already embedded.",
     )
     parser.add_argument(
         "-o", "--output", default=c, help="Path to trained classifier model output."
