@@ -1,3 +1,4 @@
+import contextlib
 import multiprocessing
 import os
 from html import escape
@@ -8,34 +9,91 @@ import gradio as gr
 import birdnet_analyzer.config as cfg
 import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
-from birdnet_analyzer import model_store, utils
+from birdnet_analyzer import model_store
 from birdnet_analyzer.gui.presets import PresetControls, load_train_params
 from birdnet_analyzer.gui.state import TabState
+from birdnet_analyzer.train import folders
 
 _GRID_MAX_HEIGHT = 240
+_ROLE_NOTES = {
+    "background": "training-tab-classes-note-background",
+    "negative": "training-tab-classes-note-negative",
+}
+_PROBLEM_NOTES = {
+    "empty": "training-tab-classes-note-empty",
+    "single": "training-tab-classes-note-single",
+    "no_class": "training-tab-classes-note-negative-without-class",
+    "untested": "training-tab-classes-note-untested",
+    "always_present": "training-tab-classes-note-test-only-with-class",
+    "unknown_folder": "training-tab-classes-note-test-unknown-folder",
+    "negative_untested": "training-tab-classes-note-test-negative",
+    "same_folder": "training-tab-classes-note-test-same-folder",
+}
+_REPLACES_ROLE = ("no_class", "negative_untested")
 
 
-def select_subdirectories(state_key=None):
-    """Creates a directory selection dialog.
+def class_rows(classes: list[folders.ClassCount]) -> list[list]:
+    """The rows of a class table, those with a warning first."""
+    rows = []
 
-    Returns:
-        A tuples of (directory, list of subdirectories) or (None, None) if the dialog
-        was canceled.
-    """
-    dir_name = gu.select_folder(state_key=state_key)
+    for row in sorted(
+        classes, key=lambda row: (row.problem is None, row.name.casefold())
+    ):
+        notes = []
+        negated = row.name.removeprefix("-")
 
-    if dir_name:
-        subdirs = utils.list_subdirectories(dir_name)
-        labels = []
+        if row.kind in _ROLE_NOTES and row.problem not in _REPLACES_ROLE:
+            notes.append(loc.localize(_ROLE_NOTES[row.kind]).format(negated))
 
-        for folder in subdirs:
-            for label in utils.parse_folder_labels(folder):
-                if label not in labels:
-                    labels.append(label)
+        if row.problem:
+            warning = loc.localize(_PROBLEM_NOTES[row.problem]).format(negated)
+            notes.append(f"⚠️ {warning}")
 
-        return dir_name, [[label] for label in sorted(labels)]
+        rows.append([row.name, row.recordings, "; ".join(notes)])
 
-    return None, None
+    return rows
+
+
+def _class_table() -> gr.Dataframe:
+    return gr.Dataframe(
+        headers=[
+            loc.localize("training-tab-classes-dataframe-column-classes-header"),
+            loc.localize("training-tab-classes-dataframe-column-recordings-header"),
+            loc.localize("training-tab-classes-dataframe-column-note-header"),
+        ],
+        datatype=["str", "number", "str"],
+        column_widths=["40%", "15%", "45%"],
+        type="array",
+        wrap=True,
+        interactive=False,
+        visible=False,
+        max_height=_GRID_MAX_HEIGHT,
+        buttons=[],
+    )
+
+
+def _shown(classes: list[folders.ClassCount]) -> dict:
+    return gr.update(value=class_rows(classes), visible=True)
+
+
+def _explained(error) -> str | None:
+    """The text of a training error in the language of the GUI, if it has one."""
+    text = loc.LANGUAGE_LOOKUP.get(error.key)
+
+    if text is None:
+        return None
+
+    return text.format(*(escape(value, quote=False) for value in error.values))
+
+
+def _refusal_note(error) -> dict:
+    if error is None:
+        return gr.update(value="", visible=False)
+
+    prefix = loc.localize("training-tab-classes-refusal-prefix")
+    reason = _explained(error) or escape(str(error), quote=False)
+
+    return gr.update(value=f"⚠️ **{prefix}** {reason}", visible=True)
 
 
 @gu.gui_runtime_error_handler
@@ -175,14 +233,12 @@ def start_training(
                 audio_speed=gu.slider_to_value(audio_speed),
             )
     except TrainingInputError as e:
-        text = loc.LANGUAGE_LOOKUP.get(e.key)
+        text = _explained(e)
 
         if text is None:
             raise
 
-        values = (escape(value, quote=False) for value in e.values)
-
-        raise gr.Error(text.format(*values)) from None
+        raise gr.Error(text) from None
 
     if len(history.epoch) < epochs:
         gr.Info(loc.localize("training-tab-early-stoppage-msg"))
@@ -246,37 +302,8 @@ def build_train_tab() -> None:
                 elem_classes="path-textbox",
             )
 
-        directory_input = gr.List(
-            headers=[
-                loc.localize("training-tab-classes-dataframe-column-classes-header")
-            ],
-            interactive=False,
-            visible=False,
-            max_height=_GRID_MAX_HEIGHT,
-            buttons=[],
-        )
-
-        def select_directory(state_key):
-            @gu.gui_runtime_error_handler
-            def selection_fn():
-                result = select_subdirectories(state_key=state_key)
-
-                if result[0]:
-                    return (
-                        result[0],
-                        result[0],
-                        gr.update(value=result[1], visible=True),
-                    )
-
-                return gr.update(), gr.update(), gr.update()
-
-            return selection_fn
-
-        select_directory_btn.click(
-            select_directory("train-data-dir"),
-            outputs=[input_directory_state, selected_input_textbox, directory_input],
-            show_progress="hidden",
-        )
+        refusal_note = gr.Markdown(visible=False, padding=True)
+        directory_input = _class_table()
 
         with gr.Group(), gr.Row(equal_height=True):
             select_test_directory_btn = gr.Button(
@@ -296,18 +323,60 @@ def build_train_tab() -> None:
                 rtl=True,
             )
 
-        test_directory_input = gr.List(
-            headers=[
-                loc.localize("training-tab-classes-dataframe-column-classes-header")
-            ],
-            interactive=False,
-            visible=False,
-            max_height=_GRID_MAX_HEIGHT,
-            buttons=[],
-        )
+        test_directory_input = _class_table()
 
+        @gu.gui_runtime_error_handler
+        def select_training_data(test_dir):
+            folder = gu.select_folder(state_key="train-data-dir")
+
+            if not folder:
+                return gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.skip()
+
+            recordings = folders.recordings_per_folder(folder)
+            test_table = gr.skip()
+
+            if test_dir:
+                # The test folder can be gone since it was picked.
+                with contextlib.suppress(OSError):
+                    test_table = _shown(folders.classes_of_test_data(test_dir, folder))
+
+            return (
+                folder,
+                folder,
+                _refusal_note(folders.training_refusal(folder, recordings)),
+                _shown(folders.training_classes(recordings)),
+                test_table,
+            )
+
+        @gu.gui_runtime_error_handler
+        def select_test_data(data_dir):
+            folder = gu.select_folder(state_key="test-data-dir")
+
+            if not folder:
+                return gr.skip(), gr.skip(), gr.skip()
+
+            try:
+                classes = folders.classes_of_test_data(folder, data_dir)
+            except OSError:
+                classes = folders.classes_of_test_data(folder, None)
+
+            return folder, folder, _shown(classes)
+
+        select_directory_btn.click(
+            select_training_data,
+            inputs=test_data_dir_state,
+            outputs=[
+                input_directory_state,
+                selected_input_textbox,
+                refusal_note,
+                directory_input,
+                test_directory_input,
+            ],
+            show_progress="hidden",
+        )
         select_test_directory_btn.click(
-            select_directory("test-data-dir"),
+            select_test_data,
+            inputs=input_directory_state,
             outputs=[test_data_dir_state, selected_test_textbox, test_directory_input],
             show_progress="hidden",
         )
@@ -508,11 +577,12 @@ def build_train_tab() -> None:
                     show_progress="hidden",
                 )
 
-            def cache_mode_updates(value, data_dir, test_data_dir):
+            def cache_mode_updates(value, data_dir, test_data_dir, refusal):
                 return (
                     gr.update(visible=value == "save"),
                     gr.update(visible=value == "load"),
                     gr.update(interactive=value != "load"),
+                    gr.update(visible=value != "load" and bool(refusal)),
                     gr.update(visible=value != "load" and bool(data_dir)),
                     gr.update(interactive=value != "load"),
                     gr.update(visible=value != "load" and bool(test_data_dir)),
@@ -640,9 +710,11 @@ def build_train_tab() -> None:
                 show_progress="hidden",
             )
 
-            def on_cache_mode_change(value, data_dir, test_data_dir, crop_mode_value):
+            def on_cache_mode_change(
+                value, data_dir, test_data_dir, refusal, crop_mode_value
+            ):
                 return (
-                    *cache_mode_updates(value, data_dir, test_data_dir),
+                    *cache_mode_updates(value, data_dir, test_data_dir, refusal),
                     *clear_cache_location(),
                     on_crop_or_cache_mode_change(value, crop_mode_value),
                 )
@@ -653,12 +725,14 @@ def build_train_tab() -> None:
                     cache_mode,
                     input_directory_state,
                     test_data_dir_state,
+                    refusal_note,
                     crop_mode,
                 ],
                 outputs=[
                     new_cache_file_row,
                     load_cache_file_row,
                     select_directory_btn,
+                    refusal_note,
                     directory_input,
                     select_test_directory_btn,
                     test_directory_input,
