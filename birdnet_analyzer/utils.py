@@ -14,7 +14,8 @@ from birdnet_analyzer.logs import setup_logging
 from birdnet_analyzer.settings import seed_bundled_models, write_error_log
 
 # The libraries that report usage to their vendor unless told not to. ONNX Runtime's
-# wheels would send a device id and the path of the executable to Microsoft.
+# Linux wheels would send a device id and the path of the executable to Microsoft;
+# its Windows wheels ignore the variable.
 _TELEMETRY_OPT_OUTS = {
     "ORT_DISABLE_TELEMETRY": "1",
     "GRADIO_ANALYTICS_ENABLED": "False",

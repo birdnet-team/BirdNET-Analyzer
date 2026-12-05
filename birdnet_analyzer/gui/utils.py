@@ -2723,32 +2723,42 @@ def _prefer_theme_color_scheme(sender, _args):
         logger.warning("The window loads in the system's colours.", exc_info=True)
 
 
-def _paint_first_frame_in_theme(storage_path: str | None) -> None:
-    """Has WebView2 paint a page's first frame in the saved theme.
+def _turn_off_smartscreen(sender):
+    try:
+        sender.CoreWebView2.Settings.IsReputationCheckingRequired = False
+    except Exception:
+        logger.warning("SmartScreen checks the window's pages.", exc_info=True)
 
-    That frame follows prefers-color-scheme, not the theme in the URL. The preference
-    persists in the browser profile, so pywebview's shared default one is left alone.
+
+def _prepare_webview2(storage_path: str | None) -> None:
+    """Sets up the window's WebView2 before pywebview opens the first page.
+
+    SmartScreen goes off: left on, it sends the user's information to Microsoft,
+    and every user would have to be told so. A page's first frame is painted in the
+    saved theme: that frame follows prefers-color-scheme, not the theme in the URL.
+    The preference persists in the browser profile, so pywebview's shared default
+    one is left alone.
     """
-    if storage_path is None:
-        return
-
     try:
         from webview.platforms.edgechromium import EdgeChrome
 
         on_webview_ready = EdgeChrome.on_webview_ready
     except (ImportError, AttributeError):
-        logger.warning("The window loads in the system's colours.", exc_info=True)
+        logger.warning("The window's browser keeps its defaults.", exc_info=True)
 
         return
 
-    def on_webview_ready_with_theme(self, sender, args):
-        # pywebview navigates from this handler, so subscribe before it runs.
+    def on_webview_ready_prepared(self, sender, args):
+        # pywebview navigates from this handler, so all of this comes first.
         if args.IsSuccess:
-            sender.NavigationStarting += _prefer_theme_color_scheme
+            _turn_off_smartscreen(sender)
+
+            if storage_path is not None:
+                sender.NavigationStarting += _prefer_theme_color_scheme
 
         on_webview_ready(self, sender, args)
 
-    EdgeChrome.on_webview_ready = on_webview_ready_with_theme
+    EdgeChrome.on_webview_ready = on_webview_ready_prepared
 
 
 def _open_links_as_the_desktop_would() -> None:
@@ -2792,6 +2802,14 @@ def _open_links_as_the_desktop_would() -> None:
 
     webbrowser.register("xdg-open", None, Desktop(), preferred=True)
 
+
+# FastAPI 0.142 and newer trace, count and log every request with OpenTelemetry.
+_FASTAPI_TELEMETRY_OFF = {
+    "tracing": False,
+    "metrics": False,
+    "logs": False,
+    "auto_configure": False,
+}
 
 WINDOW_SIZE = (1300, 900)
 SMALL_SCREEN_MIN_SIZE = (800, 600)
@@ -2874,9 +2892,14 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
             theme=theme,
             prevent_thread_lock=True,
             quiet=True,
+            # The default opens a public link in hosted notebooks or by GRADIO_SHARE.
+            share=False,
+            # Not GRADIO_SERVER_NAME's: this server gives out any file on the computer.
+            server_name="127.0.0.1",
             enable_monitoring=False,
             allowed_paths=_get_win_drives() if sys.platform == "win32" else ["/"],
             footer_links=[],
+            app_kwargs={"telemetry": _FASTAPI_TELEMETRY_OFF},
         )[1]
     theme_mode = settings.theme()
     dark = theme_mode == "dark"
@@ -2911,7 +2934,7 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
 
         _WINDOW.events.shown += color_title_bar
         _WINDOW.events.loaded += color_title_bar
-        _paint_first_frame_in_theme(storage_path)
+        _prepare_webview2(storage_path)
 
     if settings.FROZEN and sys.platform == "linux":
         _open_links_as_the_desktop_would()
