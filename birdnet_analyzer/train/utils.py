@@ -18,10 +18,8 @@ from sklearn.model_selection import RepeatedStratifiedKFold
 
 from birdnet_analyzer import audio, base_models, model, model_utils, utils
 from birdnet_analyzer.config import (
-    ALLOWED_FILETYPES,
     AUTOTUNE_METRICS,
     DEFAULT_ACOUSTIC_MODEL_VERSION,
-    NON_EVENT_CLASSES,
     RANDOM_SEED,
     TRAIN_EPOCHS,
     TRAIN_PARAMS_SUFFIX,
@@ -29,6 +27,15 @@ from birdnet_analyzer.config import (
 from birdnet_analyzer.model_utils import GLOBAL_PREFETCH_RATIO
 from birdnet_analyzer.params import TRAIN_PARAMS, by_header
 from birdnet_analyzer.train.errors import TrainingInputError
+from birdnet_analyzer.train.folders import (
+    audio_files,
+    check_audio_files,
+    check_class_folders,
+    is_class,
+    recordings_per_folder,
+    too_few_files_error,
+    used_test_folders,
+)
 
 # Encode batch size per base model, measured on CPU inside a warm session: the 2.4
 # tflite interpreter re-plans on every batch-shape change, so small batches win
@@ -158,32 +165,6 @@ def _read_and_crop_file(
     return sig_splits, labels
 
 
-def _check_input_folders(audio_input: str, train_folders: list[str]):
-    """Reject training folders without supported audio files before model setup."""
-    empty_folders = []
-
-    for folder in train_folders:
-        folder_path = os.path.join(audio_input, folder)
-        has_audio_file = any(
-            entry.is_file()
-            and not entry.name.startswith(".")
-            and entry.name.rsplit(".", 1)[-1].lower() in ALLOWED_FILETYPES
-            for entry in os.scandir(folder_path)
-        )
-
-        if not has_audio_file:
-            empty_folders.append(folder)
-
-    if empty_folders:
-        folder_list = ", ".join(sorted(empty_folders))
-        raise TrainingInputError(
-            "validation-no-audio-files-in-training-folders",
-            "The following training data folders do not contain any supported audio "
-            f"files: {folder_list}",
-            folder_list,
-        )
-
-
 def _check_cache_destination(path: str):
     """Fail before the data is embedded if the cache file cannot be written."""
     if not path.endswith(".npz"):
@@ -267,39 +248,11 @@ def _load_training_data(
                 labels.append(label)
 
     labels = sorted(labels)
-    valid_labels = [
-        label
-        for label in labels
-        if label.lower() not in NON_EVENT_CLASSES and not label.startswith("-")
-    ]
+    valid_labels = [label for label in labels if is_class(label)]
     is_binary = len(valid_labels) == 1
     is_multi_label = len(valid_labels) > 1 and any("," in f for f in train_folders)
 
-    if not valid_labels:
-        raise TrainingInputError(
-            "validation-no-class-folders-in-training-data",
-            f"No class folders were found in {audio_input}. Put the recordings of "
-            "each class into a subfolder named after the class. Folders named Noise, "
-            'Other, Background or Silence and folders whose name starts with "-" do '
-            "not count as classes.",
-            audio_input,
-        )
-
-    if is_binary:
-        if any(f for f in train_folders if f.startswith("-")):
-            raise TrainingInputError(
-                "validation-no-negative-samples-in-binary-classification",
-                'Folders whose name starts with "-" can only be used with two or '
-                "more classes. With a single class, put the recordings without it "
-                "into a folder named Noise, Other, Background or Silence.",
-            )
-        if not any(f for f in train_folders if f.lower() in NON_EVENT_CLASSES):
-            raise TrainingInputError(
-                "validation-non-event-samples-required-in-binary-classification",
-                "Training a single class also needs recordings without it. Add a "
-                "folder named Noise, Other, Background or Silence with such "
-                "recordings next to the class folder.",
-            )
+    check_class_folders(audio_input, train_folders)
 
     if is_multi_label and upsampling_ratio > 0 and upsampling_mode != "repeat":
         raise TrainingInputError(
@@ -307,7 +260,7 @@ def _load_training_data(
             "Only repeat-upsampling is available for multi-label",
         )
 
-    _check_input_folders(audio_input, train_folders)
+    check_audio_files(recordings_per_folder(audio_input, train_folders))
 
     if save_cache_to:
         _check_cache_destination(save_cache_to)
@@ -370,25 +323,13 @@ def _load_training_data(
                 label_vector = np.zeros((len(valid_labels),), dtype="float32")
 
                 for label in utils.parse_folder_labels(folder):
-                    if label.lower() not in NON_EVENT_CLASSES and not label.startswith(
-                        "-"
-                    ):
+                    if is_class(label):
                         label_vector[valid_labels.index(label)] = 1
                     elif label.startswith("-") and label[1:] in valid_labels:
                         # Negative labels need to be contained in the valid labels
                         label_vector[valid_labels.index(label[1:])] = -1
 
-                files = list(
-                    filter(
-                        os.path.isfile,
-                        (
-                            os.path.join(data_path, folder, f)
-                            for f in sorted(os.listdir(os.path.join(data_path, folder)))
-                            if not f.startswith(".")
-                            and f.rsplit(".", 1)[-1].lower() in ALLOWED_FILETYPES
-                        ),
-                    )
-                )
+                files = audio_files(os.path.join(data_path, folder))
 
                 num_files_processed = 0
 
@@ -462,13 +403,10 @@ def _load_training_data(
             )
 
         if test_data and test_data != audio_input:
-            test_folders = sorted(utils.list_subdirectories(test_data))
-            allowed_test_folders = [
-                folder
-                for folder in test_folders
-                if folder in train_folders and not folder.startswith("-")
-            ]
-            x_test, y_test, _ = load_data(test_data, allowed_test_folders)
+            x_test, y_test, _ = load_data(
+                test_data,
+                used_test_folders(utils.list_subdirectories(test_data), train_folders),
+            )
         else:
             x_test = np.array([])
             y_test = np.array([])
@@ -707,12 +645,7 @@ def _check_validation_files(y: np.ndarray, files: np.ndarray, labels) -> None:
     validated = ~negative & ~alone
 
     if not (np.any(has_one[validated]) and np.any(has_zero[validated])):
-        raise TrainingInputError(
-            "validation-too-few-files-to-validate",
-            "Too few files to validate on. At least one class needs two or more "
-            "files, and a classifier for a single class also needs two or more "
-            "non-event files.",
-        )
+        raise too_few_files_error()
 
     if np.any(alone):
         rows = np.flatnonzero(alone)[np.unique(keys[alone], return_index=True)[1]]

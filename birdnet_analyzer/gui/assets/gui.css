@@ -195,8 +195,13 @@ audio.standard-player {
     resize: none;
 }
 
-.block.model-facts-warning {
-    background: var(--error-background-fill);
+.dark {
+    --notice-background-fill: #45171a;
+}
+
+.block.model-facts-warning,
+.block.training-refusal {
+    background: var(--notice-background-fill, var(--error-background-fill));
     border: 1px solid var(--error-border-color);
     padding: var(--spacing-lg) var(--spacing-xl);
 }
