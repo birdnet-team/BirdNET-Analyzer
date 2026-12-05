@@ -93,7 +93,7 @@ def _refusal_note(error) -> dict:
     prefix = loc.localize("training-tab-classes-refusal-prefix")
     reason = _explained(error) or escape(str(error), quote=False)
 
-    return gr.update(value=f"⚠️ **{prefix}** {reason}", visible=True)
+    return gr.update(value=f"**{prefix}** {reason}", visible=True)
 
 
 @gu.gui_runtime_error_handler
@@ -302,7 +302,7 @@ def build_train_tab() -> None:
                 elem_classes="path-textbox",
             )
 
-        refusal_note = gr.Markdown(visible=False, padding=True)
+        refusal_note = gr.Markdown(visible=False, elem_classes="training-refusal")
         directory_input = _class_table()
 
         with gr.Group(), gr.Row(equal_height=True):
