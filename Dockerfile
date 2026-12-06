@@ -1,12 +1,8 @@
-# Match the Python version used to build the release (see publish.yml / CI matrix)
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 # uv installs the (large scientific) dependency tree far faster than pip via
 # parallel downloads and a faster resolver. Pin the version for reproducibility.
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv
-
-# Install required packages while keeping the image small
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -16,8 +12,8 @@ WORKDIR /app
 # wheels.
 #
 # On x86_64, replace the default TensorFlow build with the CPU-only wheel:
-# BirdNET-Analyzer runs inference on CPU (the default 3.0 model on ONNX Runtime,
-# 2.4 and custom classifiers through tf.lite), so the GPU kernels bundled in the default
+# BirdNET-Analyzer never runs TensorFlow on a GPU (the default 3.0 model runs on ONNX
+# Runtime, 2.4 and custom classifiers through tf.lite), so the GPU kernels bundled in the default
 # x86_64 wheel (~360 MB) are dead weight. tensorflow-cpu is only published for x86_64
 # (no linux/arm64 wheel exists), and the arm64 tensorflow wheel ships no GPU
 # kernels anyway, so on arm64 we keep the default build. TARGETARCH is provided

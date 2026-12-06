@@ -84,6 +84,20 @@ def test_only_the_chosen_limit_is_shown(appdir, handler, limit_mode, shown):
     assert (number.visible, percent.visible) == shown
 
 
+@pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])
+def test_a_picked_folder_is_kept_and_a_cancelled_pick_changes_nothing(
+    appdir, handler, monkeypatch, picked
+):
+    dialogs = {"segments-audio-dir": picked}
+    monkeypatch.setattr(gu, "select_folder", lambda state_key: dialogs[state_key])
+    select = handler(
+        gui_segments.build_segments_tab, "select_directory_to_state_and_tb"
+    )
+    unchanged = (gr.update(), gr.update())
+
+    assert select("segments-audio-dir") == ((picked, picked) if picked else unchanged)
+
+
 def test_a_failing_folder_pick_is_logged_and_shown(appdir, handler, monkeypatch):
     logged = []
     monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
@@ -91,7 +105,7 @@ def test_a_failing_folder_pick_is_logged_and_shown(appdir, handler, monkeypatch)
     def fail(*args, **kwargs):
         raise OSError("disk")
 
-    monkeypatch.setattr(gu, "select_directory", fail)
+    monkeypatch.setattr(gu, "select_folder", fail)
     select = handler(
         gui_segments.build_segments_tab, "select_directory_to_state_and_tb"
     )

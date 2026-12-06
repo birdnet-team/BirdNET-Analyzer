@@ -2,6 +2,8 @@
 <html>
 
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BirdNET Projects Map</title>
     <link rel="icon" href="_static/birdnet-icon.ico" type="image/x-icon">
     <!-- Bootstrap CSS -->
@@ -65,8 +67,14 @@
 
         // Set map height based on window height
         var mapHeight = $(window).height() - $('#footer').height() - $('#header').height() - 40;
-        $('#map').height(mapHeight);
-        $('#projects-list').height(mapHeight);
+        if ($(window).width() < 768) {
+            // Map and list are stacked: both stay on one screen.
+            $('#map').height(Math.round(mapHeight * 0.55));
+            $('#projects-list').height(Math.round(mapHeight * 0.45));
+        } else {
+            $('#map').height(mapHeight);
+            $('#projects-list').height(mapHeight);
+        }
 
         // Initialize the map
         var map = L.map('map').setView([15.0, 0], 3);

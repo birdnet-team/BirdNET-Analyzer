@@ -3,6 +3,7 @@ import os
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from birdnet_analyzer import utils
 
@@ -51,13 +52,88 @@ def _mesh(figure):
     return figure.axes[0].collections[0].get_array()
 
 
-def test_a_short_clip_is_drawn_frame_by_frame():
-    sr = 48000
-    figure = utils.spectrogram_from_audio(
-        np.zeros(sr * 3, dtype="float32"), sr, fig_num="spec", fig_size=(20, 4)
-    )
+def test_a_short_silent_clip_is_drawn_frame_by_frame_in_one_color(tmp_path):
+    path = str(tmp_path / "clip.wav")
+    sf.write(path, np.zeros(48000 * 3), 48000)
 
-    assert _mesh(figure).shape[1] == 1 + sr * 3 // 512
+    figure = utils.spectrogram_from_file(path, fig_num="spec", fig_size=(20, 4))
+    mesh = _mesh(figure)
+
+    assert mesh.shape[1] == 1 + 48000 * 3 // 512
+    assert np.abs(mesh).max() < 1e-3
+
+
+def _quiet_sweep_with_a_gap():
+    t = np.arange(48000) / 48000
+    # 70 dB below full scale: a quiet call must stay above the floor of the dB scale.
+    sweep = 3e-4 * np.sin(2 * np.pi * (500 * t + 9750 * t**2))
+
+    return np.where((t < 0.5) | (t >= 0.75), sweep, 0).astype("float32")
+
+
+# Taken from librosa 0.11.0.
+@pytest.mark.parametrize(
+    ("top_db", "lowest", "cells"),
+    [
+        (
+            30,
+            -30,
+            {
+                (4, 0): -9.92,
+                (8, 0): -17.69,
+                (59, 32): -14.53,
+                (2, 128): -30,
+                (211, 128): -13.4,
+                (213, 128): -5.74,
+            },
+        ),
+        (80, -71.366, {(100, 80): -71.37, (2, 128): -59.28}),
+    ],
+    ids=["30 dB", "80 dB"],
+)
+def test_a_spectrogram_is_drawn_as_the_settings_say(top_db, lowest, cells):
+    figure = utils.spectrogram_from_audio(
+        _quiet_sweep_with_a_gap(),
+        48000,
+        fig_num="settings",
+        fig_size="auto",
+        n_fft=512,
+        hop_length=375,
+        top_db=top_db,
+        colormap="magma",
+        freq_scale="log",
+    )
+    figure.canvas.draw()
+    ax = figure.axes[0]
+    mesh = _mesh(figure)
+    in_axes = ax.transData + ax.transAxes.inverted()
+
+    assert mesh.shape == (257, 129)
+    assert (mesh.min(), mesh.max()) == pytest.approx((lowest, 0), abs=1e-3)
+    assert [mesh[cell] for cell in cells] == pytest.approx([*cells.values()], abs=0.01)
+    assert [
+        in_axes.transform((0, hz))[1] for hz in (100, 1000, 10000)
+    ] == pytest.approx([0.2275, 0.5519, 0.8764], abs=1e-3)
+    assert ax.get_xlim() == pytest.approx((-0.5, 128.5))
+    assert ax.get_ylim() == pytest.approx((0, 24000), abs=50)
+    assert ax.collections[0].get_clim() == pytest.approx((lowest, 0), abs=1e-3)
+    assert ax.collections[0].get_cmap().name == "magma"
+
+
+def test_the_frequency_axis_is_labelled_in_kilohertz():
+    figure = utils.spectrogram_from_audio(
+        _quiet_sweep_with_a_gap(), 48000, fig_num="labelled", show_freq_axis=True
+    )
+    ax = figure.axes[0]
+
+    assert ax.get_ylabel() == "Frequency (kHz)"
+    assert "10" in [label.get_text() for label in ax.get_yticklabels()]
+    assert list(ax.get_xticks()) == []
+
+
+def test_a_signal_with_a_sample_that_is_not_finite_is_not_drawn():
+    with pytest.raises(ValueError, match="finite"):
+        utils.spectrogram_from_audio(np.array([0, np.nan]), 48000)
 
 
 def test_a_folder_scan_offers_only_formats_the_analysis_reads(tmp_path):

@@ -38,7 +38,7 @@ def note(*keys) -> str:
 
 def statuses(handler) -> tuple[dict, str]:
     on_tab_select = handler(gu.build_settings, "on_tab_select")
-    _error_log, rows, info = on_tab_select(SimpleNamespace(selected=True))
+    _error_log, rows, info, _details = on_tab_select(SimpleNamespace(selected=True))
 
     return {row[0]: row[2] for row in rows}, info
 

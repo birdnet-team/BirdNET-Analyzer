@@ -13,6 +13,7 @@ from importlib.metadata import version as _dist_version
 
 sys.path.insert(0, os.path.abspath("."))
 sys.path.insert(1, os.path.abspath(".."))
+sys.path.insert(2, os.path.abspath("_ext"))
 
 project = "BirdNET-Analyzer"
 copyright = "%Y, BirdNET-Team"
@@ -29,7 +30,12 @@ except PackageNotFoundError:
 extensions = [
     "sphinx.ext.intersphinx",
     "sphinxarg.ext",
+    "bn_nav",
+    "bn_markup",
 ]
+
+# Quotes and ellipses only: a converted "--" turns option names into dashes.
+smartquotes_action = "qe"
 
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
@@ -43,19 +49,18 @@ exclude_patterns = ["_build", "_site", "Thumbs.db", ".DS_Store"]
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
-# :github_url: is meta data used to force the "Edit on GitHub" link to point to the exact url.
-# https://sphinx-rtd-theme.readthedocs.io/en/stable/configuring.html#file-wide-metadata
-rst_prolog = ":github_url: https://github.com/birdnet-team/BirdNET-Analyzer\n"
-html_theme = "sphinx_rtd_theme"
+html_theme = "birdnet"
+html_theme_path = ["_themes"]
+html_title = "BirdNET-Analyzer documentation"
 html_favicon = "_static/birdnet-icon.ico"
-html_logo = "_static/birdnet_logo.png"
 html_static_path = ["_static"]
-html_css_files = ["css/custom.css"]
 # Version switcher served from the gh-pages site root (docs/_site/switcher.js).
 # One shared copy serves every published version; the script shows nothing on
-# pages that are not under the published site (e.g. local builds).
+# pages that are not under the published site (e.g. local builds). The docs
+# workflow replaces this list for release builds, so the theme loads its own
+# scripts from its templates.
 html_js_files = ["https://birdnet-team.github.io/BirdNET-Analyzer/switcher.js"]
-html_theme_options = {"style_external_links": True, "navigation_depth": 2}
+html_permalinks_icon = "#"
 html_show_sourcelink = False
 html_show_sphinx = False
 html_extra_path = ["projects.html", "projects_data.js"]

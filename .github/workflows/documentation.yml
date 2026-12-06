@@ -29,7 +29,7 @@ on:
         description: "Python to build with (3.11 for tags pinning tensorflow 2.15)"
         required: false
         type: string
-        default: "3.13"
+        default: "3.14"
 
 permissions:
   contents: write
@@ -101,12 +101,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           # Old tags pin dependencies that have no wheels for current Python.
-          python-version: ${{ inputs.python_version || '3.13' }}
+          python-version: ${{ inputs.python_version || '3.14' }}
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.0.1
         with:
           # Re-enabling needs a cache-suffix, or this key collides with the
-          # ubuntu/3.13 test job's.
+          # ubuntu/3.14 test job's.
           enable-cache: false
       - name: Install dependencies
         run: uv pip install --system .[docs]
@@ -125,6 +125,13 @@ jobs:
           fi
           # Doctrees in a temp dir so they don't end up in the deployed site.
           sphinx-build -E -d "$RUNNER_TEMP/doctrees" $EXTRA docs _build
+      - name: Upload the pages of a pull request for viewing
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview
+          path: _build
+          retention-days: 14
       - name: Check out site chrome from main
         if: ${{ steps.target.outputs.dest != '' }}
         uses: actions/checkout@v7

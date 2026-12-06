@@ -45,14 +45,22 @@ can be judged from the diff text alone.
 - **A cancelled "Tests" run is not a failure.** `ci.yml` sets
   `cancel-in-progress` for pull requests, so pushing a new commit kills the run for
   the previous one. Judge the newest run for the head SHA, not a cancelled older one.
-- **Windows jobs take roughly three times as long as Linux** (about 6 minutes vs 2).
-  That is the runner, not a performance regression introduced by the PR.
+- **A PR without new tests is not a defect.** There is no coverage goal (`AGENTS.md`,
+  "Tests"). Ask for a test only where the change fixes something a user would notice
+  and no existing test fails for it. Do flag a test that retests the `birdnet` library,
+  a second real-model run for a variation the model never sees, and one test per
+  branch of a fix.
+- **macOS and Windows jobs take about twice as long as Linux ones.** That is the
+  runner, not a performance regression introduced by the PR. They also leave out
+  `tests/train/test_export.py`, so a change to the classifier exports is tested on the
+  Linux jobs only.
 - **Model downloads dominate a cold run.** The `birdnet` dependency fetches roughly
   120 MB (acoustic), 35 MB (geo) and 380 MB (perch-v2) on first use, cached via
-  `BIRDNET_APP_DATA`. Editing `pyproject.toml` changes the cache key, though the
-  prefix restore-key usually still hits. A slow job or a test tripping the 120s
-  per-test timeout right after a dependency change is expected, and is not evidence
-  that the PR made the code slower.
+  `BIRDNET_APP_DATA`. The cache key follows the installed `birdnet` and the model
+  list in `ci.yml`, and no older entry is restored, so the first run after a
+  `birdnet` release or an edit of that list downloads every model in every job. A
+  slow job or a test tripping the 120s per-test timeout right after a dependency
+  change is expected, and is not evidence that the PR made the code slower.
 - **Style and formatting are ruff's job** (line length 88). Do not comment on
   formatting, import order, or quote style that the pinned ruff version already
   governs.

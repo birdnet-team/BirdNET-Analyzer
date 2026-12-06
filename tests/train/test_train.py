@@ -31,6 +31,8 @@ def test_train_cli_accepts_full_parser_surface(mock_train_model, tmp_path):
             "smart",
             "--birdnet",
             "2.4",
+            "--device",
+            "gpu:1",
             "-o",
             classifier_output,
             "--epochs",
@@ -102,6 +104,7 @@ def test_train_cli_accepts_full_parser_surface(mock_train_model, tmp_path):
     assert call_kwargs["autotune"] is True
     assert call_kwargs["autotune_metric"] == "val_AUROC"
     assert call_kwargs["birdnet"] == "2.4"
+    assert call_kwargs["device"] == "GPU:1"
 
 
 @pytest.mark.timeout(300)
@@ -241,10 +244,11 @@ def test_hidden_units_at_the_default_learning_rate_draw_a_warning(
     assert ("without hidden units" in caplog.text) is warned
 
 
-def test_the_api_and_the_cli_default_to_the_same_number_of_autotune_folds():
-    api_default = inspect.signature(train).parameters["autotune_n_splits"].default
+@pytest.mark.parametrize("argument", ["autotune_n_splits", "device"])
+def test_the_api_and_the_cli_have_the_same_default(argument):
+    api_default = inspect.signature(train).parameters[argument].default
 
-    assert api_default == train_parser().get_default("autotune_n_splits")
+    assert api_default == train_parser().get_default(argument)
 
 
 def test_val_loss_is_not_an_autotune_metric_on_the_cli():

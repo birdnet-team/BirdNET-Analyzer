@@ -218,22 +218,85 @@ def test_analyze_all_files_already_completed(env):
     assert not (env["output_dir"] / JOURNAL_DIRNAME).exists()
 
 
-def test_changed_params_invalidate_resume_state(env):
+@pytest.mark.parametrize(
+    ("before", "after", "started_over"),
+    [
+        ({"min_conf": 0.25}, {"min_conf": 0.5}, True),
+        ({"batch_size": 1}, {"batch_size": 16}, False),
+        ({"device": "GPU"}, {}, True),
+        (
+            {"device": "GPU", "batch_size": 16},
+            {"device": "GPU", "batch_size": 64},
+            True,
+        ),
+    ],
+    ids=["min_conf", "batch size on the CPU", "device", "batch size on a GPU"],
+)
+def test_only_settings_that_change_the_scores_invalidate_resume_state(
+    env, monkeypatch, before, after, started_over
+):
+    import onnxruntime
+
+    monkeypatch.setattr(
+        onnxruntime,
+        "get_available_providers",
+        lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+    )
     fake, _ = make_fake_run_inference(crash_after=2)
 
     with (
         patch("birdnet_analyzer.model_utils.run_inference", fake),
         pytest.raises(RuntimeError, match="simulated crash"),
     ):
-        run_analyze(env, min_conf=0.25)
+        run_analyze(env, **before)
 
     fake, calls = make_fake_run_inference()
 
     with patch("birdnet_analyzer.model_utils.run_inference", fake):
-        run_analyze(env, min_conf=0.5)
+        run_analyze(env, **after)
 
-    assert len(calls[0]) == 4
+    assert len(calls[0]) == (4 if started_over else 2)
     assert not (env["output_dir"] / JOURNAL_DIRNAME).exists()
+
+
+_DEFAULT_PARAMS_OF_3_0_0 = {
+    "audio_speed": 1.0,
+    "birdnet": "3.0",
+    "cc_species_list": None,
+    "classifier": None,
+    "fmax": 15000,
+    "fmin": 0,
+    "lat": None,
+    "locale": "en_us",
+    "lon": None,
+    "min_conf": 0.25,
+    "model": "birdnet",
+    "overlap": 0,
+    "sensitivity": 1.0,
+    "sf_thresh": 0.03,
+    "slist": None,
+    "top_n": None,
+    "week": None,
+}
+
+
+def test_an_analysis_interrupted_under_3_0_0_continues(env):
+    audio_input = os.path.normcase(os.path.normpath(os.path.abspath(env["input_dir"])))
+    journal = ResumeJournal.open(
+        env["output_dir"],
+        {**_DEFAULT_PARAMS_OF_3_0_0, "audio_input": audio_input},
+        n_files_total=4,
+    )
+
+    for file in env["files"][:2]:
+        journal.on_file_complete(FakeResult([file], detection_rows(file)))
+
+    fake, calls = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env)
+
+    assert set(calls[0]) == set(env["files"][2:])
 
 
 def test_analyze_with_invalid_file_completes_and_cleans_up(env):

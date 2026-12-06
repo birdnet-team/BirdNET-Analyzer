@@ -46,17 +46,6 @@ These are some highlights, make sure to check them out!
 
         | Learn more at: `BirdWeather.com <https://app.birdweather.com/>`_
     
-    * - .. image:: _static/birdnetlib.png
-            :alt: birdnetlib
-            :align: center
-            :target: https://joeweiss.github.io/birdnetlib/
-
-      - | **birdnetlib**
-
-        A python api for BirdNET-Analyzer and BirdNET-Lite. ``birdnetlib`` provides a common interface for BirdNET-Analyzer and BirdNET-Lite.
-
-        | Learn more at: `github.io/birdnetlib <https://joeweiss.github.io/birdnetlib/>`_
-    
     * - .. image:: _static/ecopi.png
             :alt: ecoPi:Bird
             :align: center
@@ -137,7 +126,7 @@ These are some highlights, make sure to check them out!
 
       - | **FaunaNet**
 
-        faunanet provides a platform for bioacoustics research projects and is an extension of Birdnet-Analyzer based on birdnetlib.
+        faunanet provides a platform for bioacoustics research projects and is an extension of BirdNET-Analyzer.
         faunanet is written in pure Python and is developed by the Scientific Software Center at the University of Heidelberg, Germany.
 
         | Learn more at: `faunanet <https://github.com/ssciwr/faunanet>`_

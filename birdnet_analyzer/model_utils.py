@@ -468,6 +468,95 @@ def effective_sensitivity(sensitivity: float, model: str) -> float:
     return 1.0
 
 
+_GPU_DOCS = "https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/gpu.html"
+
+
+def parse_device(device: str) -> str:
+    """``device`` in the form the library takes: "CPU", "GPU" or "GPU:<index>".
+
+    Raises:
+        ValueError: ``device`` is none of these, in any case.
+    """
+    canonical = device.strip().upper()
+    name, colon, index = canonical.partition(":")
+
+    if (name == "CPU" and not colon) or (
+        name == "GPU" and (not colon or index.isdigit())
+    ):
+        return canonical
+
+    raise ValueError(f"Unknown device {device!r}: use CPU, GPU or GPU:<index>.")
+
+
+def effective_device(
+    device: str, model: str, version: str, classifier: str | None = None
+) -> str:
+    """The device the model will run on.
+
+    For a GPU, the library starts its processes with spawn from then on, unless
+    ``BIRDNET_START_METHOD`` is set.
+
+    Raises:
+        ValueError: ``device`` is unknown, a model other than BirdNET 3.0 is to run on
+            a GPU, or the installed ONNX Runtime cannot use the GPU.
+    """
+    device = parse_device(device)
+
+    if device == "CPU":
+        return device
+
+    if classifier:
+        other_model = "A custom classifier"
+    elif model == "perch":
+        other_model = "Perch"
+    elif version != "3.0":
+        other_model = f"BirdNET {version}"
+    else:
+        _require_onnxruntime_gpu()
+        # A process forked after TensorFlow has looked for GPUs in this one, as the
+        # fit of a training does, cannot use the card.
+        os.environ.setdefault("BIRDNET_START_METHOD", "spawn")
+        return device
+
+    raise ValueError(
+        f"Only BirdNET 3.0 runs on a GPU. {other_model} runs on the CPU: "
+        "leave out the device or set it to CPU."
+    )
+
+
+def _require_onnxruntime_gpu() -> None:
+    try:
+        import onnxruntime
+
+        providers = onnxruntime.get_available_providers()
+    except (ImportError, AttributeError):
+        providers = []
+
+    if "CUDAExecutionProvider" in providers:
+        return
+
+    import sys
+
+    from birdnet_analyzer import settings
+
+    if sys.platform == "darwin":
+        raise ValueError("On a Mac, BirdNET-Analyzer runs on the CPU only.")
+
+    if settings.FROZEN:
+        raise ValueError(
+            "This installation of BirdNET-Analyzer can only use the CPU. To use an "
+            f"NVIDIA GPU, install the Python package as {_GPU_DOCS} describes."
+        )
+
+    raise ValueError(
+        "The installed ONNX Runtime cannot use an NVIDIA GPU. Run 'pip uninstall -y "
+        "onnxruntime onnxruntime-gpu', then 'pip install onnxruntime-gpu==1.26.0', the "
+        "last release built for CUDA 12. Installing or upgrading BirdNET-Analyzer "
+        "installs the CPU build again, which then hides the GPU build. More on "
+        f"{_GPU_DOCS}"
+    )
+
+
 def validate_min_conf(min_conf: float) -> None:
     """Rejects confidence thresholds outside [0, 1).
 
@@ -502,10 +591,16 @@ def run_inference(
     classifier: str | None = None,
     cc_species_list: str | None = None,
     strict_species_list: bool = False,
+    device: str = "CPU",
     callback: Callable[[AcousticProgressStats], None] | None = None,
     on_file_complete: Callable[[AcousticFilePredictionResult], None] | None = None,
 ) -> AcousticFilePredictionResult:
     english_species = None
+
+    if device != "CPU" and n_workers is None:
+        # The library's default, a worker per CPU core, puts a copy of the model on
+        # the card for each of them.
+        n_workers = 1
 
     if classifier:
         if not cc_species_list:
@@ -577,6 +672,7 @@ def run_inference(
         apply_sigmoid=model != "perch",
         apply_softmax=model == "perch",
         max_n_files=len(input_files),
+        device=device,
         on_file_complete=on_file_complete,
     ) as session:
         _register_session(session)

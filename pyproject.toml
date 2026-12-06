@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
@@ -32,7 +33,6 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "librosa>=0.11",
     "tensorflow>=2.20",
     "keras",
     # ONNX runtime backs 3.0 acoustic + geo inference: no TensorFlow load, faster.
@@ -40,7 +40,8 @@ dependencies = [
     "onnxruntime>=1.18.0",
     "numpy",
     "scipy",
-    "soundfile",
+    "soundfile>=0.12.1",
+    "soxr>=1.0.0",
     "scikit-learn",
     # parquet result tables; macOS needs >=22 for https://github.com/apache/arrow/issues/40088
     "pyarrow;platform_system!='Darwin'",
@@ -65,9 +66,9 @@ gui = [
     "qtpy;platform_system=='Linux'",
     "PySide6;platform_system=='Linux'",
 ]
-embeddings = ["perch-hoplite>=1.0.1,<2.0.0", "ml-collections"]
+embeddings = ["perch-hoplite>=1.0.1,<1.0.3", "ml-collections"]
 all = ["birdnet-analyzer[gui]"]
-docs = ["sphinx", "sphinx-rtd-theme", "sphinx-argparse"]
+docs = ["sphinx>=7.3", "sphinx-argparse"]
 tests = ["pytest", "pytest-timeout"]
 gui-tests = ["birdnet-analyzer[tests]", "gradio==6.30.0"]
 dev = ["birdnet_analyzer[tests]", "birdnet_analyzer[docs]", "ruff==0.15.10"]
@@ -122,7 +123,6 @@ testpaths = ["tests"]
 pythonpath = ["birdnet_analyzer"]
 timeout = 120
 filterwarnings = [
-    "ignore::DeprecationWarning:audioread.*",
     "ignore::UserWarning:sklearn.*",
 ]
 
@@ -178,3 +178,8 @@ ignore = [
     "RUF015",
     "PD002",
 ]
+
+# perch-hoplite installs librosa, so the tests pass with an import that a plain
+# install of the package does not have.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+librosa.msg = "Not a dependency. Read audio with birdnet_analyzer.audio."

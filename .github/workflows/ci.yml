@@ -13,19 +13,21 @@ on:
 
 concurrency:
   group: "${{ github.event.pull_request.number }}-${{ github.ref_name }}-${{ github.workflow }}"
-  # Superseded PR runs are safe to cancel; a merge's CI on main is not.
+  # Superseded PR runs are safe to cancel; a merge's CI on main is not. GitHub
+  # still drops a merge's pending run when a newer one queues up behind it.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   running-tests:
     runs-on: ${{ matrix.os }}
     # Backstop for a wedged run - a hung download or a native deadlock that
-    # pytest-timeout cannot interrupt. Healthy jobs finish in ~2-6 min.
-    timeout-minutes: 30
+    # pytest-timeout cannot interrupt. The tests have taken 24 min on macOS and
+    # the model download before them 17.
+    timeout-minutes: 50
     env:
       # birdnet skips models already present, so a restored cache avoids re-fetching
-      # them from tuc.cloud. Under the workspace because job-level env can use
-      # `github.workspace` but not `runner`.
+      # them. Under the workspace because job-level env can use `github.workspace`
+      # but not `runner`.
       BIRDNET_APP_DATA: ${{ github.workspace }}/.birdnet-app-data
       # acoustic 3.0 + geo 3.0 ONNX are the default analyze path; acoustic 2.4 TF
       # is what embeddings and custom classifiers load, and geo 2.4 TF limits a 2.4
@@ -37,8 +39,13 @@ jobs:
       # One slow runner must not cancel the other lanes' results.
       fail-fast: false
       matrix:
+        # Every system once, on the Python the installers and the Docker image ship;
+        # the oldest supported Python where a run is cheapest.
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.14"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,38 +60,48 @@ jobs:
           # Must be explicit: the default ("auto") caches on hosted runners.
           # Restoring ~0.7 GB costs about what re-downloading the wheels does.
           enable-cache: false
+      - name: Install dependencies
+        run: uv pip install --system .[embeddings,train,tests,gui-tests]
       - name: Resolve model cache key
         id: models
         shell: bash
         run: |
           python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import hashlib, os, re, tomllib
+          import hashlib, os, re
+          from importlib.metadata import distribution
 
-          deps = tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]
-          pin = next(d for d in deps if re.match(r"birdnet\s*[=<>!~;\[]", d))
-          models = hashlib.sha256(os.environ["PREDOWNLOAD"].encode()).hexdigest()[:12]
-          print("key=" + re.sub(r"[^A-Za-z0-9._-]", "_", pin) + "-" + models)
+          dist = distribution("birdnet")
+          # Only a git or archive install has one, and there the version alone
+          # does not say which code is installed.
+          source = dist.read_text("direct_url.json") or ""
+          contents = hashlib.sha256((source + os.environ["PREDOWNLOAD"]).encode()).hexdigest()[:12]
+          print("key=" + re.sub(r"[^A-Za-z0-9._-]", "_", "birdnet==" + dist.version) + "-" + contents)
           EOF
       # Must stay after checkout: the path is gitignored, and checkout's default
       # `clean` (`git clean -ffdx`) would delete the restored models.
-      - name: Cache birdnet models
-        uses: actions/cache@v6
+      - name: Restore birdnet models
+        id: models-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BIRDNET_APP_DATA }}
-          # An exact hit skips the save, so the key has to cover everything that
-          # decides the contents - the birdnet pin and the model list. The files
-          # are identical across Python versions, so all matrix jobs on an OS
-          # share one entry, and birdnet re-fetches only what a prefix hit missed.
-          key: birdnet-models-${{ runner.os }}-${{ steps.models.outputs.key }}
-          restore-keys: |
-            birdnet-models-${{ runner.os }}-
-      - name: Install dependencies
-        run: uv pip install --system .[embeddings,train,tests,gui-tests]
-      # Outside pytest: a cold download can exceed the per-test 120s timeout, and
-      # being killed mid-download would cache a truncated model.
+          # An exact hit skips the save below, so the key has to cover everything
+          # that decides the contents - the installed birdnet and the model list.
+          # The files are identical across Python versions, so all matrix jobs on
+          # an OS share one entry. No restore-keys: birdnet keeps the files a
+          # release replaces, so an entry built on an older one would carry them.
+          key: birdnet-app-data-${{ runner.os }}-${{ steps.models.outputs.key }}
+      # Outside pytest: a cold download can exceed the per-test 120s timeout.
       - name: Pre-download birdnet models
         shell: bash
         run: python -c "$PREDOWNLOAD"
+      # Before the tests, so that a run whose tests fail keeps its download too.
+      - name: Save birdnet models
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.BIRDNET_APP_DATA }}
+          key: ${{ steps.models-cache.outputs.cache-primary-key }}
+      # The export conversions are TensorFlow's, the same on every system, and take
+      # 5 to 7 minutes on the macOS runner.
       - name: Run tests
-        run: |
-          python -m pytest
+        run: python -m pytest --durations=25 ${{ runner.os != 'Linux' && '--ignore=tests/train/test_export.py' || '' }}

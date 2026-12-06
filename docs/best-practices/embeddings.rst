@@ -1,5 +1,5 @@
-Embedding Extraction and Search
-===============================
+Embeddings and search
+=====================
 
 1. Introduction 
 ----------------
@@ -24,7 +24,15 @@ You can further specify the following parameters for the extraction:
 - | **Bandpass filter frequencies**: This sets the bandpass filter which is applied after the speed modifier, to further filter out unwanted frequencies.
 
 .. note::
-    The audio speed and bandpass parameters will be stored in the database and will also applied during the search process.
+    The audio speed and bandpass parameters will be stored in the database and will also be applied during the search process.
+
+.. warning::
+    Create these databases anew with a version later than 3.0.0 if their audio speed was changed:
+
+    - Databases made with 2.0.0 to 2.1.0. Version 3.0.0 and later read their times wrongly.
+    - Databases that 3.0.0 made or added recordings to. They hold wrong times, and segments are missing where the audio was slowed down.
+
+    Adding the recordings again does not correct such a database. Audio clips and CSV files that 3.0.0 exported from it are wrong, too.
 
 .. note::
     A new database is filled with the embeddings of BirdNET 3.0. An existing database keeps the model it was created with, shown next to it in the GUI,
@@ -48,7 +56,7 @@ The database can be searched in the **Search** tab of the GUI.
 To start the search first select the database you want to search in. The audio root, the folder that holds the audio directory the database was extracted from, is filled in from the database; select another one if the recordings have moved. As soon as the database is loaded the extraction settings and the number of embeddings in the database will be displayed.
 
 After that select a file as a query example to find similar sounds in the database.
-You can select the :doc:`crop mode <../implementation-details/crop-modes>` to specify how the example file will be cropped if it is longer than 3 seconds. For the segments crop mode the simliarity measure will be averaged over all segments of the query example.
+You can select the :doc:`crop mode <../implementation-details/crop-modes>` to specify how the example file will be cropped if it is longer than 3 seconds. For the segments crop mode the similarity measure will be averaged over all segments of the query example.
 
 Further specify the maximum number of results you want to retrieve and the score-function.
 
@@ -75,7 +83,7 @@ However, the exported audio will always be in the original speed and without any
 This is to ensure that the exported audio retains its original sample rate and also to make using it in the training process more intuitive.
 
 As the processed audio snippets are always 3 seconds long after the audio speed modifier, the exported audio files may be shorter or longer.
-For example with an audio speed modifier of 2, e.g. double speed, the exported audio will only be 1.5 seconds long.
+For example with an audio speed modifier of 2, e.g. double speed, the exported audio will be 6 seconds long.
 
 3.2. Search via CLI
 ^^^^^^^^^^^^^^^^^^^

@@ -7,6 +7,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from birdnet_analyzer import logs, settings
+from birdnet_analyzer.audio import open_audio_file
 from birdnet_analyzer.cli import segments_parser
 from birdnet_analyzer.segments import utils as segments_utils
 from birdnet_analyzer.segments.core import segments
@@ -620,7 +622,7 @@ def test_a_clip_holds_the_part_of_the_recording_around_its_detection(
     )
     audio_dir.mkdir()
     audio = audio_dir / "rec.flac"
-    sf.write(audio, _ramp(20, rate), rate)
+    sf.write(audio, np.outer(_ramp(20, rate), [2, 0]), rate)
     _combined_table(results_dir, [(audio, *detection)])
 
     segments(
@@ -639,6 +641,26 @@ def test_a_clip_holds_the_part_of_the_recording_around_its_detection(
     assert np.abs(sig - expected)[100:-100].max() < 1e-3
 
 
+# Taken from librosa 0.11.0.
+def test_the_slowed_down_rate_of_a_clip_is_truncated_to_whole_hertz(tmp_path):
+    audio_dir, results_dir, out = (
+        tmp_path / name for name in ("audio", "results", "segments")
+    )
+    audio_dir.mkdir()
+    audio = audio_dir / "rec.wav"
+    sf.write(audio, _ramp(10, 32000), 32000)
+    _combined_table(results_dir, [(audio, 4, 5)])
+
+    segments(str(audio_dir), str(out), str(results_dir), audio_speed=1 / 3)
+
+    (clip,) = out.rglob("*.wav")
+    sig, _ = sf.read(clip)
+    assert len(sig) == 144010
+    assert sig[1000::35000] == pytest.approx(
+        [0.10013, 0.1062, 0.1123, 0.11838, 0.12445], abs=1e-4
+    )
+
+
 def test_a_recording_is_not_decoded_as_a_whole_for_its_clips(tmp_path, monkeypatch):
     audio_dir, results_dir, out = (
         tmp_path / name for name in ("audio", "results", "segments")
@@ -647,37 +669,94 @@ def test_a_recording_is_not_decoded_as_a_whole_for_its_clips(tmp_path, monkeypat
     audio = audio_dir / "rec.wav"
     sf.write(audio, _ramp(20), 48000)
     _combined_table(results_dir, [(audio, 4, 7)])
+    decoded = []
+    read = sf.SoundFile.read
 
-    def decode_whole(*args, **kwargs):
-        raise AssertionError("the whole recording was decoded")
+    def counted(self, *args, **kwargs):
+        sig = read(self, *args, **kwargs)
+        decoded.append(len(sig))
 
-    monkeypatch.setattr(segments_utils.audio, "open_audio_file", decode_whole)
+        return sig
+
+    monkeypatch.setattr(sf.SoundFile, "read", counted)
 
     assert segments(str(audio_dir), str(out), str(results_dir)) == [(str(audio), True)]
+    assert 3 * 48000 <= sum(decoded) <= 5 * 48000
 
 
-def test_a_recording_soundfile_cannot_read_is_decoded_another_way(
-    tmp_path, monkeypatch
-):
+def test_a_detection_after_the_end_of_its_recording_gets_no_clip(tmp_path):
     audio_dir, results_dir, out = (
         tmp_path / name for name in ("audio", "results", "segments")
     )
     audio_dir.mkdir()
-    audio = audio_dir / "rec.m4a"
-    audio.write_bytes(b"not a format of libsndfile")
-    _combined_table(results_dir, [(audio, 4, 7)])
-    monkeypatch.setattr(
-        segments_utils.audio,
-        "open_audio_file",
-        lambda path, sample_rate, speed: (_ramp(20), sample_rate),
+    audio = audio_dir / "rec.wav"
+    sf.write(audio, _ramp(20, 44100), 44100)
+    _combined_table(results_dir, [(audio, 4, 7), (audio, 25, 28)])
+
+    assert segments(str(audio_dir), str(out), str(results_dir)) == [(str(audio), True)]
+    assert len(list(out.rglob("*.wav"))) == 1
+
+
+def test_a_clip_sounds_like_the_same_part_read_from_the_recording(tmp_path):
+    audio_dir, results_dir, out = (
+        tmp_path / name for name in ("audio", "results", "segments")
     )
+    audio_dir.mkdir()
+    audio = audio_dir / "rec.wav"
+    noise = 0.1 * np.random.default_rng(0).standard_normal((20 * 32000, 2))
+    sf.write(audio, noise, 32000, "FLOAT")
+    _combined_table(results_dir, [(audio, 4, 7)])
 
     segments(str(audio_dir), str(out), str(results_dir))
 
     (clip,) = out.rglob("*.wav")
-    sig, _ = sf.read(clip)
-    ends = [4 * RAMP_PER_SECOND, 7 * RAMP_PER_SECOND]
-    assert sig[[0, -1]] == pytest.approx(ends, abs=1e-3)
+    part, _ = open_audio_file(str(audio), offset=4.0, duration=3.0)
+    np.testing.assert_allclose(sf.read(clip)[0], part, rtol=0, atol=1e-4)
+
+
+def test_no_clip_is_cut_from_samples_that_are_not_finite(tmp_path):
+    audio_dir, results_dir, out = (
+        tmp_path / name for name in ("audio", "results", "segments")
+    )
+    audio_dir.mkdir()
+    audio = audio_dir / "rec.wav"
+    sf.write(audio, np.full(20 * 48000, np.nan), 48000, "FLOAT")
+    _combined_table(results_dir, [(audio, 4, 7)])
+
+    assert segments(str(audio_dir), str(out), str(results_dir)) == [(str(audio), False)]
+    assert not list(out.rglob("*.wav"))
+
+
+def test_a_recording_that_is_not_there_is_logged_with_the_reason(tmp_path, caplog):
+    missing = str(tmp_path / "gone.wav")
+
+    done = segments_utils.extract_segments(missing, str(tmp_path), 3.0, [])
+
+    assert done == (missing, False)
+    assert caplog.records[0].exc_info[0] is FileNotFoundError
+
+
+def test_cutting_with_several_workers_logs_an_unreadable_recording_once(tmp_path):
+    audio_dir, results_dir, out = (
+        tmp_path / name for name in ("audio", "results", "segments")
+    )
+    audio_dir.mkdir()
+    readable, broken = audio_dir / "readable.wav", audio_dir / "broken.wav"
+    sf.write(readable, _ramp(10), 48000)
+    broken.write_bytes(b"not audio")
+    _combined_table(results_dir, [(readable, 4, 7), (broken, 4, 7)])
+    logs.setup_logging()
+
+    try:
+        done = segments(str(audio_dir), str(out), str(results_dir), threads=2)
+    finally:
+        logs._remove_installed_handlers()
+
+    assert sorted(done) == [(str(broken), False), (str(readable), True)]
+    with open(settings.ERROR_LOG_FILE, encoding="utf-8") as f:
+        error_log = f.read()
+    assert error_log.splitlines().count(f"Error: Cannot open audio file {broken}") == 1
+    assert "Traceback" in error_log
 
 
 def test_recordings_moved_since_the_analysis_are_cut_from_the_audio_folder(tmp_path):

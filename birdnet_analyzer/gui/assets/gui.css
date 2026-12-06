@@ -46,6 +46,19 @@ audio.standard-player {
     padding-right: 5px;
 }
 
+/* Empty, they still take a gap of their column and draw their border. One selector
+   per :has(): gradio prefixes the rule and splits a list inside it at the comma. */
+#embeddings-search-results:not(:has(.block)):not(:has(button)),
+#embeddings-search-results .row:not(:has(.block)):not(:has(button)),
+.search-database-facts:not(:has(.block)) {
+    display: none;
+}
+
+/* Without its controls, the group shows only the fill that separates them. */
+.embeddings-file-output {
+    background: var(--block-background-fill);
+}
+
 #heart {
     display: inline;
     background-color: white;
@@ -88,7 +101,9 @@ audio.standard-player {
     background-color: rgba(17, 38, 224, 0.6);
 }
 
-.info-accordion p {
+.info-accordion p,
+.info-accordion li,
+.info-accordion strong {
     color: white;
 }
 
@@ -180,8 +195,13 @@ audio.standard-player {
     resize: none;
 }
 
-.block.model-facts-warning {
-    background: var(--error-background-fill);
+.dark {
+    --notice-background-fill: #45171a;
+}
+
+.block.model-facts-warning,
+.block.training-refusal {
+    background: var(--notice-background-fill, var(--error-background-fill));
     border: 1px solid var(--error-border-color);
     padding: var(--spacing-lg) var(--spacing-xl);
 }

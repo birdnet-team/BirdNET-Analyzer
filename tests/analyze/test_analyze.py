@@ -71,6 +71,69 @@ def test_a_single_file_analysis_without_write_permission_fails_before_analysing(
     assert raised.value.filename == str(unwritable_folder)
 
 
+def _providers(monkeypatch, *providers):
+    import onnxruntime
+
+    monkeypatch.setattr(
+        onnxruntime,
+        "get_available_providers",
+        lambda: [*providers, "CPUExecutionProvider"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("platform", "frozen", "advice"),
+    [
+        ("linux", False, "pip uninstall -y onnxruntime onnxruntime-gpu"),
+        ("win32", True, "install the Python package"),
+        ("darwin", False, "On a Mac"),
+    ],
+    ids=["python package", "installer", "mac"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
+def test_a_gpu_that_onnx_runtime_cannot_use_stops_the_analysis_with_what_to_do(
+    tmp_path, monkeypatch, platform, frozen, advice
+):
+    _providers(monkeypatch)
+    monkeypatch.setattr("sys.platform", platform)
+    monkeypatch.setattr(settings, "FROZEN", frozen)
+
+    with pytest.raises(ValueError, match=advice):
+        analyze(SOUNDSCAPE, str(tmp_path), device="GPU")
+
+
+@patch("birdnet_analyzer.model_utils.run_inference")
+def test_birdnet_3_0_is_analyzed_on_the_gpu_asked_for(
+    mock_run_inference, env, monkeypatch
+):
+    _providers(monkeypatch, "CUDAExecutionProvider")
+    mock_run_inference.return_value = object()
+
+    analyze(env["input_dir"], env["output_dir"], device="gpu:1", _return_only=True)
+
+    assert mock_run_inference.call_args.kwargs["device"] == "GPU:1"
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"birdnet": "2.4"}, "BirdNET 2.4 runs on the CPU"),
+        ({"classifier": "cc.tflite"}, "A custom classifier runs on the CPU"),
+        ({"model": "perch"}, "Perch runs on the CPU"),
+        ({"device": "cuda"}, "Unknown device 'cuda'"),
+    ],
+    ids=["2.4", "classifier", "perch", "misspelled"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
+def test_a_device_that_cannot_be_used_stops_the_analysis_before_it_starts(
+    tmp_path, monkeypatch, arguments, message
+):
+    _providers(monkeypatch, "CUDAExecutionProvider")
+
+    with pytest.raises(ValueError, match=message):
+        analyze(SOUNDSCAPE, str(tmp_path), **{"device": "GPU", **arguments})
+
+
 def test_a_mistyped_input_creates_no_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
@@ -149,10 +212,13 @@ def test_analyze_cli_accepts_full_parser_surface(mock_run_inference, env):
             "de",
             "--use_perch",
             "--split_tables",
+            "--device",
+            "gpu:1",
         ]
     )
 
     kwargs = vars(args)
+    assert kwargs.pop("device") == "GPU:1"
     assert kwargs["use_perch"] is True
     assert kwargs["model"] == "perch"
     kwargs.pop("use_perch", None)
@@ -171,6 +237,8 @@ def test_analyze_cli_accepts_full_parser_surface(mock_run_inference, env):
     assert call_kwargs["bandpass_fmin"] == 100
     assert call_kwargs["bandpass_fmax"] == 10000
     assert call_kwargs["sigmoid_sensitivity"] == 1.2
+    assert call_kwargs["overlap_duration_s"] == 0.5
+    assert call_kwargs["speed"] == 1.1
 
 
 def test_analyze_with_real_custom_classifier(env):
@@ -212,68 +280,6 @@ def test_analyze_with_real_custom_classifier_and_species_list(env):
         for row in reader:
             assert row["Common Name"] in valid_species, (
                 f"Label not in species list: {row['Common Name']}"
-            )
-
-
-@pytest.mark.parametrize(("audio_speed", "overlap"), [(5, 2), (0.2, 0)])
-def test_analyze_with_speed_up_and_overlap(env, audio_speed, overlap):
-    file_length = 120
-    precision = 100
-    seq_length = 3.0
-    step_size = round((seq_length - overlap) * audio_speed, precision // 10)
-    expected_start_timestamps = [
-        e / precision
-        for e in range(0, int(file_length * precision), int(step_size * precision))
-    ]
-    expected_end_timestamps = [
-        e / precision
-        for e in range(
-            round(seq_length * audio_speed * precision),
-            int(file_length * precision) + 1,
-            int(step_size * precision),
-        )
-    ]
-
-    while len(expected_end_timestamps) < len(expected_start_timestamps):
-        if file_length - expected_start_timestamps[-1] >= 1 * audio_speed:
-            expected_end_timestamps.append(file_length)
-        else:
-            expected_start_timestamps.pop()
-
-    analyze(
-        SOUNDSCAPE,
-        env["output_dir"],
-        birdnet="2.4",
-        audio_speed=audio_speed,
-        top_n=1,
-        overlap=overlap,
-        min_conf=0,
-    )
-
-    output_file = os.path.join(env["output_dir"], "BirdNET_SelectionTable.txt")
-    assert os.path.exists(output_file)
-
-    with open(output_file) as f:
-        lines = f.readlines()[1:]
-        atol = 3e-4
-
-        for expected_start, expected_end, line in zip(
-            expected_start_timestamps, expected_end_timestamps, lines, strict=True
-        ):
-            parts = line.strip().split("\t")
-            actual_start = float(parts[1])
-            actual_end = float(parts[2])
-            np.testing.assert_allclose(
-                actual_start,
-                expected_start,
-                atol=atol,
-                err_msg="Start time does not match expected value",
-            )
-            np.testing.assert_allclose(
-                actual_end,
-                expected_end,
-                atol=atol,
-                err_msg="End time does not match expected value",
             )
 
 

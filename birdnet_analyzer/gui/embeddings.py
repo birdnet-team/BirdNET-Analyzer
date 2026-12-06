@@ -131,11 +131,7 @@ def build_embeddings_tab() -> None:
 
         @gu.gui_runtime_error_handler
         def select_directory_to_state_and_tb(current, state_key=None):
-            path = (
-                gu.select_directory(collect_files=False, state_key=state_key)
-                or current
-                or None
-            )
+            path = gu.select_directory(state_key=state_key) or current or None
             return path, path
 
         with gr.Group(), gr.Row(equal_height=True):
@@ -194,7 +190,7 @@ def build_embeddings_tab() -> None:
                 interactive=True,
             )
 
-            with gr.Column(scale=2), gr.Group():
+            with gr.Column(scale=2), gr.Group(elem_classes="embeddings-file-output"):
                 select_file_output_directory_btn = gr.Button(
                     loc.localize(
                         "embeddings-select-file-output-directory-button-label"
@@ -264,9 +260,7 @@ def build_embeddings_tab() -> None:
 
         @gu.gui_runtime_error_handler
         def select_directory_and_update_tb(current_state):
-            dir_name: str = gu.select_directory(
-                state_key="embeddings-db-dir", collect_files=False
-            )
+            dir_name: str = gu.select_directory(state_key="embeddings-db-dir")
 
             if dir_name:
                 converted = upgrade.is_old_format(dir_name)

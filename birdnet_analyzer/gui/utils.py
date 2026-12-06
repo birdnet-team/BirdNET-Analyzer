@@ -15,7 +15,7 @@ from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 from html import escape
 from typing import TYPE_CHECKING, Literal, cast, get_args
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import gradio as gr
 from birdnet.globals import ACOUSTIC_MODEL_VERSIONS, MODEL_LANGUAGE_EN_US
@@ -614,14 +614,14 @@ def get_audio_files_and_durations(folder, max_files=None):
         list: A list of lists, where each inner list contains the relative file path and
             its duration as a string.
     """
-    import librosa
+    from birdnet_analyzer import audio
 
     files_and_durations = []
     files = utils.collect_audio_files(folder, max_files=max_files)
 
     for file_path in files:
         try:
-            duration = format_seconds(librosa.get_duration(path=file_path))
+            duration = format_seconds(audio.get_audio_info(file_path)["duration"])
 
         except Exception as _:
             duration = "0:00"  # Default value in case of an error
@@ -760,39 +760,15 @@ def format_seconds(secs: float):
     return f"{hours:2.0f}:{minutes:02.0f}:{secs:06.3f}"
 
 
-def select_directory(collect_files=True, max_files=None, state_key=None):
+def select_directory(state_key=None):
     """Shows a directory selection system dialog.
 
     Uses the pywebview to create a system dialog.
 
-    Args:
-        collect_files: If True, also lists a files inside the directory.
-
     Returns:
-        If collect_files==True, returns
-        (directory path, list of (relative file path, audio length))
-        else just the directory path.
-        All values will be None of the dialog is cancelled.
+        The directory path, or None if the dialog is cancelled.
     """
-    import librosa
-
-    dir_name = select_folder(state_key=state_key)
-
-    if collect_files:
-        if not dir_name:
-            return None, None
-
-        files = utils.collect_audio_files(dir_name, max_files=max_files)
-
-        return dir_name, [
-            [
-                os.path.relpath(file, dir_name),
-                format_seconds(librosa.get_duration(filename=file)),
-            ]
-            for file in files
-        ]
-
-    return dir_name or None
+    return select_folder(state_key=state_key) or None
 
 
 def build_header(logo="assets/img/birdnet_logo.png"):
@@ -808,6 +784,50 @@ def build_header(logo="assets/img/birdnet_logo.png"):
         )
 
 
+_REPORT_FORM = "https://github.com/birdnet-team/BirdNET-Analyzer/issues/new"
+_REPORT_EMAIL = "ccb-birdnet@cornell.edu"
+
+
+def _app_version() -> str:
+    if settings.FROZEN:
+        return os.environ["GUI_VERSION"]
+
+    from importlib import metadata
+
+    try:
+        return metadata.version("birdnet_analyzer")
+    except metadata.PackageNotFoundError:
+        return "main"
+
+
+def _system_details() -> str:
+    import platform
+
+    details = [
+        platform.platform(),
+        platform.machine(),
+        "installed application" if settings.FROZEN else "Python package",
+        f"Python {platform.python_version()}",
+    ]
+
+    if sys.platform == "linux":
+        with suppress(OSError):
+            details.insert(0, platform.freedesktop_os_release()["PRETTY_NAME"])
+
+    return ", ".join(details)
+
+
+def _report_url(system: str = "") -> str:
+    """The problem form on GitHub with the version and ``system`` filled in."""
+    fields = {"template": "bug_report.yml", "version": _app_version()}
+
+    # Text fields only: whether GitHub fills dropdowns from the link is untested.
+    if system:
+        fields["system"] = system
+
+    return f"{_REPORT_FORM}?{urlencode(fields)}"
+
+
 def build_footer():
     with gr.Row():
         gr.Markdown(
@@ -817,6 +837,7 @@ def build_footer():
         <div style="display: flex;flex-direction: row;">{loc.localize("footer-gui-version")}:&nbsp<span
                 id="current-version">{os.environ["GUI_VERSION"] if settings.FROZEN else "main"}</span><span
                 style="display: none" id="update-available"><a>+</a></span></div>
+        <a href='{escape(_report_url())}' target='_blank'>{loc.localize("settings-tab-report-button-label")}</a>
     </div>
     <div>K. Lisa Yang Center for Conservation Bioacoustics<br>Chemnitz University of Technology</div>
     <div>{loc.localize("footer-help")}:&nbsp;<a href='https://birdnet.cornell.edu/analyzer'
@@ -1064,15 +1085,23 @@ def build_settings():
                     show_progress="hidden",
                 )
 
+        report_label = loc.localize("settings-tab-report-button-label")
+
         gr.Markdown(
             loc.localize("settings-tab-error-log-report-info")
             + "\n\n"
-            + loc.localize("settings-tab-error-log-issue-info").format(
-                github="[GitHub](https://github.com/birdnet-team/BirdNET-Analyzer/issues)"
+            + loc.localize("settings-tab-report-form-info").format(
+                button=f"**{report_label}**", email=_REPORT_EMAIL
             ),
             label=loc.localize("settings-tab-error-log-textbox-label"),
             elem_classes="mh-200",
         )
+        report_details_tb = gr.Textbox(
+            label=loc.localize("settings-tab-report-details-label"),
+            interactive=False,
+            buttons=["copy"],
+        )
+        report_btn = gr.Button(report_label)
 
         error_log_tb = gr.TextArea(
             label=loc.localize("settings-tab-error-log-textbox-label"),
@@ -1084,6 +1113,12 @@ def build_settings():
             placeholder=loc.localize("settings-tab-error-log-textbox-placeholder"),
             buttons=["copy"],
         )
+
+        @gui_runtime_error_handler
+        def on_report_click():
+            import webbrowser
+
+            webbrowser.open(_report_url(_system_details()))
 
         @gui_runtime_error_handler
         def on_language_change(value):
@@ -1104,7 +1139,7 @@ def build_settings():
         @gui_runtime_error_handler
         def on_tab_select(value: gr.SelectData):
             if not value.selected:
-                return "", gr.skip(), gr.skip()
+                return "", gr.skip(), gr.skip(), gr.skip()
 
             error_log = ""
 
@@ -1113,15 +1148,26 @@ def build_settings():
                     lines = [line.decode("utf-8", errors="ignore") for line in f]
                     error_log = "".join(lines[-100:])
 
-            return error_log, _stored_model_rows(), _stored_models_info()
+            return (
+                error_log,
+                _stored_model_rows(),
+                _stored_models_info(),
+                f"{_app_version()}, {_system_details()}",
+            )
 
+        report_btn.click(on_report_click, show_progress="hidden")
         languages_dropdown.input(
             on_language_change, inputs=languages_dropdown, show_progress="hidden"
         )
         theme_radio.input(on_theme_change, inputs=theme_radio, show_progress="hidden")
         settings_tab.select(
             on_tab_select,
-            outputs=[error_log_tb, stored_models_df, stored_models_info],
+            outputs=[
+                error_log_tb,
+                stored_models_df,
+                stored_models_info,
+                report_details_tb,
+            ],
             show_progress="hidden",
         )
 
@@ -2098,6 +2144,7 @@ def model_selection(
             headers=[loc.localize("model-selection-facts-classes-label")],
             max_height=200,
             show_label=False,
+            buttons=[],
             visible=selected_model == CUSTOM_CLASSIFIER
             and classifier_labels is not None,
         )
@@ -2255,6 +2302,7 @@ def species_lists(
             headers=[loc.localize("species-list-header")],
             max_height=200,
             show_label=False,
+            buttons=[],
             visible=selected_species_list == CUSTOM_SPECIES and bool(species_rows),
         )
 
@@ -2660,6 +2708,59 @@ def _webview_storage_path() -> str | None:
     return str(directory) if os.access(directory, os.W_OK) else None
 
 
+def _prefer_theme_color_scheme(sender, _args):
+    try:
+        from Microsoft.Web.WebView2.Core import (  # type: ignore
+            CoreWebView2PreferredColorScheme,
+        )
+
+        sender.CoreWebView2.Profile.PreferredColorScheme = (
+            CoreWebView2PreferredColorScheme.Dark
+            if settings.theme() == "dark"
+            else CoreWebView2PreferredColorScheme.Light
+        )
+    except Exception:
+        logger.warning("The window loads in the system's colours.", exc_info=True)
+
+
+def _turn_off_smartscreen(sender):
+    try:
+        sender.CoreWebView2.Settings.IsReputationCheckingRequired = False
+    except Exception:
+        logger.warning("SmartScreen checks the window's pages.", exc_info=True)
+
+
+def _prepare_webview2(storage_path: str | None) -> None:
+    """Sets up the window's WebView2 before pywebview opens the first page.
+
+    SmartScreen goes off: left on, it sends the user's information to Microsoft,
+    and every user would have to be told so. A page's first frame is painted in the
+    saved theme: that frame follows prefers-color-scheme, not the theme in the URL.
+    The preference persists in the browser profile, so pywebview's shared default
+    one is left alone.
+    """
+    try:
+        from webview.platforms.edgechromium import EdgeChrome
+
+        on_webview_ready = EdgeChrome.on_webview_ready
+    except (ImportError, AttributeError):
+        logger.warning("The window's browser keeps its defaults.", exc_info=True)
+
+        return
+
+    def on_webview_ready_prepared(self, sender, args):
+        # pywebview navigates from this handler, so all of this comes first.
+        if args.IsSuccess:
+            _turn_off_smartscreen(sender)
+
+            if storage_path is not None:
+                sender.NavigationStarting += _prefer_theme_color_scheme
+
+        on_webview_ready(self, sender, args)
+
+    EdgeChrome.on_webview_ready = on_webview_ready_prepared
+
+
 def _open_links_as_the_desktop_would() -> None:
     """Keeps the app's log file and libraries away from a browser a link opens.
 
@@ -2701,6 +2802,14 @@ def _open_links_as_the_desktop_would() -> None:
 
     webbrowser.register("xdg-open", None, Desktop(), preferred=True)
 
+
+# FastAPI 0.142 and newer trace, count and log every request with OpenTelemetry.
+_FASTAPI_TELEMETRY_OFF = {
+    "tracing": False,
+    "metrics": False,
+    "logs": False,
+    "auto_configure": False,
+}
 
 WINDOW_SIZE = (1300, 900)
 SMALL_SCREEN_MIN_SIZE = (800, 600)
@@ -2783,9 +2892,14 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
             theme=theme,
             prevent_thread_lock=True,
             quiet=True,
+            # The default opens a public link in hosted notebooks or by GRADIO_SHARE.
+            share=False,
+            # Not GRADIO_SERVER_NAME's: this server gives out any file on the computer.
+            server_name="127.0.0.1",
             enable_monitoring=False,
             allowed_paths=_get_win_drives() if sys.platform == "win32" else ["/"],
             footer_links=[],
+            app_kwargs={"telemetry": _FASTAPI_TELEMETRY_OFF},
         )[1]
     theme_mode = settings.theme()
     dark = theme_mode == "dark"
@@ -2800,6 +2914,7 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
     )
     set_window(_WINDOW)
     _WINDOW.events.shown += _close_splash
+    storage_path = _webview_storage_path()
 
     if sys.platform == "win32":
         import ctypes
@@ -2819,13 +2934,14 @@ def open_window(builder: list[Callable[[], None]] | Callable[[], None]):
 
         _WINDOW.events.shown += color_title_bar
         _WINDOW.events.loaded += color_title_bar
+        _prepare_webview2(storage_path)
 
     if settings.FROZEN and sys.platform == "linux":
         _open_links_as_the_desktop_would()
 
     webview.start(
         private_mode=False,
-        storage_path=_webview_storage_path(),
+        storage_path=storage_path,
         # Only the Linux backends take one; elsewhere it comes with the bundle.
         icon=os.path.join(SCRIPT_DIR, "assets/img/birdnet_logo.png")
         if sys.platform == "linux"

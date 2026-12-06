@@ -14,7 +14,8 @@ from birdnet_analyzer.logs import setup_logging
 from birdnet_analyzer.settings import seed_bundled_models, write_error_log
 
 # The libraries that report usage to their vendor unless told not to. ONNX Runtime's
-# wheels would send a device id and the path of the executable to Microsoft.
+# Linux wheels would send a device id and the path of the executable to Microsoft;
+# its Windows wheels ignore the variable.
 _TELEMETRY_OPT_OUTS = {
     "ORT_DISABLE_TELEMETRY": "1",
     "GRADIO_ANALYTICS_ENABLED": "False",
@@ -25,6 +26,11 @@ _TELEMETRY_OPT_OUTS = {
 MAX_LISTED_FILES = 20
 # The log record attribute that holds the files a run could not read.
 UNREADABLE_FILES = "unreadable_files"
+
+# The note C2. Below it the "log" frequency axis is linear, so that it can show 0 Hz.
+_LINEAR_BELOW_HZ = 440 * 2 ** (-33 / 12)
+# Transformed at a time, which keeps the memory small for a long recording.
+_STFT_BLOCK_SAMPLES = 2**16
 
 # Raised by gradio's own gr.List/gr.Matrix defaults and event loop helpers.
 _UNACTIONABLE_WARNINGS = [
@@ -38,12 +44,14 @@ _UNACTIONABLE_WARNINGS = [
 def configure_runtime():
     """Prepares the process of a shipped application (CLI or GUI).
 
-    Sets defaults for the environment variables its libraries read when they are
-    first imported, keeping any value the user set, and hides the warnings a user
-    cannot act on.
+    Sets defaults for the environment variables its libraries read, keeping any
+    value the user set, and hides the warnings a user cannot act on.
     """
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("WRAPT_DISABLE_EXTENSIONS", "true")
+    # Otherwise the library uses whatever start method something else in the
+    # process has fixed by then.
+    os.environ.setdefault("BIRDNET_START_METHOD", "spawn")
 
     for name, off in _TELEMETRY_OPT_OUTS.items():
         os.environ.setdefault(name, off)
@@ -178,7 +186,7 @@ def spectrogram_from_file(
     n_fft (int): The FFT window size in samples.
     hop_length (int | None): The hop between adjacent FFT windows in samples.
         None uses half the window size.
-    colormap (str): The matplotlib colormap to draw with. None lets librosa choose.
+    colormap (str): The matplotlib colormap to draw with. None uses its default.
     top_db (float): The dynamic range in dB, measured down from the peak.
     freq_scale (str): The scale of the frequency axis, "linear" or "log".
 
@@ -234,15 +242,13 @@ def spectrogram_from_audio(
     n_fft (int): The FFT window size in samples.
     hop_length (int | None): The hop between adjacent FFT windows in samples.
         None uses half the window size.
-    colormap (str): The matplotlib colormap to draw with. None lets librosa choose.
+    colormap (str): The matplotlib colormap to draw with. None uses its default.
     top_db (float): The dynamic range in dB, measured down from the peak.
     freq_scale (str): The scale of the frequency axis, "linear" or "log".
 
     Returns:
     matplotlib.figure.Figure: The generated spectrogram figure.
     """
-    import librosa
-    import librosa.display
     import matplotlib
     import matplotlib.pyplot as plt
     import matplotlib.ticker
@@ -256,7 +262,7 @@ def spectrogram_from_audio(
     if isinstance(fig_size, tuple):
         f = plt.figure(fig_num, figsize=fig_size)
     elif fig_size == "auto":
-        duration = librosa.get_duration(y=s, sr=sr)
+        duration = len(s) / sr
         width = min(12, max(3, duration / 10))
         f = plt.figure(fig_num, figsize=(width, 3))
     else:
@@ -266,19 +272,24 @@ def spectrogram_from_audio(
 
     ax = f.add_subplot(111)
 
-    D = librosa.stft(s, n_fft=n_fft, hop_length=hop_length)
-    S_db = librosa.amplitude_to_db(np.abs(D), ref=np.max, top_db=top_db)
-    S_db, hop_length = _pool_frames(S_db, hop_length, int(f.get_figwidth() * f.dpi))
+    S_db = _stft_db(s, n_fft, hop_length, top_db)
+    S_db = _pool_frames(S_db, int(f.get_figwidth() * f.dpi))
 
-    spec = librosa.display.specshow(
+    ax.pcolormesh(
+        np.arange(S_db.shape[1]),
+        np.fft.rfftfreq(n_fft, 1 / sr),
         S_db,
-        ax=ax,
-        sr=sr,
-        n_fft=n_fft,
-        hop_length=hop_length,
-        y_axis=freq_scale,
         cmap=colormap,
+        shading="auto",
+        rasterized=True,
     )
+
+    if freq_scale == "log":
+        ax.set_yscale("symlog", base=2, linthresh=_LINEAR_BELOW_HZ, linscale=0.5)
+    elif freq_scale != "linear":
+        raise ValueError(f"The frequency scale {freq_scale!r} is not linear or log.")
+
+    ax.set_xticks([])
 
     if show_freq_axis:
         ax.yaxis.set_major_formatter(
@@ -290,10 +301,36 @@ def spectrogram_from_audio(
         ax.set_axis_off()
         f.tight_layout(pad=0)
 
-    return spec.figure
+    return f
 
 
-def _pool_frames(S_db, hop_length: int, width_px: int):
+def _stft_db(s, n_fft: int, hop_length: int, top_db: float):
+    """The magnitude of the Hann-windowed STFT in dB, measured down from its peak."""
+    import numpy as np
+
+    from birdnet_analyzer import audio
+
+    audio.check_finite(s)
+
+    padded = np.pad(s, n_fft // 2)
+    frames = np.lib.stride_tricks.sliding_window_view(padded, n_fft)[::hop_length]
+    window = 0.5 + 0.5 * np.cos(np.linspace(-np.pi, np.pi, n_fft + 1)[:-1])
+    magnitude = np.empty((n_fft // 2 + 1, len(frames)), dtype="float32")
+    step = max(1, _STFT_BLOCK_SAMPLES // n_fft)
+
+    for i in range(0, len(frames), step):
+        block = slice(i, i + step)
+        spectrum = np.fft.rfft(frames[block] * window).astype("complex64")
+        magnitude[:, block] = np.abs(spectrum).T
+
+    peak = magnitude.max()
+    db = 10 * np.log10(np.maximum(magnitude**2, 1e-10))
+    db -= 10 * np.log10(np.maximum(peak**2, 1e-10))
+
+    return np.maximum(db, db.max() - top_db)
+
+
+def _pool_frames(S_db, width_px: int):
     """Keeps at most one frame per pixel of width, each the maximum of its block.
 
     Drawing one frame per column costs seconds for an hour of audio and shows nothing
@@ -306,14 +343,13 @@ def _pool_frames(S_db, hop_length: int, width_px: int):
     columns = width_px
 
     if frames <= columns:
-        return S_db, hop_length
+        return S_db
 
     factor = -(-frames // columns)
     padding = -frames % factor
     S_db = np.pad(S_db, ((0, 0), (0, padding)), constant_values=S_db.min())
-    pooled = S_db.reshape(S_db.shape[0], -1, factor).max(axis=2)
 
-    return pooled, hop_length * factor
+    return S_db.reshape(S_db.shape[0], -1, factor).max(axis=2)
 
 
 def collect_audio_files(path: str, max_files: int | None = None):

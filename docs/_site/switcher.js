@@ -5,9 +5,10 @@
  * tags whose conf.py predates it). Reads versions.json, generated at deploy
  * time from the version directories that actually exist on gh-pages.
  *
- * The dropdown replaces the version line the sphinx_rtd_theme prints under the
- * project name in the sidebar; if that element is missing (another theme, a
- * stripped page) it falls back to a small floating box.
+ * A dropdown fills every version slot of the BirdNET theme (header and menu), or replaces
+ * the version line the sphinx_rtd_theme of older versions prints under the
+ * project name in the sidebar; if neither exists it falls back to a small
+ * floating box.
  */
 (function () {
   "use strict";
@@ -71,6 +72,16 @@
     return select;
   }
 
+  function mountBirdnet(versions) {
+    var slots = document.querySelectorAll(".bn-version-slot");
+    if (!slots.length) return false;
+    Array.prototype.forEach.call(slots, function (slot) {
+      slot.textContent = "";
+      slot.appendChild(build(versions));
+    });
+    return true;
+  }
+
   function mount(select) {
     // sphinx_rtd_theme: the version line sits under the project name in the
     // sidebar search area. Reuse that slot so the switcher looks native.
@@ -124,6 +135,42 @@
     }
   }
 
+  // Pages of other versions point to the same page in the stable release.
+  function banner(versions) {
+    var stable = null;
+    versions.forEach(function (v) {
+      if (v.path === "stable") stable = v;
+    });
+    if (!stable || matches(stable)) return;
+    var label = (stable.aliases && stable.aliases[0]) || "stable";
+    var box = document.createElement("div");
+    box.setAttribute("role", "note");
+    var text = document.createElement("span");
+    text.textContent =
+      current === "dev"
+        ? "This is the documentation of the unreleased development version."
+        : "This is the documentation of BirdNET-Analyzer " + current + ".";
+    var link = document.createElement("a");
+    link.href = base + "stable/" + rest;
+    link.textContent = "Go to the documentation of the current version, " + label;
+    box.appendChild(text);
+    box.appendChild(link);
+
+    var slot = document.querySelector(".bn-banner-slot");
+    if (slot) {
+      box.className = "bn-banner";
+      slot.appendChild(box);
+      return;
+    }
+    box.style.cssText =
+      "display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 16px;" +
+      "padding:10px 14px;border-radius:8px;background:#fdf0d5;" +
+      "color:#7c4a03;font-size:14px;line-height:1.5";
+    link.style.cssText = "color:#7c4a03;font-weight:600;text-decoration:underline";
+    var content = document.querySelector(".rst-content") || document.body;
+    content.insertBefore(box, content.firstChild);
+  }
+
   fetch(base + "versions.json")
     .then(function (r) {
       return r.ok ? r.json() : null;
@@ -131,8 +178,11 @@
     .then(function (versions) {
       if (!versions || versions.length < 2) return;
       whenReady(function () {
-        var select = build(versions);
-        if (!mount(select)) mountFallback(select);
+        if (!mountBirdnet(versions)) {
+          var select = build(versions);
+          if (!mount(select)) mountFallback(select);
+        }
+        banner(versions);
       });
     })
     .catch(function () {

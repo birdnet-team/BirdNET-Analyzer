@@ -99,6 +99,44 @@ jobs:
 
           echo "Docker image smoke test passed ($((line_count - 1)) detections)"
 
+      - name: Smoke test segments
+        run: |
+          docker run --rm \
+            -v "$PWD/birdnet_analyzer/example:/audio:ro" \
+            -v "$PWD/out:/out" \
+            birdnet:test -m birdnet_analyzer.segments /audio -r /out -o /out/segments
+
+          segment_count=$(find out -path 'out/segments/*.wav' | wc -l)
+          if [ "$segment_count" -lt 1 ]; then
+            echo "::error::No segments were cut from the analysis results"
+            ls -laR out
+            exit 1
+          fi
+
+          echo "Segments smoke test passed ($segment_count segments)"
+
+      # Unlike the 3.0 analysis, training loads TensorFlow and soxr. The detached
+      # export needs no download of the base model.
+      - name: Smoke test training
+        run: |
+          docker run --rm \
+            -v "$PWD/out:/out" \
+            birdnet:test -m birdnet_analyzer.train /out/segments \
+              -o /out/classifier/Custom_Classifier --model_formats detached --epochs 1
+
+          classifier="out/classifier/Custom_Classifier_detached.tflite"
+          labels="out/classifier/Custom_Classifier_detached_Labels.txt"
+
+          for output_file in "$classifier" "$labels"; do
+            if [ ! -s "$output_file" ]; then
+              echo "::error::Expected output '$output_file' was not created or is empty"
+              ls -laR out
+              exit 1
+            fi
+          done
+
+          echo "Training smoke test passed ($(wc -l < "$labels") classes)"
+
   publish:
     name: Publish to GitHub Container Registry
     needs: test

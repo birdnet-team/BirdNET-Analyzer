@@ -5,12 +5,16 @@ import io
 import logging
 import os
 import sys
+import webbrowser
+from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 gr = pytest.importorskip("gradio")
 
+import yaml  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from birdnet_analyzer.gui import state as gs  # noqa: E402
@@ -602,3 +606,37 @@ def test_the_settings_tab_and_the_footer_are_in_the_chosen_language(
     assert german["footer-gui-version"] in shown
     assert "If you encounter a bug" not in shown
     assert "GUI version" not in shown
+
+
+def test_the_report_button_opens_the_problem_form_with_version_and_system_filled_in(
+    appdir, handler, monkeypatch
+):
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    on_report_click = handler(gu.build_settings, "on_report_click")
+
+    on_report_click()
+    monkeypatch.setattr(gu.settings, "FROZEN", True)
+    monkeypatch.setenv("GUI_VERSION", "9.9.9")
+    on_report_click()
+
+    templates = Path(__file__).parents[2] / ".github" / "ISSUE_TEMPLATE"
+
+    for link in opened:
+        url = urlsplit(link)
+        filled = parse_qs(url.query)
+        form = yaml.safe_load(
+            (templates / filled.pop("template")[0]).read_text(encoding="utf-8")
+        )
+        text_fields = {
+            field["id"]
+            for field in form["body"]
+            if field["type"] in ("input", "textarea")
+        }
+
+        assert url.netloc == "github.com"
+        assert url.path == "/birdnet-team/BirdNET-Analyzer/issues/new"
+        assert {"version", "system"} <= set(filled) <= text_fields
+
+    assert filled["version"] == ["9.9.9"]
+    assert "installed application" in filled["system"][0]

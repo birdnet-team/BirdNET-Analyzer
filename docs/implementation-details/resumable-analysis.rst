@@ -1,6 +1,6 @@
 .. _resumable-analysis:
 
-Resumable Analysis
+Resumable analysis
 ==================
 
 When you analyze a directory of audio files, BirdNET-Analyzer keeps a crash-safe
@@ -33,7 +33,8 @@ The journal records a fingerprint of every setting that affects *which detection
 are produced*: the input directory, the model and its version, a custom classifier,
 minimum confidence, top-N, sensitivity, overlap, the bandpass frequencies, audio
 speed, latitude/longitude/week, a custom species list, the species filter threshold,
-and the species-name language.
+and the species-name language. For an analysis on a GPU, the device and the batch size
+count too, because they change the scores there (see :ref:`gpu-analysis`).
 
 A run only continues if all of these match the interrupted run. If any of them
 changed, the stored progress is discarded and the analysis starts from the beginning
@@ -49,8 +50,8 @@ changed, the stored progress is discarded and the analysis starts from the begin
 
 Settings that only affect how results are *formatted* may change freely between the
 interrupted run and its resume: the output formats, additional columns, table
-splitting, merging of consecutive detections, batch size, and the number of workers
-and producers. The journal stores raw detections, so the outputs are always written
+splitting, merging of consecutive detections, the batch size of a CPU analysis, and
+the number of workers and producers. The journal stores raw detections, so the outputs are always written
 with the settings of the resuming run.
 
 Changed and added files

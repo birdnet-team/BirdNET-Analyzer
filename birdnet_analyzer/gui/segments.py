@@ -107,7 +107,7 @@ def build_segments_tab() -> None:
 
         @gu.gui_runtime_error_handler
         def select_directory_to_state_and_tb(state_key):
-            selection = gu.select_directory(collect_files=False, state_key=state_key)
+            selection = gu.select_directory(state_key=state_key)
             if selection:
                 return (selection, selection)
 
@@ -318,7 +318,7 @@ def build_segments_tab() -> None:
         extract_segments_btn = gr.Button(
             loc.localize("segments-tab-extract-button-label"), variant="primary"
         )
-        result_grid = gr.List(headers=[""], visible=False)
+        result_grid = gr.List(headers=[""], buttons=[], visible=False)
 
         extract_segments_btn.click(
             lambda: gr.update(visible=True),

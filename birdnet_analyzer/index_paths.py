@@ -52,6 +52,9 @@ def reach_any_path() -> None:
 
     Call it before an index is created. Calling it again changes nothing.
     """
+    # usearch 2.26.2 and newer, loaded before pyarrow, onnxruntime or TensorFlow,
+    # makes them crash on Linux with a system C++ library older than GCC 14's (seen on
+    # Ubuntu 22.04). Importing pyarrow first avoids it; not reported to usearch.
     from usearch.index import Index
 
     if getattr(Index, "_birdnet_reaches_any_path", False):

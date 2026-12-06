@@ -1,5 +1,5 @@
-Training Custom Classifiers
-==============================================
+Training custom classifiers
+===========================
 
 1. Introduction 
 ----------------
@@ -35,7 +35,7 @@ Organize your data into a directory structure where each class has its own folde
 2.1 Non-Event Class
 #####################
 
-We recommended including a non-event class in your training data. This class should contain audio recordings that do not belong to any of the target classes and represents background noise or silence.
+We recommend including a non-event class in your training data. This class should contain audio recordings that do not belong to any of the target classes and represents background noise or silence.
 These classes will not be outputted when using the custom classifier, but they are essential for training the model to distinguish between target classes and non-target sounds.
 
 The following class names can be used for the non-event samples:
@@ -50,7 +50,7 @@ The following class names can be used for the non-event samples:
 BirdNET will process 3-second audio segments from your recordings and we recommend using 3-second audio files for training.
 In case your audio files are longer than 3 seconds, you can specify a crop mode to choose how these audio files are processed. See :doc:`crop modes <../implementation-details/crop-modes>` for more details. 
 
-The training holds back a part of the files of each class to validate on, and it keeps all samples of a file together, so the validation score shows how the classifier does on files it has not been trained on. Clips cut from one recording count as separate files.
+The training holds back a part of the files of each class to validate on, and it keeps all samples of a file together, so the validation score shows how the classifier does on files it has not been trained on. Clips cut from one recording count as separate files, so they can end up on both sides and make the validation score too high. To keep a recording together, train on the whole recordings and let the :doc:`crop mode <../implementation-details/crop-modes>` "segments" cut them.
 A class therefore needs at least two files to be validated: a class with a single file is only trained on. The training stops with an error if no class has a second file, and a classifier for a single class also needs two or more non-event files.
 
 3. Training Process
@@ -103,6 +103,8 @@ To speed up the iteration of multiple training runs with same data we recommend 
 To create a cache file choose "save" as the "training data cache mode" in the settings and specify the location and the name for the cache file.
 In later training runs you can then choose "load" as the "training data cache mode" and select the cache file you created before.
 
+With BirdNET 3.0, an NVIDIA graphics card can extract the embeddings several times faster when you train from the command line or Python: see :ref:`gpu-analysis`.
+
 
 .. note::
   As the cache file contains the embeddings extracted from the audio files, all parameters that refer to the audio processing (e.g. speed modifier, bandpass filter frequencies, crop mode) can't be changed when loading the cache file.
@@ -122,7 +124,7 @@ Results for the default threshold will be shown in the GUI.
 The complete results, including results for the optimal threshold, will be saved to a CSV file in the output directory.
 
 .. hint::
-  The optimal threshhold is selected based on the F1-Score. This might cause precision or recall to be lower than on the default threshhold.
+  The optimal threshold is selected based on the F1-Score. This might cause precision or recall to be lower than on the default threshold.
 
 3.6 Model Save Mode
 ##########################
@@ -150,13 +152,13 @@ This is meant as a way to provide a lightweight version of the classifier that c
   As of now the detached classifier feature is meant for custom inference pipelines and the BirdNET-Analyzer does not currently offer a way to use the detached classifier directly.
 
 .. caution::
-   The "Append" mode will not be applied to the detached classifier. The detached classifier will only contained the newly trained classes.
+   The "Append" mode will not be applied to the detached classifier. The detached classifier will only contain the newly trained classes.
    If the original BirdNET classifications are needed they should be extracted from the BirdNET model alongside the embeddings that are fed into the detached classifier.
 
 4. Using the Custom Classifier
 --------------------------------
 
-After the training process is finished your output folder should like this:
+After the training process is finished your output folder should look like this:
 
 .. code-block:: text
 

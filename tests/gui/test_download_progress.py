@@ -450,9 +450,16 @@ def test_species_tab_shows_the_download_on_its_progress_bar(monkeypatch):
 
 @pytest.fixture
 def slow_download_url():
+    import socketserver
     import threading
     import time
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Server(ThreadingHTTPServer):
+        def server_bind(self):
+            # HTTPServer also looks up the host's name: 35 s on the macOS runners.
+            socketserver.TCPServer.server_bind(self)
+            self.server_port = self.server_address[1]
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -468,7 +475,7 @@ def slow_download_url():
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = Server(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     yield f"http://127.0.0.1:{server.server_port}/model"

@@ -1,5 +1,5 @@
-Segment Collection Modes
-===============================
+Segment collection modes
+========================
 
 This page describes the different segment collection modes available for the segment-extraction feature in the BirdNET-Analyzer.
 In general the segments feature collects all detections from the provided result files according to the specified confidence range.
@@ -23,7 +23,7 @@ Balanced
 
 This mode will select segments equally distributed across the specified confidence range.
 In more detail, we divide the confidence range into a specified number of bins (10 by default) and sort the detections into them.
-Then total number of segments is divided by the number of bins to get the maximum number of segments per bin.
-Finally for each bin we randomly select the up to the maximum number of segments from each bin.
+Then the total number of segments is divided by the number of bins to get the maximum number of segments per bin.
+Finally for each bin we randomly select up to the maximum number of segments.
 Due to rounding and the distribution of confidence values, the total number of segments might be less than the specified maximum even if there are more segments available.
-With a percentage instead of a maximum number, the percentage applies to each bin, so every bin with detections keeps at least one.
+A percentage of detections can't be used in this mode.

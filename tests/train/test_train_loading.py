@@ -1,4 +1,5 @@
 import contextlib
+import os
 import pickle
 from unittest.mock import patch
 
@@ -8,8 +9,15 @@ import soundfile as sf
 
 from birdnet_analyzer import model_utils
 from birdnet_analyzer.train.errors import TrainingInputError
+from birdnet_analyzer.train.folders import (
+    classes_of_test_data,
+    recordings_per_folder,
+    training_classes,
+    training_refusal,
+)
 from birdnet_analyzer.train.utils import (
     _check_cache_destination,
+    _check_validation_files,
     _load_from_cache,
     _load_training_data,
     _read_and_crop_file,
@@ -279,8 +287,63 @@ def fake_encoder(monkeypatch):
 
 
 def _write_wav(path):
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     sf.write(path, np.zeros(SR, dtype="float32"), SR)
+
+
+class _SessionOpened(Exception):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("device", "embedded_on", "workers", "start_method"),
+    [("CPU", "CPU", None, None), ("gpu:1", "GPU:1", 1, "spawn")],
+)
+def test_training_data_is_embedded_on_the_device_asked_for(
+    tmp_path, monkeypatch, device, embedded_on, workers, start_method
+):
+    import onnxruntime
+
+    from birdnet_analyzer.train.core import train
+
+    class StopsAtTheSession(_FakeAcousticModel):
+        def encode_session(self, **kwargs):
+            raise _SessionOpened(
+                kwargs | {"start_method": os.environ.get("BIRDNET_START_METHOD")}
+            )
+
+    monkeypatch.setattr(
+        model_utils, "_load_acoustic_for_embeddings", lambda _: StopsAtTheSession()
+    )
+    monkeypatch.setattr(
+        onnxruntime, "get_available_providers", lambda: ["CUDAExecutionProvider"]
+    )
+    monkeypatch.delenv("BIRDNET_START_METHOD", raising=False)
+    _write_wav(tmp_path / "a" / "x.wav")
+    _write_wav(tmp_path / "b" / "x.wav")
+
+    with pytest.raises(_SessionOpened) as opened:
+        train(str(tmp_path), str(tmp_path / "cc"), device=device)
+
+    session = opened.value.args[0]
+    assert (session["device"], session["n_workers"], session["start_method"]) == (
+        embedded_on,
+        workers,
+        start_method,
+    )
+
+
+def test_a_gpu_training_with_birdnet_2_4_stops_before_the_model_loads(tmp_path):
+    _write_wav(tmp_path / "a" / "x.wav")
+    _write_wav(tmp_path / "b" / "x.wav")
+
+    with (
+        patch.object(model_utils, "_load_acoustic_for_embeddings") as mock_load,
+        pytest.raises(ValueError, match=r"BirdNET 2\.4 runs on the CPU"),
+    ):
+        _load_training_data(str(tmp_path), model_version="2.4", device="GPU")
+
+    mock_load.assert_not_called()
 
 
 @pytest.mark.usefixtures("fake_encoder")
@@ -291,6 +354,94 @@ def test_a_folder_of_spaced_labels_sets_each_label(tmp_path):
 
     assert labels == ["a", "b"]
     np.testing.assert_array_equal(y_train, [[1, 1]])
+
+
+@pytest.mark.usefixtures("fake_encoder")
+@pytest.mark.parametrize(
+    "per_folder",
+    [
+        {"a": 2, "noise": 2},
+        {"a": 2, "b": 1},
+        {"a": 2, "noise, -a": 2, "noise": 2},
+        {"a": 1, "noise": 3},
+        {"a": 3, "noise": 1},
+        {"a": 1, "b": 1, "noise": 3},
+        {"a, b": 2, "a": 1, "b": 1},
+        {"a": 1, "b": 1, "b, -a": 2, "noise": 2},
+        {"a": 3},
+        {"noise": 3},
+        {},
+        {"a": 2, "-a": 1, "noise": 2},
+        {"a": 2, "b": 2, "c": 0},
+    ],
+)
+def test_the_refusal_foreseen_from_the_folders_is_the_one_of_the_training(
+    tmp_path, per_folder
+):
+    for folder, count in per_folder.items():
+        (tmp_path / folder).mkdir()
+
+        for number in range(count):
+            _write_wav(tmp_path / folder / f"{number}.wav")
+
+    path = str(tmp_path)
+    foreseen = training_refusal(path, recordings_per_folder(path))
+
+    try:
+        _, y_train, files, _, _, labels, *_ = _load_training_data(path)
+        _check_validation_files(y_train, files, labels)
+        raised = None
+    except TrainingInputError as error:
+        raised = error
+
+    assert (foreseen and (foreseen.key, foreseen.values)) == (
+        raised and (raised.key, raised.values)
+    )
+
+
+@pytest.mark.usefixtures("fake_encoder")
+def test_the_class_tables_count_the_recordings_the_training_loads(tmp_path):
+    train, test = str(tmp_path / "train"), str(tmp_path / "test")
+    per_folder = {
+        "train/a": 2,
+        "train/a, b": 1,
+        "train/b": 3,
+        "train/noise": 2,
+        "train/-b": 1,
+        "train/-c": 1,
+        "test/a": 2,
+        "test/noise": 1,
+        "test/-b": 1,
+        "test/c": 1,
+    }
+
+    for folder, count in per_folder.items():
+        for number in range(count):
+            _write_wav(tmp_path / folder / f"{number}.wav")
+
+    for other_file in ("train/a/selections.txt", "train/a/.0.wav", "test/a/notes.txt"):
+        (tmp_path / other_file).touch()
+
+    _, y_train, _, _, y_test, labels, *_ = _load_training_data(train, test_data=test)
+    trained = {row.name: row for row in training_classes(recordings_per_folder(train))}
+    tested = {row.name: row for row in classes_of_test_data(test, train)}
+
+    assert labels == ["a", "b"]
+
+    for column, label in enumerate(labels):
+        assert trained[label].recordings == (y_train[:, column] == 1).sum()
+        assert tested[label].recordings == (y_test[:, column] == 1).sum()
+
+    assert trained["-b"].recordings == (y_train < 0).any(axis=1).sum()
+    assert (trained["-b"].problem, trained["-c"].problem) == (None, "no_class")
+    assert (
+        trained["noise"].recordings + trained["-c"].recordings
+        == (~y_train.any(axis=1)).sum()
+    )
+    assert tested["noise"].recordings == (~y_test.any(axis=1)).sum()
+    assert len(y_test) == sum(
+        row.recordings for row in tested.values() if row.kind != "folder"
+    )
 
 
 @pytest.mark.usefixtures("fake_encoder")

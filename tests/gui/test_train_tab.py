@@ -261,14 +261,85 @@ def test_a_failed_download_during_training_shows_the_download_message(
     assert raised.value.message == f"ConnectionError, zenodo.org|{tmp_path}"
 
 
-def test_folder_labels_are_listed_without_surrounding_spaces(monkeypatch, tmp_path):
-    (tmp_path / "a, b").mkdir()
-    (tmp_path / "b").mkdir()
-    monkeypatch.setattr(train.gu, "select_folder", lambda **_: str(tmp_path))
+def _recordings(path, per_folder):
+    for folder, count in per_folder.items():
+        (path / folder).mkdir(parents=True)
 
-    _, labels = train.select_subdirectories()
+        for number in range(count):
+            (path / folder / f"{number}.wav").touch()
 
-    assert labels == [["a"], ["b"]]
+
+def test_picked_training_data_lists_each_label_with_its_recordings(
+    appdir, handler, monkeypatch, tmp_path
+):
+    _recordings(tmp_path, {"a, b": 1, "b": 2, "noise": 2, "-b": 1})
+    monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path))
+
+    _, _, refusal, table, _ = handler(train.build_train_tab, "select_training_data")(
+        None
+    )
+
+    single = loc.localize("training-tab-classes-note-single")
+    assert refusal["value"] == ""
+    assert table["value"] == [
+        ["a", 1, f"⚠️ {single}"],
+        ["-b", 1, loc.localize("training-tab-classes-note-negative").format("b")],
+        ["b", 3, ""],
+        ["noise", 2, loc.localize("training-tab-classes-note-background")],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("picked", "other"), [("training", "test"), ("test", "training")]
+)
+def test_the_test_table_names_what_the_test_data_leaves_untested(
+    appdir, handler, monkeypatch, tmp_path, picked, other
+):
+    _recordings(tmp_path / "training", {"a": 2, "b": 2, "noise": 2})
+    _recordings(tmp_path / "test", {"b": 1, "c": 1})
+    monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path / picked))
+    select = handler(train.build_train_tab, f"select_{picked}_data")
+
+    *_, table = select(str(tmp_path / other))
+
+    untested = loc.localize("training-tab-classes-note-untested")
+    only_with_class = loc.localize("training-tab-classes-note-test-only-with-class")
+    unknown = loc.localize("training-tab-classes-note-test-unknown-folder")
+    assert table["value"] == [
+        ["a", 0, f"⚠️ {untested}"],
+        ["b", 1, f"⚠️ {only_with_class}"],
+        ["c", 1, f"⚠️ {unknown}"],
+        ["noise", 0, loc.localize("training-tab-classes-note-background")],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("picked", "other"), [("training", "test"), ("test", "training")]
+)
+def test_a_folder_can_be_picked_after_the_other_one_was_removed(
+    appdir, handler, monkeypatch, tmp_path, picked, other
+):
+    _recordings(tmp_path / picked, {"a": 2, "noise": 2})
+    monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path / picked))
+    select = handler(train.build_train_tab, f"select_{picked}_data")
+
+    folder, *_ = select(str(tmp_path / other))
+
+    assert folder == str(tmp_path / picked)
+
+
+def test_picked_training_data_the_training_would_refuse_says_why(
+    appdir, handler, monkeypatch, tmp_path
+):
+    _recordings(tmp_path, {"a": 3})
+    monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path))
+
+    _, _, refusal, *_ = handler(train.build_train_tab, "select_training_data")(None)
+
+    assert (
+        loc.localize("validation-non-event-samples-required-in-binary-classification")
+        in refusal["value"]
+    )
 
 
 @pytest.mark.parametrize(
@@ -514,9 +585,9 @@ def test_a_failing_folder_listing_is_logged_and_shown(
     def fail(*args, **kwargs):
         raise OSError("disk")
 
-    monkeypatch.setattr(train.utils, "list_subdirectories", fail)
+    monkeypatch.setattr(train.folders.utils, "list_subdirectories", fail)
 
     with pytest.raises(gr.Error, match="disk"):
-        handler(train.build_train_tab, "selection_fn")()
+        handler(train.build_train_tab, "select_training_data")(None)
 
     assert len(logged) == 1

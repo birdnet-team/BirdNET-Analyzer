@@ -1,25 +1,45 @@
 .. _installation:
 
-Download & Setup
-================
+Installation
+============
 
 GUI installer
 -------------
 
-You can download the latest BirdNET-Analyzer installer for Windows and MacOS from our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. This installer provides an easy setup process for running BirdNET-Analyzer on your system. Make sure to check to select the correct installer for your system.
+Installers for Windows and macOS and packages for Linux are attached to each release on our `Releases page <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_. Download the file for your system; the sections below name the files.
 
 .. note::
     The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.
 
-Windows Package Manager
------------------------
+Windows
+-------
 
-On Windows, once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:
+1. Download ``BirdNET-Analyzer-<version>-win_amd64.exe`` from the Releases page (about 620 MB).
+2. Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
+   :guilabel:`Install for me only (recommended)` needs no administrator rights.
+3. Accept the license and follow the remaining pages; you can keep the suggested folder.
+4. Start BirdNET-Analyzer from the Start menu. :doc:`usage/gui` describes the window.
+
+The program takes about 2.2 GB on the disk, and its models another 0.4 GB in your user folder. If an earlier
+version is installed, Setup replaces it, and asks for an administrator only when that version was installed for
+all users; :ref:`faq-update-2-4-0` says what is kept. To remove the program, use :guilabel:`Apps` in the Windows
+settings.
+
+Once the package is listed in the Windows Package Manager, you can also install and upgrade BirdNET-Analyzer with:
 
 .. code-block:: powershell
 
    winget install BirdNETTeam.BirdNETAnalyzer
    winget upgrade BirdNETTeam.BirdNETAnalyzer
+
+macOS
+-----
+
+``BirdNET-Analyzer-<version>-mac_arm64.dmg`` (about 0.8 GB, about 1.7 GB once installed) is a disk image. Open it and
+drag BirdNET-Analyzer-GUI onto the Applications folder; if an earlier version is there, the Finder asks whether to
+replace it.
+
+Settings and the models are kept in ``~/Library/Application Support/BirdNET-Analyzer-GUI``.
 
 Linux
 -----
@@ -27,16 +47,30 @@ Linux
 Two packages are attached to each `release <https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest>`_.
 Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.
 
-- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` runs without installation: make the file executable and start it.
-  The command line tool is included, ``./BirdNET-Analyzer-<version>-linux_x86_64.AppImage analyze --help`` shows its options.
-- ``birdnet-analyzer_<version>_amd64.deb`` is for Debian, Ubuntu and their derivatives. It adds a menu entry and the
-  ``birdnet-analyzer-gui`` and ``birdnet-analyze`` commands:
+- ``BirdNET-Analyzer-<version>-linux_x86_64.AppImage`` (about 0.9 GB) runs without installation and without
+  administrator rights. In a terminal, in the folder with the download, make the file executable and start it:
+
+  .. code-block:: bash
+
+     chmod +x BirdNET-Analyzer-<version>-linux_x86_64.AppImage
+     ./BirdNET-Analyzer-<version>-linux_x86_64.AppImage
+
+- ``birdnet-analyzer_<version>_amd64.deb`` (about 0.85 GB, about 2.5 GB once installed) is for Debian, Ubuntu and their
+  derivatives. It adds a menu entry and the ``birdnet-analyzer-gui`` and ``birdnet-analyze`` commands:
 
   .. code-block:: bash
 
      sudo apt install ./birdnet-analyzer_<version>_amd64.deb
 
-Settings and the downloaded models are kept in ``~/.local/share/BirdNET-Analyzer-GUI``.
+Of the :ref:`command line tools <cli-docs>`, both packages contain the analysis: ``birdnet-analyze`` with the Debian
+package, ``./BirdNET-Analyzer-<version>-linux_x86_64.AppImage analyze`` with the AppImage. Both take the options of
+``birdnet_analyzer.analyze``, and ``--help`` lists them. The command line tools for segments, species lists, training,
+embeddings, search and evaluation come with the `Python package`_ only; the GUI of both packages has all of these
+functions.
+
+To update, install the newer Debian package with the same command, or replace the AppImage file with the newer one;
+neither updates by itself. Settings and the downloaded models are kept in ``~/.local/share/BirdNET-Analyzer-GUI`` and
+stay in use after an update.
 
 Models and the first start
 --------------------------
@@ -79,6 +113,8 @@ Setting the environment variable ``BIRDNET_APP_DATA`` to a directory overrides b
 either uses the directory of the ``birdnet`` library (``%APPDATA%\birdnet``,
 ``~/Library/Application Support/birdnet`` or ``~/.local/share/birdnet``).
 
+.. _install-offline:
+
 **Computers without internet access.** Models the installer does not contain have to come from a computer that is
 online and runs the same BirdNET-Analyzer version. There, run one analysis with each model you need. For training,
 also run one training with a TFLite or Raven export, on the BirdNET version (2.4 or 3.0) you will train on. Then copy
@@ -102,8 +138,11 @@ works as long as its certificate is installed there, as it is for the browser. A
 settings is used, as are the environment variables ``HTTP_PROXY`` and ``HTTPS_PROXY``; an automatic proxy
 configuration script is not.
 
-**Uninstalling** BirdNET-Analyzer keeps the models and the settings. To remove them as well, delete the model
-directory and, on Windows, ``%APPDATA%\BirdNET-Analyzer-GUI``.
+**Uninstalling** BirdNET-Analyzer keeps the models and the settings, and so do deleting the macOS app, removing the
+Debian package (``sudo apt remove birdnet-analyzer``) and deleting the AppImage file. To remove them as well, delete
+the model directory and the folder that holds the settings: ``%APPDATA%\BirdNET-Analyzer-GUI`` on Windows,
+``~/Library/Application Support/BirdNET-Analyzer-GUI`` on macOS and ``~/.local/share/BirdNET-Analyzer-GUI`` on Linux.
+On macOS and Linux the model directory lies inside that folder unless you chose another one.
 
 Raven Pro
 ---------
@@ -113,13 +152,13 @@ After download, BirdNET is available through the new "Learning detector" feature
 
 For more information on how to use this feature, please visit the `Raven Pro Knowledge Base <https://ravensoundsoftware.com/article-categories/learning-detector/>`_.
 
-`Download the BirdNET 2.4 model for Raven Pro here <https://tuc.cloud/index.php/s/2TX59Qda2X92Ppr/download/BirdNET_GLOBAL_6K_V2.4_Model_Raven.zip>`_, extract the zip-file and move the extracted folder to the Raven models folder. 
+`Download the BirdNET 2.4 model for Raven Pro here <https://tuc.cloud/index.php/s/dSQHiQBWMYrRbsd/download/BirdNET_GLOBAL_6K_V2.4_Model_Raven.zip>`_, extract the zip-file and move the extracted folder to the Raven models folder. 
 On Windows, the models folder is ``C:\Users\<Your user name>\Raven Pro 1.6\Models``. Start Raven Pro and select *BirdNET_GLOBAL_6K_V2.4_Model_Raven* as learning detector.
 
 Python Package
 --------------
 
-BirdNET-Analyzer is on `PyPI <https://pypi.org/project/birdnet-analyzer/>`_ and needs Python 3.11 to 3.13:
+BirdNET-Analyzer is on `PyPI <https://pypi.org/project/birdnet-analyzer/>`_ and needs Python 3.11 to 3.14:
 
 .. code-block:: bash
 
@@ -148,24 +187,23 @@ and ``birdnet-evaluate``. Additional feature sets are available as extras:
 
 On Linux, the ``gui`` extra needs the system libraries listed under `Command line installation`_.
 
+To analyze or train with BirdNET 3.0 on an NVIDIA graphics card, install the GPU build of ONNX Runtime as
+:doc:`usage/gpu` describes.
+
+Used as a Python library on older Linux distributions such as Ubuntu 22.04, a script that builds an embeddings
+database and then analyses or trains in the same process can end with a segmentation fault. ``import pyarrow`` at the
+top of the script avoids it. The applications and the command line tools are not affected.
+
 Using BirdNET in your own Python code
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-To run BirdNET models from your own code, install `birdnetlib <https://joeweiss.github.io/birdnetlib/>`_ or the `birdnet <https://pypi.org/project/birdnet/>`_ library, which BirdNET-Analyzer runs its analyses with:
-
-.. code-block:: bash
-
-   pip install birdnetlib
-
-or
+To run BirdNET models from your own code, install the `birdnet <https://pypi.org/project/birdnet/>`_ library, which BirdNET-Analyzer runs its analyses with:
 
 .. code-block:: bash
 
    pip install birdnet
 
-Please take a look at the `birdnetlib user guide <https://joeweiss.github.io/birdnetlib/#using-birdnet-analyzer>`_ on how to analyze audio with `birdnetlib`. 
-
-When using the `birdnet`-package, you can run BirdNET with:
+You can then run BirdNET with:
 
 .. code-block:: python
 
@@ -182,7 +220,7 @@ For any feature request or questions regarding `birdnet`, please add an issue or
 Command line installation
 -------------------------
 
-Requires Python 3.11 to 3.13.
+Requires Python 3.11 to 3.14.
 
 Clone the repository
 
