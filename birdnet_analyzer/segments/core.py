@@ -16,7 +16,7 @@ def segments(
     min_conf: float = 0.25,
     max_conf: float = 1.0,
     max_segments: int = 100,
-    max_percent: float | None = None,
+    percent: float | None = None,
     audio_speed: float = 1.0,
     seg_length: float = 3.0,
     threads: int = 1,
@@ -41,8 +41,10 @@ def segments(
             considered. Defaults to 1.0.
         max_segments (int, optional): Maximum number of segments to extract per
             species. Defaults to 100.
-        max_percent (float | None, optional): Percentage of each species' detections
-            to extract, rounded up, instead of max_segments. Defaults to None.
+        percent (float | None, optional): Percentage of each species' detections
+            to extract instead of max_segments, rounded up so every species keeps at
+            least one. Values in (0, 100]. Not available in the balanced mode.
+            Defaults to None.
         audio_speed (float, optional): Speed factor for audio processing.
             Defaults to 1.0.
         seg_length (float, optional): Length of each audio segment in seconds.
@@ -61,6 +63,9 @@ def segments(
         on_update (Callable[[tuple[int, int]], None] | None, optional): Called with
             ``(i, n_files)`` as the audio files are processed. Defaults to None.
 
+    Raises:
+        ValueError: If percent is outside (0, 100] or used in the balanced mode.
+
     Returns:
         list[tuple[str, bool]]: A list of tuples containing the path to an audio file
         and a boolean indicating whether its segments were extracted successfully.
@@ -68,6 +73,18 @@ def segments(
         - The function uses multiprocessing for parallel processing if `threads` is
         greater than 1.
     """
+    if percent is not None:
+        if not 0 < percent <= 100:
+            raise ValueError(
+                f"The percentage must be above 0 and at most 100, not {percent:g}."
+            )
+
+        if collection_mode == "balanced":
+            raise ValueError(
+                "A percentage can't be used in the balanced mode. Use a maximum number "
+                "of segments or another collection mode."
+            )
+
     import concurrent.futures
 
     from birdnet_analyzer.segments.utils import (
@@ -90,7 +107,7 @@ def segments(
             n_bins=n_bins,
             min_conf=min_conf,
             max_conf=max_conf,
-            max_percent=max_percent,
+            percent=percent,
         ),
         audio_input,
     )

@@ -32,7 +32,7 @@ def _extract_segments(
     collection_mode,
     num_bins,
     limit_mode="number",
-    max_percent=25,
+    percent=25,
     progress=gr.Progress(),
 ):
     gu.validate(audio_dir, loc.localize("validation-no-audio-directory-selected"))
@@ -42,6 +42,13 @@ def _extract_segments(
         max_conf > min_conf,
         loc.localize("validation-max-confidence-lower-than-min-confidence"),
     )
+
+    if limit_mode == "percent":
+        gu.validate(percent, loc.localize("validation-no-percentage"))
+        gu.validate(
+            collection_mode != "balanced",
+            loc.localize("validation-percentage-in-balanced-mode"),
+        )
 
     if progress is not None:
         progress(
@@ -62,7 +69,7 @@ def _extract_segments(
         min_conf=min_conf,
         max_conf=max_conf,
         max_segments=num_seq,
-        max_percent=max_percent if limit_mode == "percent" else None,
+        percent=percent if limit_mode == "percent" else None,
         audio_speed=gu.slider_to_value(audio_speed),
         seg_length=seq_length,
         threads=threads,
@@ -278,12 +285,12 @@ def build_segments_tab() -> None:
                     minimum=1,
                     visible=limit_radio.value == "number",
                 )
-                max_percent_number = state.persist(
-                    "max_percent_number",
+                percent_number = state.persist(
+                    "percent_number",
                     gr.Number,
                     value=25,
-                    label=loc.localize("segments-tab-max-percent-number-label"),
-                    info=loc.localize("segments-tab-max-percent-number-info"),
+                    label=loc.localize("segments-tab-percent-number-label"),
+                    info=loc.localize("segments-tab-percent-number-info"),
                     minimum=1,
                     maximum=100,
                     visible=limit_radio.value == "percent",
@@ -339,7 +346,7 @@ def build_segments_tab() -> None:
                 collection_mode_radio,
                 num_bins,
                 limit_radio,
-                max_percent_number,
+                percent_number,
             ],
             outputs=result_grid,
         )
@@ -353,7 +360,7 @@ def build_segments_tab() -> None:
         limit_radio.change(
             on_limit_change,
             inputs=limit_radio,
-            outputs=[num_seq_number, max_percent_number],
+            outputs=[num_seq_number, percent_number],
             show_progress="hidden",
         )
 

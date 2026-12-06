@@ -317,7 +317,7 @@ def parse_files(
     n_bins=10,
     min_conf=0.25,
     max_conf=1.0,
-    max_percent=None,
+    percent=None,
 ) -> list[tuple[str, list]]:
     """
     Parses a list of files to extract and organize bird call segments by species.
@@ -337,9 +337,9 @@ def parse_files(
             considered. Defaults to 0.25.
         max_conf (float, optional): Maximum confidence threshold for segments to be
             considered. Defaults to 1.0.
-        max_percent (float | None, optional): Percentage of each species' detections
-            to retain, rounded up, instead of max_segments. In the balanced mode it
-            applies to each bin. Defaults to None.
+        percent (float | None, optional): Percentage of each species' detections
+            to retain instead of max_segments, rounded up so every species keeps at
+            least one. Not used in the balanced mode. Defaults to None.
 
     Raises:
         KeyError: If the dictionaries in flist do not contain the required keys
@@ -373,8 +373,8 @@ def parse_files(
     for s in species_segments:
         limit = (
             max_segments
-            if max_percent is None
-            else _share(len(species_segments[s]), max_percent)
+            if percent is None
+            else _share(len(species_segments[s]), percent)
         )
 
         if collection_mode == "random":
@@ -399,15 +399,9 @@ def parse_files(
             species_segments[s] = []
 
             for bin_segments in segments_by_bin:
-                per_bin = (
-                    max_segments_per_bin
-                    if max_percent is None
-                    else _share(len(bin_segments), max_percent)
-                )
-
-                if len(bin_segments) > per_bin:
+                if len(bin_segments) > max_segments_per_bin:
                     RNG.shuffle(bin_segments)
-                    species_segments[s].extend(bin_segments[:per_bin])
+                    species_segments[s].extend(bin_segments[:max_segments_per_bin])
                 else:
                     species_segments[s].extend(bin_segments)
 

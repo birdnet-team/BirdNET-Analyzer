@@ -360,8 +360,6 @@
     "segments-tab-limit-radio-option-percent": "Procentandel",
     "segments-tab-max-confidence-slider-info": "Välj endast segment med en konfidens under detta tröskelvärde.",
     "segments-tab-max-confidence-slider-label": "Maximal konfidens",
-    "segments-tab-max-percent-number-info": "Andel av varje arts detektioner inom konfidensintervallet som extraheras, avrundat uppåt.",
-    "segments-tab-max-percent-number-label": "Procentandel av detektioner",
     "segments-tab-max-seq-number-info": "Maximalt antal extraherade segment per art.",
     "segments-tab-max-seq-number-label": "Maximalt antal segment",
     "segments-tab-min-confidence-slider-info": "Välj endast segment med en konfidens över detta tröskelvärde.",
@@ -371,6 +369,8 @@
     "segments-tab-no-segments-error": "Inga segment extraherades: ingen inspelning i ljudkatalogen har en resultatfil med detektioner i det valda konfidensintervallet. Kontrollera att resultatkatalogen hör till de här inspelningarna, eller vidga konfidensintervallet.",
     "segments-tab-output-selection-button-label": "Välj utdatakatalog",
     "segments-tab-output-selection-textbox-placeholder": "Samma som ljudkatalog om inte vald",
+    "segments-tab-percent-number-info": "Andel av varje arts detektioner inom konfidensintervallet som extraheras, avrundat uppåt så att varje art behåller minst en.",
+    "segments-tab-percent-number-label": "Procentandel av detektioner",
     "segments-tab-result-dataframe-column-success-header": "Alla segment extraherades framgångsrikt!",
     "segments-tab-results-input-textbox-placeholder": "Samma som ljudkatalog om inte vald",
     "segments-tab-select-audio-input-directory-button-label": "Välj ljudkatalog (rekursiv)",
@@ -563,6 +563,7 @@
     "validation-no-directory-selected": "Välj en katalog.",
     "validation-no-file-selected": "Välj en fil.",
     "validation-no-negative-samples-in-binary-classification": "Mappar vars namn börjar med ”-” kan bara användas med två eller fler klasser. Med en enda klass lägger du inspelningarna utan klassen i en mapp med namnet Noise, Other, Background eller Silence.",
+    "validation-no-percentage": "Ange en procentandel av detektionerna.",
     "validation-no-readable-training-audio": "Ingen av inspelningarna i {0} kunde läsas, så det finns inget att träna på. Filerna kan vara skadade; kontrollera om en ljudspelare kan öppna dem.",
     "validation-no-species-list-selected": "Välj en artlista.",
     "validation-no-training-data-selected": "Välj dina träningsdata.",
@@ -571,5 +572,6 @@
     "validation-no-valid-frequency": "Ange en giltig frekvens i",
     "validation-non-event-samples-required-in-binary-classification": "Träning av en enda klass behöver också inspelningar utan klassen. Lägg till en mapp med namnet Noise, Other, Background eller Silence med sådana inspelningar bredvid klassmappen.",
     "validation-only-repeat-upsampling-for-multi-label": "Endast upsampling med upprepning är tillgänglig för träning med flera etiketter",
+    "validation-percentage-in-balanced-mode": "En procentandel kan inte användas i det balanserade insamlingsläget. Välj ett maximalt antal eller ett annat insamlingsläge.",
     "validation-too-few-files-to-validate": "För få filer för validering. Minst en klass behöver två eller fler filer, och en klassificerare för en enda klass behöver dessutom två eller fler filer utan händelser."
 }

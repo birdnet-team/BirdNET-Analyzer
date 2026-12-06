@@ -360,8 +360,6 @@
     "segments-tab-limit-radio-option-percent": "Pourcentage",
     "segments-tab-max-confidence-slider-info": "Ne sélectionner que les segments dont la confiance est inférieure à ce seuil.",
     "segments-tab-max-confidence-slider-label": "Confiance maximale",
-    "segments-tab-max-percent-number-info": "Part des détections de chaque espèce dans la plage de confiance à extraire, arrondie au supérieur.",
-    "segments-tab-max-percent-number-label": "Pourcentage des détections",
     "segments-tab-max-seq-number-info": "Nombre maximal de segments extraits par espèce.",
     "segments-tab-max-seq-number-label": "Nombre maximal de segments",
     "segments-tab-min-confidence-slider-info": "Ne sélectionner que les segments dont la confiance est supérieure à ce seuil.",
@@ -371,6 +369,8 @@
     "segments-tab-no-segments-error": "Aucun segment n'a été extrait : aucun enregistrement du dossier audio n'a de fichier de résultats contenant des détections dans la plage de confiance choisie. Vérifiez que le dossier de résultats correspond à ces enregistrements, ou élargissez la plage de confiance.",
     "segments-tab-output-selection-button-label": "Sélectionner le répertoire de sortie",
     "segments-tab-output-selection-textbox-placeholder": "Identique au répertoire audio s'il n'est pas sélectionné",
+    "segments-tab-percent-number-info": "Part des détections de chaque espèce dans la plage de confiance à extraire, arrondie au supérieur pour que chaque espèce en garde au moins une.",
+    "segments-tab-percent-number-label": "Pourcentage des détections",
     "segments-tab-result-dataframe-column-success-header": "Tous les segments ont été extraits avec succès !",
     "segments-tab-results-input-textbox-placeholder": "Identique au répertoire audio s'il n'est pas sélectionné",
     "segments-tab-select-audio-input-directory-button-label": "Sélectionner le dossier de l’audio (récursif)",
@@ -563,6 +563,7 @@
     "validation-no-directory-selected": "Veuillez sélectionner un dossier",
     "validation-no-file-selected": "Sélectionnez un fichier",
     "validation-no-negative-samples-in-binary-classification": "Les dossiers dont le nom commence par « - » ne peuvent être utilisés qu'avec au moins deux classes. Avec une seule classe, placez les enregistrements sans cette classe dans un dossier nommé Noise, Other, Background ou Silence.",
+    "validation-no-percentage": "Veuillez saisir un pourcentage des détections.",
     "validation-no-readable-training-audio": "Aucun des enregistrements de {0} n'a pu être lu ; il n'y a donc rien pour l'entraînement. Les fichiers sont peut-être endommagés ; vérifiez qu'un lecteur audio peut les ouvrir.",
     "validation-no-species-list-selected": "Veuillez sélectionner une liste d’espèces",
     "validation-no-training-data-selected": "Veuillez sélectionner des données d’entraînement",
@@ -571,5 +572,6 @@
     "validation-no-valid-frequency": "Veuillez saisir une fréquence valide dans",
     "validation-non-event-samples-required-in-binary-classification": "L'entraînement d'une seule classe nécessite aussi des enregistrements sans cette classe. Ajoutez, à côté du dossier de la classe, un dossier nommé Noise, Other, Background ou Silence contenant de tels enregistrements.",
     "validation-only-repeat-upsampling-for-multi-label": "Seul le suréchantillonnage par répétition est disponible pour l'entraînement multi-étiquettes",
+    "validation-percentage-in-balanced-mode": "Un pourcentage ne peut pas être utilisé dans le mode de collecte équilibré. Choisissez un nombre maximum ou un autre mode de collecte.",
     "validation-too-few-files-to-validate": "Trop peu de fichiers pour la validation. Au moins une classe doit contenir deux fichiers ou plus, et un classificateur pour une seule classe a aussi besoin de deux fichiers non-événement ou plus."
 }

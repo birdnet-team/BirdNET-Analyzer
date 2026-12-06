@@ -13,6 +13,9 @@ def main():
     parser = cli.segments_parser()
     args = parser.parse_args()
 
+    if args.percent is not None and args.collection_mode == "balanced":
+        parser.error("--percent can't be used with --collection_mode balanced.")
+
     for path in (args.audio_input, args.results):
         if path:
             os.stat(path)

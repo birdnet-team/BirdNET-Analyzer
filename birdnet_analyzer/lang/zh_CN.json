@@ -360,8 +360,6 @@
     "segments-tab-limit-radio-option-percent": "百分比",
     "segments-tab-max-confidence-slider-info": "仅选择置信度低于此阈值的片段。",
     "segments-tab-max-confidence-slider-label": "最大置信度",
-    "segments-tab-max-percent-number-info": "在置信度范围内提取每个物种检测结果的比例，向上取整。",
-    "segments-tab-max-percent-number-label": "检测结果百分比",
     "segments-tab-max-seq-number-info": "每种物种提取片段的最大数量。",
     "segments-tab-max-seq-number-label": "片段最大数量",
     "segments-tab-min-confidence-slider-info": "仅选择置信度高于此阈值的片段。",
@@ -371,6 +369,8 @@
     "segments-tab-no-segments-error": "未提取任何片段：音频目录中没有任何录音的结果文件包含所选置信度范围内的检测结果。请检查结果目录是否与这些录音对应，或扩大置信度范围。",
     "segments-tab-output-selection-button-label": "选择输出目录",
     "segments-tab-output-selection-textbox-placeholder": "若未选择，则与音频目录相同",
+    "segments-tab-percent-number-info": "在置信度范围内提取每个物种检测结果的比例，向上取整，因此每个物种至少保留一个。",
+    "segments-tab-percent-number-label": "检测结果百分比",
     "segments-tab-result-dataframe-column-success-header": "所有片段均已成功提取！",
     "segments-tab-results-input-textbox-placeholder": "若未选择，则与音频目录相同",
     "segments-tab-select-audio-input-directory-button-label": "选择音频目录（递归）",
@@ -563,6 +563,7 @@
     "validation-no-directory-selected": "请选择目录。",
     "validation-no-file-selected": "请选择文件。",
     "validation-no-negative-samples-in-binary-classification": "名称以“-”开头的文件夹只能在有两个或更多类别时使用。只有一个类别时，请将不含该类别的录音放入名为 Noise、Other、Background 或 Silence 的文件夹。",
+    "validation-no-percentage": "请输入检测结果的百分比。",
     "validation-no-readable-training-audio": "{0} 中的录音均无法读取，因此没有可用于训练的数据。这些文件可能已损坏，请检查音频播放器能否打开它们。",
     "validation-no-species-list-selected": "请选择物种列表。",
     "validation-no-training-data-selected": "请选择您的训练数据。",
@@ -571,5 +572,6 @@
     "validation-no-valid-frequency": "请输入有效的频率",
     "validation-non-event-samples-required-in-binary-classification": "训练单个类别时，还需要不含该类别的录音。请在类别文件夹旁添加一个名为 Noise、Other、Background 或 Silence 的文件夹，并放入此类录音。",
     "validation-only-repeat-upsampling-for-multi-label": "多标签训练仅支持重复上采样",
+    "validation-percentage-in-balanced-mode": "平衡收集模式下不能使用百分比。请选择最大数量或其他收集模式。",
     "validation-too-few-files-to-validate": "可用于验证的文件太少。至少一个类别需要两个或更多文件，只针对一个类别的分类器还需要两个或更多非事件文件。"
 }

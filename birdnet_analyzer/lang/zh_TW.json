@@ -360,8 +360,6 @@
     "segments-tab-limit-radio-option-percent": "百分比",
     "segments-tab-max-confidence-slider-info": "僅選擇低於此可信度閾值的片段。",
     "segments-tab-max-confidence-slider-label": "最大可信度",
-    "segments-tab-max-percent-number-info": "在信心度範圍內擷取每個物種偵測結果的比例，無條件進位。",
-    "segments-tab-max-percent-number-label": "偵測結果百分比",
     "segments-tab-max-seq-number-info": "每個物種擷取音檔片段的最大數量",
     "segments-tab-max-seq-number-label": "音檔片段最大數量",
     "segments-tab-min-confidence-slider-info": "調整可信度閾值，以篩選掉低於可信度閾值的偵測",
@@ -371,6 +369,8 @@
     "segments-tab-no-segments-error": "未擷取任何片段：音檔資料夾中沒有任何錄音的結果檔案包含所選可信度範圍內的偵測結果。請確認偵測結果資料夾是否對應這些錄音，或擴大可信度範圍。",
     "segments-tab-output-selection-button-label": "選擇輸出資料夾",
     "segments-tab-output-selection-textbox-placeholder": "若無指定，將使用與音檔資料夾相同路徑",
+    "segments-tab-percent-number-info": "在信心度範圍內擷取每個物種偵測結果的比例，無條件進位，因此每個物種至少保留一個。",
+    "segments-tab-percent-number-label": "偵測結果百分比",
     "segments-tab-result-dataframe-column-success-header": "所有片段皆已成功擷取！",
     "segments-tab-results-input-textbox-placeholder": "若無指定，將使用與音檔資料夾相同路徑",
     "segments-tab-select-audio-input-directory-button-label": "選擇音檔資料夾(遞迴)",
@@ -563,6 +563,7 @@
     "validation-no-directory-selected": "請選擇資料夾",
     "validation-no-file-selected": "請選擇檔案",
     "validation-no-negative-samples-in-binary-classification": "名稱以「-」開頭的資料夾只能在有兩個以上類別時使用。只有一個類別時，請將不含該類別的錄音放入名為 Noise、Other、Background 或 Silence 的資料夾。",
+    "validation-no-percentage": "請輸入偵測結果的百分比。",
     "validation-no-readable-training-audio": "{0} 中的錄音皆無法讀取，因此沒有可用於訓練的資料。這些檔案可能已損毀，請確認音訊播放器是否能開啟它們。",
     "validation-no-species-list-selected": "請選擇物種清單",
     "validation-no-training-data-selected": "請選擇訓練用資料",
@@ -571,5 +572,6 @@
     "validation-no-valid-frequency": "請輸入有效的頻率",
     "validation-non-event-samples-required-in-binary-classification": "訓練單一類別時，還需要不含該類別的錄音。請在類別資料夾旁新增名為 Noise、Other、Background 或 Silence 的資料夾，並放入這類錄音。",
     "validation-only-repeat-upsampling-for-multi-label": "多標籤訓練僅支援重覆上取樣",
+    "validation-percentage-in-balanced-mode": "平衡收集模式下不能使用百分比。請選擇最大數量或其他收集模式。",
     "validation-too-few-files-to-validate": "可用於驗證的檔案太少。至少一個類別需要兩個或更多檔案，只針對一個類別的分類器還需要兩個或更多非事件檔案。"
 }

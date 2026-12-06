@@ -70,7 +70,43 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
     )
 
     assert seen["max_segments"] == 100
-    assert seen["max_percent"] == percent
+    assert seen["percent"] == percent
+
+
+@pytest.mark.parametrize(
+    ("percent", "mode", "key"),
+    [
+        (None, "random", "validation-no-percentage"),
+        (25, "balanced", "validation-percentage-in-balanced-mode"),
+    ],
+    ids=["empty", "balanced"],
+)
+def test_a_percentage_that_cant_be_used_is_reported(
+    monkeypatch, tmp_path, percent, mode, key
+):
+    monkeypatch.setattr(
+        gui_segments, "segments", lambda *a, **k: pytest.fail("extraction ran")
+    )
+
+    with pytest.raises(gr.Error) as raised:
+        gui_segments._extract_segments(
+            str(tmp_path),
+            str(tmp_path),
+            str(tmp_path),
+            0.25,
+            1.0,
+            100,
+            0,
+            3.0,
+            1,
+            mode,
+            10,
+            "percent",
+            percent,
+            progress=None,
+        )
+
+    assert raised.value.message == loc.localize(key)
 
 
 @pytest.mark.parametrize(
