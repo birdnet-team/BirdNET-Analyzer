@@ -766,13 +766,22 @@ def segments_parser():
         "--output",
         help="Output folder path for extracted segments. Defaults to the `input` path.",
     )
-    parser.add_argument(
+    limit = parser.add_mutually_exclusive_group()
+    limit.add_argument(
         "--max_segments",
         type=_whole_number,
         action=_Bounded,
         low=1,
         default=100,
         help="Number of randomly extracted segments per species.",
+    )
+    limit.add_argument(
+        "--percent",
+        type=_number,
+        action=_Bounded,
+        low=1.0,
+        high=100.0,
+        help="Percentage of each species' detections to extract instead of --max_segments, rounded up so every species keeps at least one. Not available in the balanced collection mode. Values in [1, 100].",
     )
     parser.add_argument(
         "--seg_length",
