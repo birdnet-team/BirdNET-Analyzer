@@ -98,44 +98,50 @@ def build_review_tab() -> None:
             log_model.fit(x_vals, y_val)
             Xs = np.linspace(0, 10, 200)
             Ys = expit(Xs * log_model.coef_ + log_model.intercept_).ravel()
-            target_ps = [0.85, 0.9, 0.95, 0.99]
-            thresholds = [
-                (np.log(target_p / (1 - target_p)) - log_model.intercept_[0])
-                / log_model.coef_[0][0]
-                for target_p in target_ps
-            ]
-            p_colors = ["blue", "purple", "orange", "green"]
+            slope = log_model.coef_[0][0]
 
-            for target_p, p_color, threshold in zip(
-                target_ps, p_colors, thresholds, strict=True
-            ):
-                if threshold <= 1:
-                    ax.vlines(
-                        threshold,
-                        0,
-                        target_p,
-                        color=p_color,
-                        linestyle="--",
-                        linewidth=0.5,
-                        label=f"p={target_p:.2f} threshold>={threshold:.2f}",
-                    )
-                    ax.hlines(
-                        target_p,
-                        0,
-                        threshold,
-                        color=p_color,
-                        linestyle="--",
-                        linewidth=0.5,
-                    )
+            # On a falling curve the detections above a crossing are less likely
+            # correct, so "threshold>=" would point the wrong way.
+            if slope > 0:
+                target_ps = [0.85, 0.9, 0.95, 0.99]
+                thresholds = [
+                    (np.log(target_p / (1 - target_p)) - log_model.intercept_[0])
+                    / slope
+                    for target_p in target_ps
+                ]
+                p_colors = ["blue", "purple", "orange", "green"]
+
+                for target_p, p_color, threshold in zip(
+                    target_ps, p_colors, thresholds, strict=True
+                ):
+                    if threshold <= 1:
+                        ax.vlines(
+                            threshold,
+                            0,
+                            target_p,
+                            color=p_color,
+                            linestyle="--",
+                            linewidth=0.5,
+                            label=f"p={target_p:.2f} threshold>={threshold:.2f}",
+                        )
+                        ax.hlines(
+                            target_p,
+                            0,
+                            threshold,
+                            color=p_color,
+                            linestyle="--",
+                            linewidth=0.5,
+                        )
+
+                ax.scatter(thresholds, target_ps, color=p_colors, marker="x")
+
+                box = ax.get_position()
+                ax.set_position((box.x0, box.y0, box.width * 0.8, box.height))
+
+                if any(threshold <= 1 for threshold in thresholds):
+                    ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
 
             ax.plot(Xs, Ys, color="red")
-            ax.scatter(thresholds, target_ps, color=p_colors, marker="x")
-
-            box = ax.get_position()
-            ax.set_position((box.x0, box.y0, box.width * 0.8, box.height))
-
-            if any(threshold <= 1 for threshold in thresholds):
-                ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
 
         if len(y_val) > 0:
             ax.scatter(x_vals, y_val, 2)
