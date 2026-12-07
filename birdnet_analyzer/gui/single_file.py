@@ -357,6 +357,8 @@ def build_single_analysis_tab() -> None:
                 "transportStyle": "hero",
                 # The label tracks below the spectrogram, one row per species.
                 "showLabelOverview": True,
+                # About eight rows; more of them scroll.
+                "labelTracksMaxHeight": 128,
                 "keyboardShortcuts": False,
                 # A quarter of the spectrogram data of "classic", same look.
                 "defaultPreset": "classicSmall",
