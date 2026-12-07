@@ -51,8 +51,10 @@ Analyze one recording
 Use the :guilabel:`Single analysis` tab to get to know your recordings and to try out settings
 on a few files before you analyze whole folders.
 
-1. Click :guilabel:`Select Audio File` and choose a recording. Tick :guilabel:`Generate
-   spectrogram` to see its spectrogram as well.
+1. Click :guilabel:`Select Audio File` and choose a recording. It appears as a
+   spectrogram that you can zoom and play. A recording of 10 minutes or longer opens in a
+   plain audio player; tick :guilabel:`Show the spectrogram for recordings of 10 minutes or
+   longer` to see its spectrogram.
 2. Change the settings if you need to, see `Settings of an analysis`_.
 3. Click :guilabel:`Analyze`. Each row of the table that appears is one detection: a species
    in one segment of the recording, 3 seconds long with the BirdNET models, with its

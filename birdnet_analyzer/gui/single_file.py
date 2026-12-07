@@ -21,8 +21,8 @@ from birdnet_analyzer.analyze.core import (
 from birdnet_analyzer.gui.state import TabState
 
 MAX_TABLE_ROWS = 50
-# A spectrogram of a longer recording takes long to compute and much memory,
-# so the player shows it only on request.
+# The spectrogram player reads the whole recording, so a longer one opens in the
+# browser's own player, which streams it, unless the spectrogram is asked for.
 LONG_RECORDING_SECONDS = 10 * 60
 _HEADER_LABELS = {
     "HEADER_START_LBL": "single-tab-output-header-start",
@@ -158,10 +158,6 @@ def time_to_seconds(time_str: str):
             "Input must be in the format hh:mm:ss or hh:mm:ss.ssssss "
             "with numeric values."
         ) from e
-
-
-def view_mode(long_recording: bool, show_long_spectrogram: bool) -> str:
-    return "waveform" if long_recording and not show_long_spectrogram else "spectrogram"
 
 
 def detection_id(detections, start: float, end: float, sci_name: str) -> str | None:
@@ -370,6 +366,14 @@ def build_single_analysis_tab() -> None:
                 "locale": loc.TARGET_LANGUAGE,
             },
         )
+        audio_input = gr.Audio(
+            type="filepath",
+            interactive=False,
+            visible=False,
+            buttons=[],
+            editable=False,
+            waveform_options=gr.WaveformOptions(show_recording_waveform=False),
+        )
         show_confidence_checkbox = state.persist(
             "show_confidence",
             gr.Checkbox,
@@ -393,6 +397,8 @@ def build_single_analysis_tab() -> None:
         )
         long_recording_state = gr.State(False)
         audio_path_state = gr.State()
+        preview_state = gr.State()
+        # The file in the spectrogram player, None while a long recording is streamed.
         player_src_state = gr.State()
         last_prediction_state = gr.State()
         selection_state = gr.State()
@@ -407,14 +413,22 @@ def build_single_analysis_tab() -> None:
         )
 
         with gr.Row(visible=False) as action_row:
-            rtable_download_button = gr.Button(
-                loc.localize("single-tab-download-rtable-button-label")
-            )
-            csv_download_button = gr.Button(
-                loc.localize("single-tab-download-csv-button-label")
-            )
-            kaleidoscope_download_button = gr.Button(
-                loc.localize("single-tab-download-kaleidoscope-button-label")
+            with gr.Group(), gr.Column():
+                rtable_download_button = gr.Button(
+                    loc.localize("single-tab-download-rtable-button-label")
+                )
+                csv_download_button = gr.Button(
+                    loc.localize("single-tab-download-csv-button-label")
+                )
+                kaleidoscope_download_button = gr.Button(
+                    loc.localize("single-tab-download-kaleidoscope-button-label")
+                )
+            segment_audio = gr.Audio(
+                type="numpy",
+                buttons=["download"],
+                show_label=False,
+                editable=False,
+                visible=False,
             )
 
         output_dataframe = gr.Dataframe(
@@ -427,7 +441,7 @@ def build_single_analysis_tab() -> None:
         )
 
         @gu.gui_runtime_error_handler
-        def select_and_load_audio_file():
+        def select_and_load_audio_file(show_long_spectrogram):
             """Use webview dialog to select audio file and load it."""
             file_path = gu.select_file(
                 filetypes=("Audio files (*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif)",),
@@ -437,15 +451,17 @@ def build_single_analysis_tab() -> None:
             # The last value is the selection request: None tells the
             # steps chained below that the dialog was cancelled.
             if not file_path:
-                return (*(gr.skip(),) * 10, None)
+                return (*(gr.skip(),) * 13, None)
 
             import soundfile as sf
 
             # An unreadable file is reported when it is picked, not in the player.
             try:
-                sf.info(file_path)
+                info = sf.info(file_path)
             except sf.SoundFileError as e:
                 raise gr.Error(_unreadable(file_path)) from e
+
+            long_recording = info.duration >= LONG_RECORDING_SECONDS
 
             # The player shows up right away: decoding an mp3/ogg into a
             # preview below can take a while for long recordings.
@@ -453,7 +469,12 @@ def build_single_analysis_tab() -> None:
                 file_path,
                 file_path,
                 None,
-                gr.update(visible=True, value=player_value(None)),
+                None,
+                gr.update(
+                    visible=show_long_spectrogram or not long_recording,
+                    value=player_value(None),
+                ),
+                gr.update(visible=False, value=None),
                 gr.update(visible=True),
                 # Shown for every file: it can only be turned off where it is shown.
                 gr.update(visible=True),
@@ -462,6 +483,7 @@ def build_single_analysis_tab() -> None:
                 # The results of the last recording go with its predictions.
                 gr.update(visible=False, value=None),
                 gr.update(visible=False),
+                gr.update(visible=False, value=None),
                 file_path,
             )
 
@@ -473,9 +495,47 @@ def build_single_analysis_tab() -> None:
             return gr.update(interactive=False)
 
         @gu.gui_runtime_error_handler
+        def unlock_analyze(selection):
+            return gr.update(interactive=True) if selection else gr.skip()
+
+        def open_preview(
+            preview,
+            name,
+            long_recording,
+            show_confidence,
+            show_long_spectrogram,
+            auto_freq,
+            detections,
+        ):
+            """The values of player_src_state, player and audio_input."""
+            if long_recording and not show_long_spectrogram:
+                gr.set_static_paths([preview])
+
+                return (
+                    None,
+                    gr.update(visible=False, value=player_value(None)),
+                    gr.update(visible=True, value=preview, label=name),
+                )
+
+            return (
+                preview,
+                gr.update(
+                    visible=True,
+                    value=player_value(
+                        preview,
+                        detections=detections,
+                        show_confidence=show_confidence,
+                        spectrogram=gu.player_spectrogram_settings(),
+                        auto_freq_view=auto_freq,
+                    ),
+                ),
+                gr.update(visible=False, value=None),
+            )
+
+        @gu.gui_runtime_error_handler
         def load_player(file_path, show_confidence, show_long_spectrogram, auto_freq):
             if not file_path:
-                return (gr.skip(),) * 4
+                return (gr.skip(),) * 5
 
             import soundfile as sf
 
@@ -484,53 +544,95 @@ def build_single_analysis_tab() -> None:
 
             return (
                 preview,
-                player_value(
-                    preview,
-                    show_confidence=show_confidence,
-                    view_mode=view_mode(long_recording, show_long_spectrogram),
-                    spectrogram=gu.player_spectrogram_settings(),
-                    auto_freq_view=auto_freq,
-                ),
-                gr.update(interactive=True),
                 long_recording,
+                *open_preview(
+                    preview,
+                    os.path.basename(file_path),
+                    long_recording,
+                    show_confidence,
+                    show_long_spectrogram,
+                    auto_freq,
+                    detections=[],
+                ),
             )
 
-        select_file_button.click(
-            select_and_load_audio_file,
-            outputs=[
-                audio_path_state,
-                selected_file_label,
-                player_src_state,
-                player,
-                show_confidence_checkbox,
-                long_spectrogram_checkbox,
-                auto_freq_checkbox,
-                last_prediction_state,
-                output_dataframe,
-                action_row,
-                selection_state,
-            ],
-        ).then(
-            lock_analyze,
-            inputs=selection_state,
-            outputs=single_file_analyze,
-            show_progress="hidden",
-        ).then(
-            load_player,
-            inputs=[
-                selection_state,
-                show_confidence_checkbox,
-                long_spectrogram_checkbox,
-                auto_freq_checkbox,
-            ],
-            outputs=[
-                player_src_state,
-                player,
-                single_file_analyze,
-                long_recording_state,
-            ],
-            show_progress_on=player,
+        @gu.gui_runtime_error_handler
+        def switch_player(
+            preview,
+            file_path,
+            long_recording,
+            prediction_state,
+            show_confidence,
+            show_long_spectrogram,
+            auto_freq,
+        ):
+            if not (preview and long_recording):
+                return (gr.skip(),) * 3
+
+            return open_preview(
+                preview,
+                os.path.basename(file_path),
+                long_recording,
+                show_confidence,
+                show_long_spectrogram,
+                auto_freq,
+                player_detections(prediction_state["shown"])
+                if prediction_state
+                else [],
+            )
+
+        loaded = (
+            select_file_button.click(
+                select_and_load_audio_file,
+                inputs=long_spectrogram_checkbox,
+                outputs=[
+                    audio_path_state,
+                    selected_file_label,
+                    preview_state,
+                    player_src_state,
+                    player,
+                    audio_input,
+                    show_confidence_checkbox,
+                    long_spectrogram_checkbox,
+                    auto_freq_checkbox,
+                    last_prediction_state,
+                    output_dataframe,
+                    action_row,
+                    segment_audio,
+                    selection_state,
+                ],
+            )
+            .then(
+                lock_analyze,
+                inputs=selection_state,
+                outputs=single_file_analyze,
+                show_progress="hidden",
+            )
+            .then(
+                load_player,
+                inputs=[
+                    selection_state,
+                    show_confidence_checkbox,
+                    long_spectrogram_checkbox,
+                    auto_freq_checkbox,
+                ],
+                outputs=[
+                    preview_state,
+                    long_recording_state,
+                    player_src_state,
+                    player,
+                    audio_input,
+                ],
+                show_progress_on=[player, audio_input],
+            )
         )
+        for after_load in gu.after_either_outcome(loaded):
+            after_load(
+                unlock_analyze,
+                inputs=selection_state,
+                outputs=single_file_analyze,
+                show_progress="hidden",
+            )
 
         inputs = [
             audio_path_state,
@@ -560,8 +662,6 @@ def build_single_analysis_tab() -> None:
             prediction_state,
             player_src,
             show_confidence,
-            long_recording,
-            show_long_spectrogram,
         ):
             if not player_src:
                 return gr.skip()
@@ -572,7 +672,6 @@ def build_single_analysis_tab() -> None:
                 if prediction_state
                 else [],
                 show_confidence=show_confidence,
-                view_mode=view_mode(long_recording, show_long_spectrogram),
             )
 
         @gu.gui_runtime_error_handler
@@ -594,6 +693,22 @@ def build_single_analysis_tab() -> None:
                 select_id=detection_id(shown, start, end, evt.row_value[3]),
                 show_confidence=show_confidence,
             )
+
+        @gu.gui_runtime_error_handler
+        def get_selected_audio(evt: gr.SelectData, audio_path, player_src):
+            from birdnet_analyzer import audio
+
+            if not (evt.index[1] == 0 and evt.row_value[1] and evt.row_value[2]):
+                return gr.skip()
+
+            start = time_to_seconds(evt.row_value[1])
+            end = time_to_seconds(evt.row_value[2])
+            data, sr = audio.open_audio_file(
+                audio_path, offset=start, duration=end - start
+            )
+
+            # The spectrogram player plays the detection itself.
+            return gr.update(visible=True, value=(sr, data), autoplay=not player_src)
 
         @gu.gui_runtime_error_handler
         def download_rtable(prediction_state):
@@ -673,8 +788,6 @@ def build_single_analysis_tab() -> None:
             last_prediction_state,
             player_src_state,
             show_confidence_checkbox,
-            long_recording_state,
-            long_spectrogram_checkbox,
         ]
         output_dataframe.select(
             play_selected_detection,
@@ -682,36 +795,55 @@ def build_single_analysis_tab() -> None:
             outputs=player,
             show_progress="hidden",
         )
+        output_dataframe.select(
+            get_selected_audio,
+            inputs=[audio_path_state, player_src_state],
+            outputs=segment_audio,
+        )
         auto_freq_checkbox.change(
             apply_auto_freq,
             inputs=[player_src_state, auto_freq_checkbox],
             outputs=player,
             show_progress="hidden",
         )
-        for checkbox in (show_confidence_checkbox, long_spectrogram_checkbox):
-            checkbox.change(
-                show_detections,
-                inputs=detection_inputs,
-                outputs=player,
-                show_progress="hidden",
-            )
-
-        def prepare_run_ui():
-            return gr.update(visible=True, value=None), gr.update(visible=False), None
-
-        single_file_analyze.click(
-            prepare_run_ui,
-            outputs=[output_dataframe, action_row, last_prediction_state],
-            show_progress="hidden",
-        ).then(
-            run_single_file_analysis,
-            inputs=inputs,
-            outputs=[output_dataframe, action_row, last_prediction_state],
-        ).then(
+        show_confidence_checkbox.change(
             show_detections,
             inputs=detection_inputs,
             outputs=player,
-        ).then(**model_settings["refresh_download_note"])
+            show_progress="hidden",
+        )
+        long_spectrogram_checkbox.change(
+            switch_player,
+            inputs=[
+                preview_state,
+                audio_path_state,
+                long_recording_state,
+                last_prediction_state,
+                show_confidence_checkbox,
+                long_spectrogram_checkbox,
+                auto_freq_checkbox,
+            ],
+            outputs=[player_src_state, player, audio_input],
+            show_progress="hidden",
+        )
+
+        def prepare_run_ui():
+            return (
+                gr.update(visible=True, value=None),
+                gr.update(visible=False),
+                None,
+                gr.update(visible=False, value=None),
+            )
+
+        result_outputs = [output_dataframe, action_row, last_prediction_state]
+        analyzed = single_file_analyze.click(
+            prepare_run_ui,
+            outputs=[*result_outputs, segment_audio],
+            show_progress="hidden",
+        ).then(run_single_file_analysis, inputs=inputs, outputs=result_outputs)
+        for after_analysis in gu.after_either_outcome(analyzed):
+            after_analysis(show_detections, inputs=detection_inputs, outputs=player)
+        analyzed.then(**model_settings["refresh_download_note"])
         rtable_download_button.click(download_rtable, inputs=last_prediction_state)
         csv_download_button.click(download_csv, inputs=last_prediction_state)
         kaleidoscope_download_button.click(
