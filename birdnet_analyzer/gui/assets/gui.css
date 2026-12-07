@@ -228,3 +228,15 @@ audio.standard-player {
 [data-testid="toast-text"] {
     white-space: pre-line;
 }
+
+/* One row per species: eight and a half rows, the cut one shows that it scrolls. */
+#single-file-player .overview-label-tracks {
+    max-height: 128px;
+    overflow-y: auto;
+    /* A scrollbar would narrow the tracks and shift them against the overview. */
+    scrollbar-width: none;
+}
+
+#single-file-player .overview-label-tracks > * {
+    flex-shrink: 0;
+}
