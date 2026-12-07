@@ -725,6 +725,15 @@ def _split_species_name(species_name: pd.Series) -> tuple[pd.Series, pd.Series]:
     return parts.str[0], parts.str[-1]
 
 
+def _as_written(times: pd.Series):
+    """float32 times as float64, each the number it prints as: 2.9, not 2.9000000954."""
+    import numpy as np
+
+    values, inverse = np.unique(times.to_numpy(), return_inverse=True)
+
+    return np.array([float(str(value)) for value in values], dtype="float64")[inverse]
+
+
 def save_as_rtable(
     df: pd.DataFrame,
     bandpass_fmin,
@@ -736,6 +745,8 @@ def save_as_rtable(
     inputs: Sequence[str] = (),
 ):
     from functools import partial
+
+    import numpy as np
 
     from birdnet_analyzer.audio import get_audio_info
     from birdnet_analyzer.utils import species_code
@@ -773,10 +784,10 @@ def save_as_rtable(
             "confidence": "Confidence",
         },
     )
-    timestamp_dtype = df["Begin Time (s)"].dtype
     durations = {_path_key(file): file_infos[file]["duration"] for file in files}
     offsets_by_key = {}
-    offset = timestamp_dtype.type(0)
+    # float64: float32 drops the fraction of a file's length once the sum is large.
+    offset = 0.0
 
     for file in [*inputs, *files]:
         key = _path_key(file)
@@ -785,15 +796,23 @@ def save_as_rtable(
             continue
 
         offsets_by_key[key] = offset
-        duration = (
+        offset += float(
             durations[key] if key in durations else get_audio_info(file)["duration"]
         )
-        offset += timestamp_dtype.type(duration)
 
-    file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
-    offsets = df["Begin Path"].astype(object).map(file_offsets)
-    df["Begin Time (s)"] = df["Begin Time (s)"] + offsets
-    df["End Time (s)"] = df["End Time (s)"] + offsets
+    if len(offsets_by_key) > 1:
+        file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
+        offsets = (
+            df["Begin Path"].astype(object).map(file_offsets).to_numpy(dtype="float64")
+        )
+
+        for column in ("Begin Time (s)", "End Time (s)"):
+            if df[column].dtype == "float64":
+                # Merged times are widened float32: no printed form to restore.
+                df[column] = df[column] + offsets
+            else:
+                # Whole microseconds keep the binary noise of the sum out of the table.
+                df[column] = np.round(_as_written(df[column]) + offsets, 6)
 
     cols = [
         "Selection",

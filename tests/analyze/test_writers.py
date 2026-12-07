@@ -267,6 +267,26 @@ def test_raven_times_are_offset_by_the_durations_of_the_preceding_files(tmp_path
     assert table["File Offset (s)"].tolist() == [0.0, 3.0, 0.0, 3.0]
 
 
+def test_raven_times_stay_exact_after_weeks_of_recordings(tmp_path, monkeypatch):
+    seconds = 900.0134375
+    monkeypatch.setattr(
+        "birdnet_analyzer.audio.get_audio_info",
+        lambda _file: {"samplerate": 48000, "duration": seconds},
+    )
+    robin = "Turdus migratorius_American Robin"
+    rows = [(str(tmp_path / f"{i}.wav"), 896.1, 899.1, robin, 0.5) for i in range(2000)]
+    output = tmp_path / cfg.OUTPUT_RAVEN_FILENAME
+
+    _save_as_rtable(_detections(rows), output)
+
+    table = pd.read_csv(output, sep="\t", dtype=str)
+    assert table["Begin Time (s)"].str.fullmatch(r"\d+\.\d{1,6}").all()
+    begin = table["Begin Time (s)"].to_numpy(dtype=float)
+    end = table["End Time (s)"].to_numpy(dtype=float)
+    assert begin == pytest.approx(np.arange(2000) * seconds + 896.1, abs=1e-6)
+    assert (end - begin).round(9).tolist() == [3.0] * 2000
+
+
 def test_a_combined_raven_table_is_read_back_by_segments(tmp_path):
     a = _wav(tmp_path / "a.wav", 9)
     b = _wav(tmp_path / "b.wav", 6)
