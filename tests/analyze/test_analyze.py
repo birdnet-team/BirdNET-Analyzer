@@ -1181,14 +1181,14 @@ def test_raven_times_run_on_across_the_files_without_detections(
     mock_run_inference, tmp_path
 ):
     detections = _detections_in_three_files(tmp_path / "in")
-    b = str(tmp_path / "in" / "b.wav")
-    _mock_result(mock_run_inference, detections[detections["input"] != b])
+    c = str(tmp_path / "in" / "sub" / "c.wav")
+    _mock_result(mock_run_inference, detections[detections["input"] == c])
 
     analyze(str(tmp_path / "in"), str(tmp_path / "out"))
 
     table = pd.read_csv(tmp_path / "out" / cfg.OUTPUT_RAVEN_FILENAME, sep="\t")
-    assert table["Begin Time (s)"].tolist() == [0.0, 3.0, 12.0, 15.0]
-    assert table["File Offset (s)"].tolist() == [0.0, 3.0, 0.0, 3.0]
+    assert table["Begin Time (s)"].tolist() == [12.0, 15.0]
+    assert table["File Offset (s)"].tolist() == [0.0, 3.0]
 
 
 @patch("birdnet_analyzer.model_utils.run_inference")
