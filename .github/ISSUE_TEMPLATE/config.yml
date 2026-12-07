@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/birdnet-team/BirdNET-Analyzer/discussions/new?category=q-a
+    about: How to use BirdNET-Analyzer, which settings to choose, how to read the results.
+  - name: Read the documentation
+    url: https://birdnet-team.github.io/BirdNET-Analyzer/
+    about: Installation, the application, the command line, the models and frequent questions.

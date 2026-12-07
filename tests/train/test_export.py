@@ -59,12 +59,27 @@ def _read_labels(path):
         return [line.rstrip("\n") for line in f]
 
 
-@needs_3_0
-def test_tflite_export_on_3_0_mirrors_the_official_model(tmp_path):
-    path = tmp_path / "cc.tflite"
-    base = model.base_model("3.0")
+@pytest.fixture(scope="module")
+def tflite_export(tmp_path_factory):
+    exports = {}
 
-    model.save_linear_classifier(_head("3.0"), str(path), LABELS, version="3.0")
+    def export(version):
+        if version not in exports:
+            path = tmp_path_factory.mktemp("export") / "cc.tflite"
+            model.save_linear_classifier(
+                _head(version), str(path), LABELS, version=version
+            )
+            exports[version] = path
+
+        return exports[version]
+
+    return export
+
+
+@needs_3_0
+def test_tflite_export_on_3_0_mirrors_the_official_model(tflite_export):
+    path = tflite_export("3.0")
+    base = model.base_model("3.0")
 
     interpreter = _interpreter(path)
     signature = interpreter.get_signature_list()["serving_default"]
@@ -77,7 +92,7 @@ def test_tflite_export_on_3_0_mirrors_the_official_model(tmp_path):
     assert out["embeddings"].shape == (1, base.embeddings_dim)
     assert out["predictions"].min() >= 0
     assert out["predictions"].max() <= 1
-    assert _read_labels(tmp_path / "cc_Labels.txt") == LABELS
+    assert _read_labels(path.with_name("cc_Labels.txt")) == LABELS
 
 
 @needs_3_0
@@ -171,13 +186,12 @@ def test_tflite_export_on_2_4_keeps_its_single_logit_output(tmp_path, mode, n_ou
     "version",
     [pytest.param("3.0", marks=needs_3_0), pytest.param("2.4", marks=needs_2_4)],
 )
-def test_exports_run_through_the_analysis(tmp_path, version):
+def test_exports_run_through_the_analysis(tflite_export, version):
     """Batch size 2 would be rejected by birdnet for a 3.0 classifier, so the
     analysis settles it from the file's version; the sensitivity applies on both."""
     from birdnet_analyzer import model_utils
 
-    path = tmp_path / "cc.tflite"
-    model.save_linear_classifier(_head(version), str(path), LABELS, version=version)
+    path = tflite_export(version)
 
     def scores(sensitivity):
         result = model_utils.run_inference(

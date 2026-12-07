@@ -1,0 +1,17 @@
+name: Suggest an improvement
+description: A new feature, or something that should work differently.
+labels: ["type: enhancement"]
+body:
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like to be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What is it for?
+      description: >-
+        The task you are working on and how you manage it today. This helps to find a
+        solution that fits.

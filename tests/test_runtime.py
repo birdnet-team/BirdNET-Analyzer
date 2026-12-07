@@ -19,6 +19,7 @@ PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 APP_ENVIRONMENT = {
     "TF_CPP_MIN_LOG_LEVEL": "3",
     "WRAPT_DISABLE_EXTENSIONS": "true",
+    "BIRDNET_START_METHOD": "spawn",
     "ORT_DISABLE_TELEMETRY": "1",
     "GRADIO_ANALYTICS_ENABLED": "False",
     "HF_HUB_DISABLE_TELEMETRY": "1",
@@ -27,6 +28,7 @@ APP_ENVIRONMENT = {
 USER_ENVIRONMENT = {
     "TF_CPP_MIN_LOG_LEVEL": "1",
     "WRAPT_DISABLE_EXTENSIONS": "1",
+    "BIRDNET_START_METHOD": "forkserver",
     "ORT_DISABLE_TELEMETRY": "0",
     "GRADIO_ANALYTICS_ENABLED": "True",
     "HF_HUB_DISABLE_TELEMETRY": "0",

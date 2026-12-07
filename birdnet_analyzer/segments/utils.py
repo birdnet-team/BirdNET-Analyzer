@@ -11,7 +11,6 @@ from collections import Counter, defaultdict
 from contextlib import closing
 
 import numpy as np
-import soundfile as sf
 
 import birdnet_analyzer.config as cfg
 from birdnet_analyzer import audio, utils
@@ -510,30 +509,16 @@ _LEAD_IN_S = 1.0
 class _Recording:
     """Reads parts of a recording at ``sample_rate``, sped up by ``speed``.
 
-    A file soundfile opens is read part by part, so the memory in use does not grow
-    with its length. Any other is decoded as a whole.
+    The memory in use does not grow with the length of the recording.
     """
 
     def __init__(self, path: str, sample_rate: int, speed: float):
         self._sample_rate = sample_rate
         self._speed = speed
-        self._signal = None
-
-        try:
-            self._file = sf.SoundFile(path)
-        except sf.LibsndfileError:
-            self._file = None
-            self._signal, _ = audio.open_audio_file(path, sample_rate, speed=speed)
+        self._file = audio.open_recording(path)
 
     def read(self, start: float, end: float) -> np.ndarray:
         """The signal between two times of the recording, in seconds."""
-        if self._file is None:
-            per_second = self._sample_rate / self._speed
-
-            return self._signal[int(start * per_second) : int(end * per_second)]
-
-        import librosa
-
         rate = self._file.samplerate
         first = min(round(start * rate), self._file.frames)
         lead_in = min(first, int(_LEAD_IN_S * rate))
@@ -544,19 +529,10 @@ class _Recording:
             always_2d=True,
         )[lead_in:].mean(axis=1)
 
-        if not len(sig):
-            return sig
-
-        return librosa.resample(
-            sig,
-            orig_sr=int(rate * self._speed),
-            target_sr=self._sample_rate,
-            res_type="soxr_hq",
-        )
+        return audio.resample(sig, int(rate * self._speed), self._sample_rate)
 
     def close(self) -> None:
-        if self._file is not None:
-            self._file.close()
+        self._file.close()
 
 
 def extract_segments(
@@ -584,16 +560,41 @@ def extract_segments(
             1.0.
     Returns:
         tuple[str, bool]: A tuple containing the file path and a boolean indicating if
-        segments were successfully extracted.
-    Raises:
-        Exception: If there is an error opening the audio file or extracting segments.
+        segments were successfully extracted. A failure is logged as an error.
     """
+    try:
+        cut_segments(
+            file_path, output_path, seg_length, segments, sample_rate, audio_speed
+        )
+    except CutError as error:
+        report(error)
+
+        return file_path, False
+
+    return file_path, True
+
+
+class CutError(Exception):
+    """A recording whose segments could not be cut, with the reason as its cause."""
+
+
+def report(error: CutError) -> None:
+    logger.error(str(error), exc_info=error.__cause__)
+
+
+def cut_segments(
+    file_path: str,
+    output_path: str,
+    seg_length: float,
+    segments: list[dict],
+    sample_rate: int = 48000,
+    audio_speed: float = 1.0,
+) -> None:
+    """`extract_segments` that raises a `CutError` instead of logging it."""
     try:
         recording = _Recording(file_path, sample_rate, audio_speed)
     except Exception as ex:
-        logger.error(f"Error: Cannot open audio file {file_path}", exc_info=ex)
-
-        return file_path, False
+        raise CutError(f"Error: Cannot open audio file {file_path}") from ex
 
     with closing(recording):
         for seg_cnt, seg in enumerate(segments, 1):
@@ -619,10 +620,6 @@ def extract_segments(
                     audio.save_signal(seg_sig, seg_path, sample_rate)
 
             except Exception as ex:
-                logger.error(
-                    f"Error: Cannot extract segments from {file_path}.", exc_info=ex
-                )
-
-                return file_path, False
-
-    return file_path, True
+                raise CutError(
+                    f"Error: Cannot extract segments from {file_path}."
+                ) from ex

@@ -161,7 +161,9 @@ m4a and wma files are no longer read
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 BirdNET-Analyzer reads wav, flac, mp3, ogg and aiff files. It no longer reads m4a and
-wma files, which only worked on computers with an additional decoder installed.
+wma files. Version 2.4.0 read them only on computers with ffmpeg installed, and m4a
+files also on a Mac. Some damaged or unusual files that version 2.4.0 could still read
+now give an error as well.
 
 **What to do:** Convert such files to wav or flac before you analyze them.
 
@@ -192,7 +194,7 @@ program itself got faster, and it now processes a long recording in parallel. Wi
 same model, a single long recording is therefore analyzed faster than before; with
 BirdNET 3.0, a 60-minute recording was faster than in 2.4.0 on two of three test
 computers and slower on the third (see :doc:`whats-new`). A folder of many recordings
-can take longer. One hour of audio in six files, on a MacBook Air M1: 31 seconds in
+can take longer. One hour of audio in six files, on a Mac laptop with Apple M1: 31 seconds in
 2.4.0, 22 seconds with BirdNET 2.4 in the new version, 62 seconds with BirdNET 3.0.
 
 **What to do:** Plan more time for large datasets.

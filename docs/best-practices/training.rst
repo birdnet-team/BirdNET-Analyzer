@@ -103,6 +103,8 @@ To speed up the iteration of multiple training runs with same data we recommend 
 To create a cache file choose "save" as the "training data cache mode" in the settings and specify the location and the name for the cache file.
 In later training runs you can then choose "load" as the "training data cache mode" and select the cache file you created before.
 
+With BirdNET 3.0, an NVIDIA graphics card can extract the embeddings several times faster when you train from the command line or Python: see :ref:`gpu-analysis`.
+
 
 .. note::
   As the cache file contains the embeddings extracted from the audio files, all parameters that refer to the audio processing (e.g. speed modifier, bandpass filter frequencies, crop mode) can't be changed when loading the cache file.

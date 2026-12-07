@@ -1,0 +1,85 @@
+name: Report a problem
+description: BirdNET-Analyzer does not start, stops with an error, or gives a result you did not expect.
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you know. A short report is better than none.
+
+        This report is public. Log files and screenshots can show folder names from your computer, and these often contain your user name. Remove what you do not want to share.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: >-
+        What did you do, what did you expect, and what happened instead? For the
+        application, name the tab and the button. For the command line, copy the whole
+        command.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install BirdNET-Analyzer?
+      options:
+        - Installer or package from the release page
+        - pip (Python package)
+        - From the source code
+        - Docker
+        - I am not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of BirdNET-Analyzer
+      description: >-
+        The application shows it at the bottom left of its window. With pip,
+        `pip show birdnet_analyzer` prints it.
+      placeholder: For example 3.0.0
+  - type: input
+    id: system
+    attributes:
+      label: System details
+      description: >-
+        The "Report a problem" button of the application fills this in. Otherwise, for
+        example: Windows 11, or macOS 15 on Apple silicon.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - BirdNET 3.0
+        - BirdNET 2.4
+        - Perch v2
+        - A custom classifier
+        - Does not apply
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: >-
+        In the application, open the Settings tab, copy the text of the box "Error log
+        file" at the bottom and paste it here. For the command line, paste the output
+        including the lines before the error.
+      render: text
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots and files
+      description: >-
+        Drag files into this box to attach them, for example a screenshot, the
+        [log files](https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/gui.html#log-files),
+        the file `birdnet.analyze-params.csv` from the output folder of an analysis, or
+        a short recording that shows the problem.

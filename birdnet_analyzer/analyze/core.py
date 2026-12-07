@@ -76,6 +76,7 @@ def analyze(
     batch_size: int = 1,
     n_workers: int | None = None,
     n_producers: int = 1,
+    device: str = "CPU",
     rtype: RESULT_TYPES | list[RESULT_TYPES] = "table",
     sf_thresh: float = 0.03,
     top_n: int | None = None,
@@ -128,10 +129,14 @@ def analyze(
         batch_size (int, optional): Segments per inference batch; a classifier
             trained on BirdNET 3.0 always takes 1. Defaults to 1.
         n_workers (int | None, optional): Number of inference worker processes.
-            Defaults to None: as many as fit the available memory, at most one per
-            CPU core.
+            Defaults to None: on the CPU as many as fit the available memory, at most
+            one per CPU core; on a GPU one.
         n_producers (int, optional): Number of processes reading the audio files.
             Defaults to 1.
+        device (str, optional): "CPU", "GPU", or "GPU:<index>" for one of several
+            NVIDIA cards. Only BirdNET 3.0 analyzes on a GPU, and only with the GPU
+            build of ONNX Runtime installed. On a GPU, set batch_size to 16 or more.
+            Defaults to "CPU".
         rtype (str | list[str], optional): Result file format(s): "table" (Raven
             selection table), "audacity", "kaleidoscope", "csv" or "parquet".
             Defaults to "table".
@@ -167,8 +172,9 @@ def analyze(
             with ``slist``, ``classifier`` is a folder or combined with ``model``
             "perch", ``lat``, ``lon``, ``week`` or ``min_conf`` is out of range,
             ``model`` is unknown, ``audio_input`` does not exist or holds no supported
-            audio file,
-            or none of the species in an ``slist`` file (with
+            audio file, ``device`` is unknown, a model other than BirdNET 3.0 is to
+            run on a GPU, BirdNET 3.0 is to run on a GPU that the installed ONNX
+            Runtime cannot use, or none of the species in an ``slist`` file (with
             ``strict_species_list``, not all of them) are in the model.
         FileNotFoundError: If the ``slist`` file or ``classifier`` does not exist.
         NotADirectoryError: If ``output`` or a folder above it is a file.
@@ -185,6 +191,7 @@ def analyze(
     from birdnet_analyzer.analyze.resume import ResumeJournal, RunMetadata
     from birdnet_analyzer.model_utils import (
         classifier_version,
+        effective_device,
         effective_sensitivity,
         run_geomodel,
         run_inference,
@@ -212,6 +219,7 @@ def analyze(
 
     # Settled before the params file, result columns and resume fingerprint see it.
     sensitivity = effective_sensitivity(sensitivity, model)
+    device = effective_device(device, model, birdnet, classifier)
     validate_min_conf(min_conf)
 
     species_list_file = slist if isinstance(slist, (str, Path)) else ""
@@ -235,6 +243,8 @@ def analyze(
         top_n=top_n,
         sf_thresh=sf_thresh,
         locale=locale,
+        device=device,
+        batch_size=batch_size,
     )
 
     if not output:
@@ -326,6 +336,7 @@ def analyze(
             callback=on_update,
             n_workers=n_workers,
             n_producers=n_producers,
+            device=device,
             on_file_complete=journal.on_file_complete if journal else None,
         )
 
@@ -413,6 +424,7 @@ def analyze(
                     "batch_size": batch_size,
                     "n_workers": n_workers or "",
                     "n_producers": n_producers,
+                    "device": device,
                     "rtype": ", ".join(rtypes),
                     "additional_columns": ", ".join(additional_columns)
                     if additional_columns
@@ -487,6 +499,11 @@ def _resume_fingerprint_params(**params) -> dict:
     output formatting (rtype, merge_consecutive, split_tables, ...) may change
     between an interrupted run and its resume.
     """
+    if params["device"] == "CPU":
+        # Only on a GPU do these change the scores. Leaving them out keeps CPU journals
+        # of 3.0.0 valid: test_an_analysis_interrupted_under_3_0_0_continues.
+        del params["device"], params["batch_size"]
+
     slist = params["slist"]
 
     if slist is None or isinstance(slist, (str, Path)):
@@ -708,6 +725,15 @@ def _split_species_name(species_name: pd.Series) -> tuple[pd.Series, pd.Series]:
     return parts.str[0], parts.str[-1]
 
 
+def _as_written(times: pd.Series):
+    """float32 times as float64, each the number it prints as: 2.9, not 2.9000000954."""
+    import numpy as np
+
+    values, inverse = np.unique(times.to_numpy(), return_inverse=True)
+
+    return np.array([float(str(value)) for value in values], dtype="float64")[inverse]
+
+
 def save_as_rtable(
     df: pd.DataFrame,
     bandpass_fmin,
@@ -719,6 +745,8 @@ def save_as_rtable(
     inputs: Sequence[str] = (),
 ):
     from functools import partial
+
+    import numpy as np
 
     from birdnet_analyzer.audio import get_audio_info
     from birdnet_analyzer.utils import species_code
@@ -756,10 +784,10 @@ def save_as_rtable(
             "confidence": "Confidence",
         },
     )
-    timestamp_dtype = df["Begin Time (s)"].dtype
     durations = {_path_key(file): file_infos[file]["duration"] for file in files}
     offsets_by_key = {}
-    offset = timestamp_dtype.type(0)
+    # float64: float32 drops the fraction of a file's length once the sum is large.
+    offset = 0.0
 
     for file in [*inputs, *files]:
         key = _path_key(file)
@@ -768,15 +796,23 @@ def save_as_rtable(
             continue
 
         offsets_by_key[key] = offset
-        duration = (
+        offset += float(
             durations[key] if key in durations else get_audio_info(file)["duration"]
         )
-        offset += timestamp_dtype.type(duration)
 
-    file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
-    offsets = df["Begin Path"].astype(object).map(file_offsets)
-    df["Begin Time (s)"] = df["Begin Time (s)"] + offsets
-    df["End Time (s)"] = df["End Time (s)"] + offsets
+    if len(offsets_by_key) > 1:
+        file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
+        offsets = (
+            df["Begin Path"].astype(object).map(file_offsets).to_numpy(dtype="float64")
+        )
+
+        for column in ("Begin Time (s)", "End Time (s)"):
+            if df[column].dtype == "float64":
+                # Merged times are widened float32: no printed form to restore.
+                df[column] = df[column] + offsets
+            else:
+                # Whole microseconds keep the binary noise of the sum out of the table.
+                df[column] = np.round(_as_written(df[column]) + offsets, 6)
 
     cols = [
         "Selection",

@@ -68,6 +68,9 @@ def test_supports_sensitivity_for_every_model_but_perch():
 
 
 def test_classifier_version_reads_each_file_once(monkeypatch, tmp_path):
+    import importlib.machinery
+    import importlib.util
+    import sys
     from types import SimpleNamespace
 
     calls = []
@@ -77,6 +80,10 @@ def test_classifier_version_reads_each_file_once(monkeypatch, tmp_path):
         return SimpleNamespace(version="3.0")
 
     monkeypatch.setattr(model_utils.birdnet, "inspect_custom_tflite", fake_inspect)
+    litert = importlib.util.module_from_spec(
+        importlib.machinery.ModuleSpec("ai_edge_litert", None)
+    )
+    monkeypatch.setitem(sys.modules, "ai_edge_litert", litert)
     model_utils._INSPECTIONS.clear()
     classifier = tmp_path / "cc.tflite"
     classifier.write_bytes(b"v1")
@@ -245,6 +252,35 @@ def test_run_inference_keeps_the_sensitivity_for_3_0(monkeypatch, tmp_path):
 
     assert result == "result"
     assert seen["sigmoid_sensitivity"] == 1.25
+
+
+@pytest.mark.parametrize(
+    ("device", "n_workers", "started"),
+    [("CPU", None, None), ("GPU", None, 1), ("GPU:1", 3, 3)],
+)
+def test_a_gpu_analysis_starts_one_worker_unless_told_otherwise(
+    monkeypatch, tmp_path, device, n_workers, started
+):
+    from contextlib import contextmanager
+    from unittest.mock import MagicMock
+
+    seen = {}
+
+    @contextmanager
+    def fake_predict_session(**kwargs):
+        seen.update(kwargs)
+        yield MagicMock()
+
+    fake_model = MagicMock()
+    fake_model.predict_session = fake_predict_session
+    monkeypatch.setattr(model_utils.birdnet, "load", lambda *a, **k: fake_model)
+
+    audio = tmp_path / "a.wav"
+    audio.write_bytes(b"")
+
+    model_utils.run_inference(str(audio), device=device, n_workers=n_workers)
+
+    assert (seen["device"], seen["n_workers"]) == (device, started)
 
 
 @pytest.mark.parametrize(

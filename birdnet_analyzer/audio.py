@@ -1,7 +1,6 @@
 """Module containing audio helper functions."""
 
-import os
-from math import isclose
+from math import ceil, isclose
 
 import numpy as np
 import soundfile as sf
@@ -9,6 +8,39 @@ import soundfile as sf
 import birdnet_analyzer.config as cfg
 
 RANDOM = np.random.RandomState(cfg.RANDOM_SEED)
+
+
+def open_recording(path: str) -> sf.SoundFile:
+    # libsndfile does not tell a missing file from one that may not be read.
+    with open(path, "rb"):
+        return sf.SoundFile(path)
+
+
+def check_finite(sig):
+    """Raises a ValueError if a sample is NaN or infinite."""
+    if not np.isfinite(sig).all():
+        raise ValueError("The audio contains samples that are not finite numbers.")
+
+
+def resample(sig, rate, target_rate):
+    """Resamples a mono signal to ``ceil(len(sig) * target_rate / rate)`` samples.
+
+    Raises:
+        ValueError: If a sample is NaN or infinite.
+    """
+    check_finite(sig)
+
+    if rate == target_rate:
+        return sig
+
+    import soxr
+
+    length = ceil(len(sig) * (target_rate / rate))
+    resampled = soxr.resample(sig, rate, target_rate, quality="HQ")[:length]
+    # soxr rounds the length to the nearest whole number.
+    missing = length - len(resampled)
+
+    return np.pad(resampled, (0, missing)) if missing else resampled
 
 
 def open_audio_file(
@@ -24,11 +56,12 @@ def open_audio_file(
 ):
     """Open an audio file.
 
-    Opens an audio file with librosa and the given settings.
+    Opens an audio file with the given settings.
 
     Args:
         path: Path to the audio file.
-        sample_rate: The sample rate at which the file should be processed.
+        sample_rate: The sample rate at which the file should be processed. None keeps
+            the samples of the file, so that only the speed changes their rate.
         offset: The starting offset.
         duration: Maximum duration of the loaded content.
         fmin: Minimum frequency for bandpass filter.
@@ -40,38 +73,30 @@ def open_audio_file(
     Returns:
         Returns the audio time series and the sampling rate.
     """
-    import librosa
+    with open_recording(path) as file:
+        rate = file.samplerate
 
-    os.stat(path)
+        if offset:
+            file.seek(min(int(offset * rate), file.frames))
 
-    if speed == 1.0:
-        sig, rate = librosa.load(
-            path,
-            sr=sample_rate,
-            offset=offset,
-            duration=duration,
-            mono=True,
-            res_type="soxr_hq",
-        )
+        # In one read: soundfile seeks after each, and a seek changes mp3 samples.
+        frames = -1 if duration is None else int(duration * rate)
+        sig = file.read(frames, dtype="float32")
 
-    else:
-        sig, rate = librosa.load(
-            path, sr=None, offset=offset, duration=duration, mono=True
-        )
+    if sig.ndim > 1:
+        sig = sig.mean(axis=1)
 
-        # Resample with "fake" sample rate
-        sig = librosa.resample(
-            sig,
-            orig_sr=int(rate * speed),
-            target_sr=sample_rate,
-            res_type="soxr_hq",
-        )
-        rate = sample_rate
+    # Resample with "fake" sample rate
+    rate = int(rate * speed)
+    target_rate = rate if sample_rate is None else sample_rate
+    sig = resample(sig, rate, target_rate)
 
     if fmin is not None and fmax is not None:
-        sig = bandpass(sig, rate, fmin, fmax, sig_fmin=sig_fmin, sig_fmax=sig_fmax)
+        sig = bandpass(
+            sig, target_rate, fmin, fmax, sig_fmin=sig_fmin, sig_fmax=sig_fmax
+        )
 
-    return sig, rate
+    return sig, target_rate
 
 
 def get_audio_info(path):
@@ -91,36 +116,6 @@ def get_audio_info(path):
         "samplerate": info.samplerate,
         "duration": info.duration,
     }
-
-
-def get_audio_file_length(path):
-    """
-    Get the length of an audio file in seconds.
-
-    Args:
-        path (str): The file path to the audio file.
-
-    Returns:
-        float: The duration of the audio file in seconds.
-    """
-    import librosa
-
-    return librosa.get_duration(path=path, sr=None)  # ty:ignore[invalid-argument-type]
-
-
-def get_sample_rate(path: str):
-    """
-    Get the sample rate of an audio file.
-
-    Args:
-        path (str): The file path to the audio file.
-
-    Returns:
-        int: The sample rate of the audio file.
-    """
-    import librosa
-
-    return librosa.get_samplerate(path)
 
 
 def save_signal(sig, fname: str, rate=48000):

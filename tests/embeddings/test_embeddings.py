@@ -85,25 +85,36 @@ def test_embeddings_cli_accepts_full_parser_surface(
     assert mock_csv_output.called
 
 
+@pytest.mark.parametrize(
+    ("speed", "overlap", "offsets"),
+    [
+        (1.0, 0.0, [[0.0, 3.0], [3.0, 5.0]]),
+        (2.0, 1.0, [[0.0, 5.0], [4.0, 5.0]]),
+        (0.5, 1.0, [[0.0, 1.5], [1.0, 2.5], [2.0, 3.5]]),
+    ],
+)
 @patch("birdnet_analyzer.embeddings.core._ensure_recording")
 @patch("birdnet_analyzer.embeddings.core._ensure_deployment")
 @patch("birdnet_analyzer.embeddings.core._check_database_settings")
 @patch("birdnet_analyzer.embeddings.core.get_or_create_database")
 @patch("birdnet_analyzer.model_utils.get_embeddings")
-def test_embeddings_inserts_windows_per_file_in_batch(
+def test_embeddings_are_stored_at_their_place_in_the_recording_at_any_speed(
     mock_get_embeddings: MagicMock,
     mock_get_db: MagicMock,
     mock_check_settings: MagicMock,
     mock_ensure_deployment: MagicMock,
     mock_ensure_recording: MagicMock,
     tmp_path,
+    speed,
+    overlap,
+    offsets,
 ):
     audio_input = str(tmp_path)
     example_wav = str(tmp_path / "example.wav")
 
     mock_result = MagicMock()
     mock_result.segment_duration_s = 3.0
-    mock_result.overlap_duration_s = 0.0
+    mock_result.overlap_duration_s = overlap
     mock_result.n_inputs = 1
     mock_result.max_n_segments = 3
     mock_result.embeddings = np.array(
@@ -119,7 +130,12 @@ def test_embeddings_inserts_windows_per_file_in_batch(
     mock_ensure_deployment.return_value = 10
     mock_ensure_recording.return_value = 20
 
-    embeddings(audio_input=audio_input, database=str(tmp_path / "test.sqlite"))
+    embeddings(
+        audio_input=audio_input,
+        database=str(tmp_path / "test.sqlite"),
+        overlap=overlap,
+        audio_speed=speed,
+    )
 
     expected_fpath = str(
         pathlib.Path(example_wav).relative_to(pathlib.Path(audio_input).parent)
@@ -131,18 +147,14 @@ def test_embeddings_inserts_windows_per_file_in_batch(
     windows_batch = call_kwargs["windows_batch"]
     embeddings_batch = call_kwargs["embeddings_batch"]
 
-    assert windows_batch == [
-        {"recording_id": 20, "offsets": [0.0, 3.0]},
-        {"recording_id": 20, "offsets": [3.0, 5.0]},
-    ]
-    assert embeddings_batch.shape == (2, 4)
+    assert windows_batch == [{"recording_id": 20, "offsets": o} for o in offsets]
+    assert embeddings_batch.shape == (len(offsets), 4)
     np.testing.assert_array_equal(
         embeddings_batch[0], np.array([1, 2, 3, 4], dtype=np.float32)
     )
     np.testing.assert_array_equal(
         embeddings_batch[1], np.array([5, 6, 7, 8], dtype=np.float32)
     )
-    assert call_kwargs["handle_duplicates"] == "skip"
 
 
 def test_embeddings_cli_requires_input(capsys):
@@ -260,6 +272,35 @@ def test_embeddings_name_and_return_the_files_they_could_not_read(
     assert [r.getMessage() for r in caplog.records] == [
         f"1 of 2 audio files could not be read and were skipped:\n  {broken}"
     ]
+
+
+def test_adding_a_recording_again_stores_only_the_segments_that_are_new(
+    monkeypatch, tmp_path
+):
+    from birdnet_analyzer import model_utils
+
+    result = _make_empty_encoding_result()
+    result.n_inputs = 1
+    result.inputs = np.array([str(tmp_path / "recordings" / "a.wav")])
+    result.input_durations = np.array([6.0])
+    monkeypatch.setattr(model_utils, "get_embeddings", lambda *a, **k: result)
+    vectors = np.eye(1280, dtype=np.float32)
+    database = str(tmp_path / "db")
+
+    for overlap, rows in ((0.0, [0, 2]), (1.5, [0, 1, 2, 3])):
+        result.overlap_duration_s = overlap
+        result.max_n_segments = len(rows)
+        result.embeddings = vectors[rows][None]
+        result.embeddings_masked = np.zeros((1, len(rows), 1), dtype=bool)
+        embeddings(str(tmp_path / "recordings"), database, overlap=overlap)
+
+    with open_database(database) as db:
+        stored = sorted(
+            (*db.get_window(w).offsets, int(db.get_embedding(w).argmax()))
+            for w in db.match_window_ids()
+        )
+
+    assert stored == [(0.0, 3.0, 0), (1.5, 4.5, 1), (3.0, 6.0, 2), (4.5, 6.0, 3)]
 
 
 def _count_embeddings(database: str) -> int:

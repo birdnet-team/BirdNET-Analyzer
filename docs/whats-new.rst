@@ -81,9 +81,10 @@ What's new in BirdNET-Analyzer 3.0
            <h2>Accuracy on the WABAD benchmark</h2>
            <p>WABAD is a public set of expert-annotated soundscape recordings from 66 sites
              on six continents. On it, BirdNET 3.0 reaches about twice the average precision
-             of BirdNET 2.4. Among the five models the BirdNET team compared, BirdNET 3.0
-             has the highest average precision overall and in five of the seven regions. In
-             Africa and Asia, BirdCODE is ahead, a model BirdNET-Analyzer does not offer.</p>
+             of BirdNET 2.4. The BirdNET team compared five models: the three
+             BirdNET-Analyzer offers, BirdCODE and AudioProtoPNet. BirdNET 3.0 has the
+             highest average precision overall and in every region except Africa and Asia,
+             where BirdCODE is ahead.</p>
          </div>
          <p class="bn-note"><a href="best-practices/evaluation-tool.html#eval-metrics">Average
            precision</a>, computed once over all 3-second windows and species together and
@@ -133,12 +134,12 @@ What's new in BirdNET-Analyzer 3.0
              two to five times as fast as 2.4.0, because it works on several parts of a
              recording at once. BirdNET 3.0 is a larger model and takes two to three times
              as long as BirdNET 2.4. With the default model of each version, a long
-             recording was analyzed faster than in 2.4.0 on two of the three computers and
-             slower on the MacBook Air.</p>
+             recording was analyzed faster than in 2.4.0 on the Windows and Linux test
+             computers and slower on the Mac.</p>
          </div>
          <p class="bn-note">A folder of several recordings gains less: one hour of audio in
            six files took 31 seconds in 2.4.0, 22 seconds with BirdNET 2.4 in 3.0.0 and 62
-           seconds with BirdNET 3.0 on the MacBook Air. BirdNET 3.0 also needs more memory, so
+           seconds with BirdNET 3.0 on the Mac. BirdNET 3.0 also needs more memory, so
            on a computer with little memory the program runs fewer analyses side by side.</p>
        </div>
        <figure class="bn-chart">
@@ -156,7 +157,7 @@ What's new in BirdNET-Analyzer 3.0
            <div class="bn-bar-row" title="Windows, 3.0.0 with BirdNET 3.0: 39.2 s"><span class="bn-bar-label">3.0.0 · 3.0</span><span class="bn-bar-track"><span class="bn-bar bn-c-30" style="width:32.3%"></span><span class="bn-bar-value">39 s</span></span></div>
          </div>
          <div class="bn-group">
-           <p class="bn-group-label">MacBook Air M1, Python package</p>
+           <p class="bn-group-label">Mac laptop (Apple M1), Python package</p>
            <div class="bn-bar-row" title="macOS, 2.4.0 with BirdNET 2.4: 45.4 s"><span class="bn-bar-label">2.4.0 · 2.4</span><span class="bn-bar-track"><span class="bn-bar bn-c-240" style="width:37.4%"></span><span class="bn-bar-value">45 s</span></span></div>
            <div class="bn-bar-row" title="macOS, 3.0.0 with BirdNET 2.4: 18.8 s"><span class="bn-bar-label">3.0.0 · 2.4</span><span class="bn-bar-track"><span class="bn-bar bn-c-24" style="width:15.5%"></span><span class="bn-bar-value">19 s</span></span></div>
            <div class="bn-bar-row" title="macOS, 3.0.0 with BirdNET 3.0: 54.5 s"><span class="bn-bar-label">3.0.0 · 3.0</span><span class="bn-bar-track"><span class="bn-bar bn-c-30" style="width:44.8%"></span><span class="bn-bar-value">55 s</span></span></div>
@@ -174,7 +175,7 @@ What's new in BirdNET-Analyzer 3.0
              <thead><tr><th>Computer</th><th>2.4.0 with BirdNET 2.4</th><th>3.0.0 with BirdNET 2.4</th><th>3.0.0 with BirdNET 3.0</th></tr></thead>
              <tbody>
                <tr><td>Windows laptop (Intel Core Ultra 7 155U), installed application</td><td>103.3 s</td><td>20.7 s</td><td>39.2 s</td></tr>
-               <tr><td>MacBook Air (Apple M1), Python package</td><td>45.4 s</td><td>18.8 s</td><td>54.5 s</td></tr>
+               <tr><td>Mac laptop (Apple M1), Python package</td><td>45.4 s</td><td>18.8 s</td><td>54.5 s</td></tr>
                <tr><td>Linux desktop (Intel Core i7-12700F), Python package</td><td>38.6 s</td><td>10.3 s</td><td>20.7 s</td></tr>
              </tbody>
            </table>
@@ -469,7 +470,6 @@ Where can I get help?
 
 Ask questions in the `discussions
 <https://github.com/birdnet-team/BirdNET-Analyzer/discussions>`_ or on `Reddit
-<https://www.reddit.com/r/BirdNET_Analyzer/>`_, and report problems in the `issue tracker
-<https://github.com/birdnet-team/BirdNET-Analyzer/issues>`_; the GUI's log files help us find
-the cause (see :doc:`usage/gui`). For large projects, write to ccb-birdnet@cornell.edu. The
+<https://www.reddit.com/r/BirdNET_Analyzer/>`_, and report problems as described under
+:doc:`report-a-problem`. For large projects, write to ccb-birdnet@cornell.edu. The
 :doc:`faq` answers more general questions about BirdNET.

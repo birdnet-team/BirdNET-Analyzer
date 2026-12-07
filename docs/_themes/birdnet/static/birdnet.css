@@ -40,8 +40,6 @@
   --bn-blue-light: #3584e4;
   --bn-gradient: linear-gradient(135deg, #3584e4 0%, #1a5fb4 100%);
   --bn-blue-tint: rgba(26, 95, 180, 0.08);
-  --bn-visited: #6f42c1;
-  --bn-visited-on-dark: #c0a2f5;
   --bn-amber: #f59e0b;
   --bn-badge: #ffc107;
   --bn-text: #334155;
@@ -94,7 +92,9 @@ body {
   overflow-x: hidden;
 }
 
-a {
+/* basic.css colours a:visited, which outranks a link rule of one class: those list :visited too. */
+a,
+a:visited {
   color: var(--bn-blue);
   text-decoration: none;
   transition: color 0.2s var(--bn-ease);
@@ -130,7 +130,8 @@ img {
   vertical-align: -0.125em;
 }
 
-.bn-skip {
+.bn-skip,
+.bn-skip:visited {
   position: absolute;
   left: 8px;
   top: -48px;
@@ -169,7 +170,8 @@ img {
   padding: 0 var(--bn-gutter);
 }
 
-.bn-brand {
+.bn-brand,
+.bn-brand:visited {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -232,7 +234,8 @@ img {
   margin-left: auto;
 }
 
-.bn-topnav-link {
+.bn-topnav-link,
+.bn-topnav-link:visited {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -241,10 +244,6 @@ img {
   font-size: 15.2px;
   font-weight: 500;
   white-space: nowrap;
-}
-
-.bn-topnav-link:visited {
-  color: var(--bn-visited-on-dark);
 }
 
 .bn-topnav-link:hover,
@@ -325,7 +324,8 @@ img {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.bn-header-icon {
+.bn-header-icon,
+.bn-header-icon:visited {
   display: inline-flex;
   padding: 6px;
   color: rgba(255, 255, 255, 0.8);
@@ -439,7 +439,8 @@ img {
   color: var(--bn-strong);
 }
 
-.bn-tree-title {
+.bn-tree-title,
+.bn-tree-title:visited {
   display: block;
   margin: 0 0 10px;
   padding: 0 12px;
@@ -1270,7 +1271,8 @@ audio {
   transform: translateY(-2px);
 }
 
-.bn-btn-primary {
+.bn-btn-primary,
+.bn-btn-primary:visited {
   background: var(--bn-gradient);
   box-shadow: 0 2px 6px rgba(26, 95, 180, 0.15);
   color: #fff;
@@ -1282,7 +1284,8 @@ audio {
   box-shadow: 0 4px 10px rgba(26, 95, 180, 0.25);
 }
 
-.bn-btn-outline {
+.bn-btn-outline,
+.bn-btn-outline:visited {
   border-color: var(--bn-strong);
   color: var(--bn-strong);
 }
@@ -1929,10 +1932,6 @@ span.highlighted {
     border-radius: 10px;
     color: var(--bn-strong);
     font-weight: 600;
-  }
-
-  .bn-drawer-sections a:visited {
-    color: var(--bn-visited);
   }
 
   .bn-drawer-sections a.active {
