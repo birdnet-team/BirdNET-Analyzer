@@ -553,8 +553,8 @@ This way, it might be easier to review results instead of loading hundreds of re
 <div class="highlight-default notranslate" id="birdnet_analyzer.segments"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">segments</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span> <span class="n">THREADS</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">min_conf</span> <span class="n">MIN_CONF</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">-</span><span class="n">r</span> <span class="n">RESULTS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
-                                 <span class="p">[</span><span class="o">--</span><span class="n">max_segments</span> <span class="n">MAX_SEGMENTS</span><span class="p">]</span>
-                                 <span class="p">[</span><span class="o">--</span><span class="n">seg_length</span> <span class="n">SEG_LENGTH</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">max_segments</span> <span class="n">MAX_SEGMENTS</span> <span class="o">|</span>
+                                 <span class="o">--</span><span class="n">percent</span> <span class="n">PERCENT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">seg_length</span> <span class="n">SEG_LENGTH</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">max_conf</span> <span class="n">MAX_CONF</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">collection_mode</span> <span class="p">{</span><span class="n">random</span><span class="p">,</span><span class="n">confidence</span><span class="p">,</span><span class="n">balanced</span><span class="p">}]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">n_bins</span> <span class="n">N_BINS</span><span class="p">]</span>
@@ -599,6 +599,9 @@ This way, it might be easier to review results instead of loading hundreds of re
 <dt><kbd>--max_segments</kbd></dt>
 <dd><p>Number of randomly extracted segments per species.</p>
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">100</span></code></span></p>
+</dd>
+<dt><kbd>--percent</kbd></dt>
+<dd><p>Percentage of each species’ detections to extract instead of --max_segments, rounded up so every species keeps at least one. Not available in the balanced collection mode. Values in [1, 100].</p>
 </dd>
 <dt><kbd>--seg_length</kbd></dt>
 <dd><p>Minimum length of extracted segments in seconds. If a segment is shorter than this value, it will be padded with audio from the source file.</p>
