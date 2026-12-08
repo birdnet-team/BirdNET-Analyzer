@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "{path} konnte nicht gelesen werden. Die Datei ist möglicherweise beschädigt oder unvollständig; prüfen Sie, ob ein Audioplayer sie öffnen kann.",
     "validation-max-confidence-lower-than-min-confidence": "Maximaler Konfidenz-Schwellwert muss größer sein als der minimale Schwellwert.",
     "validation-max-segments": "Bitte geben Sie als maximale Anzahl von Segmenten eine ganze Zahl von mindestens 1 ein.",
-    "validation-max-segments-below-n-bins": "Der ausgeglichene Sammelmodus verteilt die maximale Anzahl von Segmenten abgerundet auf die Konfidenz-Behälter, daher bleibt bei maximal {max_segments} Segmenten in {n_bins} Behältern jeder Behälter leer. Wählen Sie eine maximale Anzahl von mindestens {n_bins} oder weniger Konfidenz-Behälter.",
+    "validation-max-segments-below-n-bins": "Der ausgeglichene Sammelmodus verteilt die maximale Anzahl von Segmenten abgerundet auf die Konfidenz-Behälter, daher bleibt bei einer maximalen Anzahl von {max_segments} und {n_bins} Behältern jeder Behälter leer. Wählen Sie eine maximale Anzahl von mindestens {n_bins} oder weniger Konfidenz-Behälter.",
     "validation-n-bins": "Bitte geben Sie als Anzahl der Konfidenz-Behälter eine ganze Zahl von mindestens 2 ein.",
     "validation-no-audio-directory-selected": "Kein Audioverzeichnis ausgewählt",
     "validation-no-audio-files-found": "In {path} wurden keine Audiodateien gefunden, die BirdNET-Analyzer lesen kann. Aufnahmen in anderen Formaten, zum Beispiel m4a oder wma, müssen zuerst in wav oder flac umgewandelt werden.",

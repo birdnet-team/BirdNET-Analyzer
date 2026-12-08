@@ -19,8 +19,6 @@ def _shown_path(path: str, audio_dir: str) -> str:
 
 
 def _checked(value, message_key: str, minimum, maximum=None, whole=False):
-    """``value`` if it is a number from ``minimum`` to ``maximum``, an int if
-    ``whole``; a ``gr.Error`` with the message of ``message_key`` otherwise."""
     if (
         value is None
         or value < minimum
