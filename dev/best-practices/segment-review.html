@@ -167,7 +167,7 @@ This tool is available in the graphical user interface (GUI) under the “segmen
 <div><ul class="simple">
 <li><p><strong>random</strong>: Select segments randomly.</p></li>
 <li><p><strong>confidence</strong>: Select segments based on confidence values, starting with the highest confidence scores.</p></li>
-<li><p><strong>balanced</strong>: Select segments equally distributed across confidence values.</p></li>
+<li><p><strong>balanced</strong>: Select segments equally distributed across confidence values. The confidence range is divided into a number of bins (<code class="docutils literal notranslate"><span class="pre">n_bins</span></code>, 10 by default), and each bin gets at most the maximum number of segments divided by the number of bins, rounded down, so the maximum has to be at least the number of bins.</p></li>
 <li><p><a class="reference internal" href="../implementation-details/segment-collection-mode.html"><span class="doc">More details on segment collection modes</span></a></p></li>
 </ul>
 </div></blockquote>

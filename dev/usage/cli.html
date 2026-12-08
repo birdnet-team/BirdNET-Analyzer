@@ -597,7 +597,7 @@ This way, it might be easier to review results instead of loading hundreds of re
 <dd><p>Output folder path for extracted segments. Defaults to the <cite>input</cite> path.</p>
 </dd>
 <dt><kbd>--max_segments</kbd></dt>
-<dd><p>Number of randomly extracted segments per species.</p>
+<dd><p>Maximum number of segments extracted per species.</p>
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">100</span></code></span></p>
 </dd>
 <dt><kbd>--percent</kbd></dt>
@@ -617,7 +617,7 @@ This way, it might be easier to review results instead of loading hundreds of re
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">random</span></code></span></p>
 </dd>
 <dt><kbd>--n_bins</kbd></dt>
-<dd><p>Number of bins to use for the balanced collection mode</p>
+<dd><p>Number of confidence bins of the balanced collection mode. Each bin gets at most --max_segments divided by this number, rounded down, so --max_segments has to be at least this number.</p>
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">10</span></code></span></p>
 </dd>
 </dl>
