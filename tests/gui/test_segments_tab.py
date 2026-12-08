@@ -40,6 +40,80 @@ def test_the_speed_slider_reaches_the_extraction_as_a_factor(
     assert seen["audio_speed"] == speed
 
 
+@pytest.mark.parametrize(
+    ("limit_mode", "num_seq", "percent"),
+    [("number", 100, None), ("percent", None, 25)],
+    ids=["number", "percent with the number box empty"],
+)
+def test_the_percentage_reaches_the_extraction_only_when_chosen(
+    monkeypatch, tmp_path, limit_mode, num_seq, percent
+):
+    seen = {}
+
+    def fake_segments(*args, **kwargs):
+        seen.update(kwargs)
+        return [(str(tmp_path / "a.wav"), True)]
+
+    monkeypatch.setattr(gui_segments, "segments", fake_segments)
+
+    gui_segments._extract_segments(
+        str(tmp_path),
+        str(tmp_path),
+        str(tmp_path),
+        0.25,
+        1.0,
+        num_seq,
+        0,
+        3.0,
+        1,
+        "random",
+        10,
+        limit_mode,
+        25,
+        progress=None,
+    )
+
+    assert seen["max_segments"] == num_seq
+    assert seen["percent"] == percent
+
+
+@pytest.mark.parametrize(
+    ("num_seq", "limit_mode", "percent", "mode", "key"),
+    [
+        (None, "number", 25, "random", "validation-no-max-segments"),
+        (100, "percent", None, "random", "validation-no-percentage"),
+        (100, "percent", 25, "balanced", "validation-percentage-in-balanced-mode"),
+    ],
+    ids=["empty number", "empty percentage", "percentage in balanced mode"],
+)
+def test_a_limit_that_cant_be_used_is_reported(
+    monkeypatch, tmp_path, num_seq, limit_mode, percent, mode, key
+):
+    monkeypatch.setattr(
+        gui_segments, "segments", lambda *a, **k: pytest.fail("extraction ran")
+    )
+
+    with pytest.raises(gr.Error) as raised:
+        gui_segments._extract_segments(
+            str(tmp_path),
+            str(tmp_path),
+            str(tmp_path),
+            0.25,
+            1.0,
+            num_seq,
+            0,
+            3.0,
+            1,
+            mode,
+            10,
+            limit_mode,
+            percent,
+            progress=None,
+        )
+
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key]
+
+
 @pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])
 def test_a_picked_folder_is_kept_and_a_cancelled_pick_changes_nothing(
     appdir, handler, monkeypatch, picked
