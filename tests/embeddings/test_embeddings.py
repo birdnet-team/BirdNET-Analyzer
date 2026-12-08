@@ -126,6 +126,7 @@ def test_embeddings_are_stored_at_their_place_in_the_recording_at_any_speed(
     mock_get_embeddings.return_value = mock_result
 
     mock_db = MagicMock()
+    mock_db.count_embeddings.return_value = 0
     mock_get_db.return_value = mock_db
     mock_ensure_deployment.return_value = 10
     mock_ensure_recording.return_value = 20
@@ -301,6 +302,41 @@ def test_adding_a_recording_again_stores_only_the_segments_that_are_new(
         )
 
     assert stored == [(0.0, 3.0, 0), (1.5, 4.5, 1), (3.0, 6.0, 2), (4.5, 6.0, 3)]
+
+
+def test_a_database_is_written_less_often_the_larger_it_gets(monkeypatch, tmp_path):
+    from perch_hoplite.db.sqlite_usearch_impl import SQLiteUSearchDB
+
+    from birdnet_analyzer import model_utils
+    from birdnet_analyzer.embeddings import core
+
+    n_files = 60
+    result = _make_empty_encoding_result()
+    result.n_inputs = n_files
+    result.inputs = np.array(
+        [str(tmp_path / "recordings" / f"{i:02d}.wav") for i in range(n_files)]
+    )
+    result.input_durations = np.full(n_files, 6.0)
+    result.max_n_segments = 2
+    result.embeddings = np.random.default_rng(0).random(
+        (n_files, 2, 1280), dtype=np.float32
+    )
+    result.embeddings_masked = np.zeros((n_files, 2, 1), dtype=bool)
+    monkeypatch.setattr(model_utils, "get_embeddings", lambda *a, **k: result)
+    monkeypatch.setattr(core, "COMMIT_BS_SIZE", 2)
+    windows_written = []
+    commit = SQLiteUSearchDB.commit
+
+    def counting_commit(db):
+        windows_written.append(db.count_embeddings())
+        commit(db)
+
+    monkeypatch.setattr(SQLiteUSearchDB, "commit", counting_commit)
+
+    embeddings(str(tmp_path / "recordings"), str(tmp_path / "db"))
+
+    assert windows_written[-1] == 2 * n_files
+    assert sum(windows_written) < 6 * windows_written[-1]
 
 
 def _count_embeddings(database: str) -> int:

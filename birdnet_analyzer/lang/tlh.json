@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "yev",
     "multi-tab-result-dataframe-column-invalid-file-header": "QoywI' De' qal",
     "multi-tab-result-dataframe-column-success-header": "Hoch tey' lunuDta'!",
+    "multi-tab-resume-settings-changed-warning": "pIm chutmey, mevpu'bogh poj chutmey je ({settings}), vaj bI'reSvo' taghqa' poj. ghomvamDaq poj rInpa' pollu' mevpu'bogh poj Ser. Ser Dalo'meH, poj yIyev 'ej chutmey ngo' tIchoHHa'.",
     "multi-tab-resume-status-text": "pojlu'pu' {completed}/{total} De'mey — mevpu'bogh Daqvo' taHqa' poj.",
     "multi-tab-samples-dataframe-column-duration-header": "tup",
     "multi-tab-samples-dataframe-column-subpath-header": "wavmey",

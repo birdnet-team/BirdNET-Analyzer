@@ -12,6 +12,8 @@ import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from birdnet.acoustic.inference.core.perf_tracker import AcousticProgressStats
     from birdnet.globals import MODEL_LANGUAGES
 
@@ -31,29 +33,42 @@ def on_progress(update: AcousticProgressStats, progress: gr.Progress):
 
 
 @contextmanager
-def _dropped_species_filter_shown():
-    """Shows the user when the analysis started in this thread drops its filter."""
-    from birdnet_analyzer import model_utils
-
+def _warnings_shown(source: logging.Logger, attribute: str, text: Callable[..., str]):
+    """Shows the user the records with ``attribute`` that the analysis started in
+    this thread logs to ``source``, as the ``text`` of the attribute's value."""
     thread = threading.get_ident()
 
     class Notice(logging.Handler):
         def emit(self, record: logging.LogRecord) -> None:
-            if record.thread == thread and getattr(
-                record, model_utils.SPECIES_FILTER_DROPPED, False
-            ):
-                gr.Warning(
-                    loc.localize("species-list-location-unmatched-warning"),
-                    duration=None,
-                )
+            if record.thread == thread and hasattr(record, attribute):
+                gr.Warning(text(getattr(record, attribute)), duration=None)
 
     notice = Notice()
-    model_utils.logger.addHandler(notice)
+    source.addHandler(notice)
 
     try:
         yield
     finally:
-        model_utils.logger.removeHandler(notice)
+        source.removeHandler(notice)
+
+
+def _changed_settings_text(changed: dict[str, tuple]) -> str:
+    from birdnet_analyzer.params import ANALYSIS_PARAMS
+
+    headers = {param.key: header for header, param in ANALYSIS_PARAMS.items()}
+    settings = []
+
+    for name, (then, now) in changed.items():
+        if isinstance(then, (str, int, float)) and isinstance(now, (str, int, float)):
+            # The input folder has no header: its two paths say what they are.
+            header = f"{headers[name]}: " if name in headers else ""
+            settings.append(f"{header}{then} → {now}")
+        else:
+            settings.append(headers.get(name, name))
+
+    return loc.localize("multi-tab-resume-settings-changed-warning").format(
+        settings=", ".join(settings)
+    )
 
 
 @contextmanager
@@ -159,7 +174,8 @@ def run_analysis(
         gr.Error: If the custom species list or custom classifier choice has no file,
             or there is no audio to analyze.
     """
-    from birdnet_analyzer.analyze import analyze
+    from birdnet_analyzer import model_utils
+    from birdnet_analyzer.analyze import analyze, resume
 
     if species_list_choice == gu.CUSTOM_SPECIES:
         gu.validate(
@@ -194,7 +210,12 @@ def run_analysis(
 
     with (
         gu.download_progress(progress if callable(progress) else None),
-        _dropped_species_filter_shown(),
+        _warnings_shown(
+            model_utils.logger,
+            model_utils.SPECIES_FILTER_DROPPED,
+            lambda _: loc.localize("species-list-location-unmatched-warning"),
+        ),
+        _warnings_shown(resume.logger, resume.CHANGED_SETTINGS, _changed_settings_text),
     ):
         return analyze(
             audio_input=input_dir or input_path,  # type: ignore

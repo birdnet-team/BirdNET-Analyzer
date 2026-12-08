@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "Paus",
     "multi-tab-result-dataframe-column-invalid-file-header": "Ogiltiga ljudfiler",
     "multi-tab-result-dataframe-column-success-header": "Alla filer har analyserats!",
+    "multi-tab-resume-settings-changed-warning": "Inställningarna skiljer sig från den avbrutna analysens ({settings}), så analysen börjar om från början. Det tidigare förloppet behålls tills en analys i den här mappen har slutförts. Pausa analysen och återställ de tidigare inställningarna för att använda det.",
     "multi-tab-resume-status-text": "{completed} av {total} filer har redan analyserats – analysen fortsätter där den avbröts.",
     "multi-tab-samples-dataframe-column-duration-header": "Längd",
     "multi-tab-samples-dataframe-column-subpath-header": "Undersökväg",

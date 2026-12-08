@@ -26,6 +26,9 @@ Files that were already analyzed are skipped, the remaining files are processed,
 the output files are written for the complete set. After a successful run the
 journal folder is deleted, so a finished analysis leaves nothing behind.
 
+The output files are written at the end of the run, from the stored detections. A
+combined table gets its name only when it is complete.
+
 Which settings have to match
 ----------------------------
 
@@ -37,16 +40,22 @@ and the species-name language. For an analysis on a GPU, the device and the batc
 count too, because they change the scores there (see :ref:`gpu-analysis`).
 
 A run only continues if all of these match the interrupted run. If any of them
-changed, the stored progress is discarded and the analysis starts from the beginning
-— results produced with different settings are never mixed.
+differs, the analysis starts from the beginning, and a warning names the settings
+that differ and the values they had — results produced with different settings are
+never mixed.
+
+The progress of the interrupted run is kept meanwhile, in a
+``.birdnet-resume-other-settings`` folder next to the journal folder. An analysis that
+is started with the earlier settings continues with it. Both folders are deleted when
+an analysis in the output directory finishes.
 
 .. attention::
 
    The GUI does not restore the settings of the interrupted run when you click
    **Continue analysis** — it uses whatever is currently set in the interface. If
-   you changed one of the settings listed above in the meantime, the saved progress
-   is discarded and the analysis silently starts over. Loading the ``*-params.csv``
-   file written next to the results restores the original settings.
+   you changed one of the settings listed above in the meantime, the analysis starts
+   over and a message names the settings that differ. To continue the interrupted run
+   instead, pause the analysis, set the earlier values and start it again.
 
 Settings that only affect how results are *formatted* may change freely between the
 interrupted run and its resume: the output formats, additional columns, table
@@ -81,19 +90,27 @@ While an analysis runs, the ``birdnet`` library invokes an ``on_file_complete``
 callback after each finished file, off the inference hot path. The callback writes
 the file's detections to a temporary name and moves it into place atomically, so a
 result file's presence *is* the "this file is done" marker — a crash can never leave
-a half-written result that a resume would trust. The callback never raises: a
-persistence problem (a full disk, say) costs the resumability of that one file, not
-the running analysis.
+a half-written result that a resume would trust. If a result cannot be stored (a
+full disk, say), the callback raises and the analysis stops with an error that names
+the file and the cause: the outputs are written from the journal, so a result that is
+not stored would be missing from them. What is stored stays, and the next run
+continues from it.
 
 On the next run, ``analyze()`` opens the journal before inference starts. A journal
-whose fingerprint does not match the current settings is wiped and replaced. With a
-matching fingerprint, the completed files are removed from the inference input, the
-remaining files are analyzed (journaled the same way), and the stored detections are
-merged with the fresh ones in input order — so outputs that accumulate offsets
-across files, like the combined Raven table, come out exactly as they would from an
-uninterrupted run. If every file was already completed, no inference happens at all
-and the outputs are rebuilt from the journal alone, using the model metadata saved
-in the manifest. Once the outputs are written, the journal is deleted.
+of other settings is moved to ``.birdnet-resume-other-settings/<fingerprint>/`` and a
+new one is started; a journal of the current settings that waits there is moved back.
+The completed files are then removed from the inference input and the remaining
+files are analyzed and journaled the same way. If every file was already completed,
+no inference happens at all.
+
+The outputs are written from the journal alone, with the model metadata saved in the
+manifest: file by file in input order, about 100,000 detections at a time and never
+less than a whole file, so the memory this takes does not grow with the number of
+files. Outputs that accumulate offsets across files, like the combined Raven table,
+come out exactly as they would from an uninterrupted run. Each output is written
+under a temporary name and renamed when it is complete. A stored result that
+cannot be read is removed and the run ends with an error; the next run analyzes its
+file again. Once the outputs are written, the journal is deleted.
 
 The GUI builds on the same mechanism: **Pause** cancels the running inference
 session while leaving the journal in place, and selecting the input/output folders

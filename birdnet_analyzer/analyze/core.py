@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import errno
 import logging
 import os
@@ -53,6 +54,16 @@ _ADDITIONAL_COLUMN_TYPES = {
     "species_list": "string",
     "model": "string",
 }
+
+_TEXT_OPTIONS = {
+    "table": {"sep": "\t"},
+    "csv": {},
+    "kaleidoscope": {},
+    "audacity": {"sep": "\t", "header": False},
+}
+
+# A detection takes about 0.8 KB while a selection table is built from it.
+_ROWS_PER_PIECE = 100_000
 
 
 def analyze(
@@ -186,7 +197,7 @@ def analyze(
         Directory analyses are resumable: per-file results are journaled to
         ``<output>/.birdnet-resume/`` as they complete, an interrupted run picks up
         where it left off (if the analysis parameters match), and the journal is
-        removed after the outputs are written.
+        removed after the outputs are written from it.
     """
     from birdnet_analyzer.analyze.resume import ResumeJournal, RunMetadata
     from birdnet_analyzer.model_utils import (
@@ -345,25 +356,15 @@ def analyze(
 
     if predictions is not None:
         meta = RunMetadata.from_result(predictions)
-        df = predictions.to_dataframe()
     else:
         # Everything was already completed earlier; build outputs from the journal.
         meta = journal.metadata() if journal else None
-        df = None
 
         if meta is None:
             raise RuntimeError(
                 "Resume state in the output directory is incomplete. Delete "
                 f"'{Path(output) / '.birdnet-resume'}' and run the analysis again."
             )
-
-    if journal is not None:
-        df = journal.combined_dataframe(df, input_files)
-
-    audio_input_path: Path = Path(audio_input)
-    df = _merge_consecutive_segments(
-        df, merge_consecutive, hop_size=meta.hop_duration_s
-    )
 
     write_options = {
         "bandpass_fmin": fmin,
@@ -388,18 +389,41 @@ def analyze(
     inputs, unreadable = _analysed_inputs(predictions, journal, input_files)
     warn_about_unreadable_files(unreadable, len(inputs) + len(unreadable))
 
-    if split_tables:
-        _split_tables(
-            df, inputs, audio_input_path, Path(output), rtypes, **write_options
-        )
+    if journal is None:
+        pieces = [(predictions.to_dataframe(), inputs)]
     else:
-        _write_outputs(
-            df,
-            {rtype: Path(output) / name for rtype, (name, _) in _RESULT_FILES.items()},
-            rtypes,
-            inputs,
-            **write_options,
-        )
+        pieces = journal.detections(inputs, _ROWS_PER_PIECE)
+
+    n_detections = 0
+
+    with contextlib.ExitStack() as stack:
+        combined = None
+
+        if not split_tables:
+            combined = stack.enter_context(
+                _Tables(
+                    {
+                        rtype: Path(output) / name
+                        for rtype, (name, _) in _RESULT_FILES.items()
+                    },
+                    rtypes,
+                    len(inputs) > 1,
+                    **write_options,
+                )
+            )
+
+        for detections, piece in pieces:
+            df = _merged_in_input_order(
+                detections, merge_consecutive, meta.hop_duration_s
+            )
+            n_detections += len(df)
+
+            if combined is None:
+                _split_tables(
+                    df, piece, Path(audio_input), Path(output), rtypes, **write_options
+                )
+            else:
+                combined.add(df, piece)
 
     if save_params:
         save_params_file(
@@ -447,7 +471,7 @@ def analyze(
 
     logger.info(
         "%d detections in %d audio %s, saved in %s",
-        len(df),
+        n_detections,
         len(inputs),
         "file" if len(inputs) == 1 else "files",
         output,
@@ -585,29 +609,161 @@ def _write_outputs(
     column_values: dict,
 ):
     """Writes ``df`` as each of ``rtypes``, to the path ``paths`` holds for it."""
-    for rtype, path in paths.items():
-        if rtype not in rtypes:
-            continue
+    with _Tables(
+        paths,
+        rtypes,
+        len(inputs) > 1,
+        bandpass_fmin=bandpass_fmin,
+        bandpass_fmax=bandpass_fmax,
+        audio_speed=audio_speed,
+        meta=meta,
+        additional_columns=additional_columns,
+        column_values=column_values,
+    ) as tables:
+        tables.add(df, inputs)
 
-        if rtype == "table":
-            save_as_rtable(
-                df,
+
+def _no_detections() -> pd.DataFrame:
+    import pandas as pd
+
+    return pd.DataFrame(
+        {
+            "input": pd.Series(dtype=object),
+            "start_time": pd.Series(dtype="float32"),
+            "end_time": pd.Series(dtype="float32"),
+            "species_name": pd.Series(dtype=object),
+            "confidence": pd.Series(dtype="float32"),
+        }
+    )
+
+
+class _Tables:
+    """Result files that take their detections in pieces.
+
+    A piece holds whole inputs, and the pieces come in the order of the inputs. The
+    files get their names when the block ends without an error.
+    """
+
+    def __init__(
+        self,
+        paths: dict[str, Path],
+        rtypes: Collection[str],
+        several_inputs: bool,
+        *,
+        bandpass_fmin: int,
+        bandpass_fmax: int,
+        audio_speed: float,
+        meta: RunMetadata,
+        additional_columns: list[ADDITIONAL_COLUMNS] | None,
+        column_values: dict,
+    ):
+        def tabular(df, _inputs):
+            return _tabular(df, additional_columns, column_values)
+
+        self._paths = {rtype: path for rtype, path in paths.items() if rtype in rtypes}
+        self._rows = {
+            "table": _RavenRows(
                 bandpass_fmin,
                 bandpass_fmax,
                 meta.model_fmin,
                 meta.model_fmax,
                 audio_speed,
-                path,
-                inputs=inputs,
+                several_inputs,
+            ),
+            "csv": tabular,
+            "kaleidoscope": lambda df, _inputs: _kaleidoscope_rows(df),
+            "audacity": lambda df, _inputs: _audacity_rows(df),
+            "parquet": tabular,
+        }
+        self._open = contextlib.ExitStack()
+        self._files = {}
+        self._parquet = None
+        self._started = False
+
+    def __enter__(self):
+        with contextlib.ExitStack() as opening:
+            opening.push(self)
+
+            for rtype, path in self._paths.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+
+                if rtype != "parquet":
+                    self._files[rtype] = self._open.enter_context(
+                        _unfinished(path).open("w", encoding="utf-8", newline="")
+                    )
+
+            opening.pop_all()
+
+        return self
+
+    def add(self, df: pd.DataFrame, inputs: Sequence[str] = ()) -> None:
+        for rtype in self._paths:
+            rows = self._rows[rtype](df, inputs)
+
+            if rtype == "parquet":
+                if len(rows):
+                    self._add_parquet(rows)
+            else:
+                options = {"header": True, **_TEXT_OPTIONS[rtype]}
+                options["header"] = options["header"] and not self._started
+                rows.to_csv(self._files[rtype], index=False, **options)
+
+        self._started = True
+
+    def _add_parquet(self, rows: pd.DataFrame) -> None:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        table = pa.Table.from_pandas(
+            rows, schema=_parquet_schema(rows), preserve_index=False
+        )
+
+        if self._parquet is None:
+            self._parquet = self._open.enter_context(
+                pq.ParquetWriter(_unfinished(self._paths["parquet"]), table.schema)
             )
-        elif rtype == "csv":
-            _save_csv(df, path, additional_columns, column_values)
-        elif rtype == "kaleidoscope":
-            save_as_kaleidoscope(df, path)
-        elif rtype == "audacity":
-            save_as_audacity(df, path)
-        elif rtype == "parquet":
-            _save_parquet(df, path, additional_columns, column_values)
+
+        self._parquet.write_table(table)
+
+    def __exit__(self, exc_type, *_) -> None:
+        try:
+            with self._open:
+                if exc_type is None:
+                    if not self._started:
+                        self.add(_no_detections())
+
+                    if "parquet" in self._paths and self._parquet is None:
+                        self._add_parquet(self._rows["parquet"](_no_detections(), ()))
+
+            if exc_type is None:
+                from birdnet_analyzer.utils import replace_file
+
+                for path in self._paths.values():
+                    replace_file(_unfinished(path), path)
+        finally:
+            for path in self._paths.values():
+                with contextlib.suppress(OSError):
+                    _unfinished(path).unlink()
+
+
+def _unfinished(path: Path) -> Path:
+    return path.with_name(path.name + ".tmp")
+
+
+def _merged_in_input_order(
+    df: pd.DataFrame, merge_consecutive: int, hop_size: float
+) -> pd.DataFrame:
+    """Merges like ``_merge_consecutive_segments`` and keeps the inputs in place."""
+    merged = _merge_consecutive_segments(df, merge_consecutive, hop_size=hop_size)
+
+    if merged is df:
+        return df
+
+    position = {name: i for i, name in enumerate(df["input"].unique())}
+
+    return merged.sort_values(
+        by="input", key=lambda names: names.map(position), kind="stable"
+    )
 
 
 def result_dataframe(predictions, merge_consecutive: int) -> pd.DataFrame:
@@ -734,6 +890,115 @@ def _as_written(times: pd.Series):
     return np.array([float(str(value)) for value in values], dtype="float64")[inverse]
 
 
+class _RavenRows:
+    """Turns detections into the rows of one selection table, piece by piece.
+
+    The selections are numbered and, with ``several_inputs``, timed across the
+    pieces, each of which has to hold whole inputs.
+    """
+
+    def __init__(
+        self,
+        bandpass_fmin,
+        bandpass_fmax,
+        model_fmin,
+        model_fmax,
+        audio_speed,
+        several_inputs: bool,
+    ):
+        self._low_freq = max(model_fmin, int(bandpass_fmin / audio_speed))
+        self._max_high_freq = min(
+            int(model_fmax / audio_speed), int(bandpass_fmax / audio_speed)
+        )
+        self._several_inputs = several_inputs
+        self._n_rows = 0
+        # float64: float32 drops the fraction of a file's length once the sum is large.
+        self._offset = 0.0
+
+    def __call__(self, df: pd.DataFrame, inputs: Sequence[str] = ()) -> pd.DataFrame:
+        import numpy as np
+
+        from birdnet_analyzer.audio import get_audio_info
+        from birdnet_analyzer.utils import species_code
+
+        df = df.copy()
+        files = df["input"].unique()
+        file_infos = {file: get_audio_info(file) for file in files}
+        n_rows = df.shape[0]
+        df["Selection"] = list(range(self._n_rows + 1, self._n_rows + n_rows + 1))
+        self._n_rows += n_rows
+        df["View"] = ["Spectrogram 1"] * n_rows
+        df["Channel"] = [1] * n_rows
+        df["High Freq (Hz)"] = df["input"].map(
+            lambda file: int(
+                min(file_infos[file]["samplerate"] / 2, self._max_high_freq)
+            )
+        )
+        df["Low Freq (Hz)"] = [self._low_freq] * n_rows
+        df["File Offset (s)"] = df["start_time"]
+        df["Scientific Name"], df["Common Name"] = _split_species_name(
+            df["species_name"]
+        )
+        df["Species Code"] = df["species_name"].map(lambda x: species_code(str(x)))
+        df = df.rename(
+            columns={
+                "start_time": "Begin Time (s)",
+                "end_time": "End Time (s)",
+                "input": "Begin Path",
+                "confidence": "Confidence",
+            },
+        )
+        durations = {_path_key(file): file_infos[file]["duration"] for file in files}
+        offsets_by_key = {}
+
+        for file in [*inputs, *files]:
+            key = _path_key(file)
+
+            if key in offsets_by_key:
+                continue
+
+            offsets_by_key[key] = self._offset
+            self._offset += float(
+                durations[key] if key in durations else get_audio_info(file)["duration"]
+            )
+
+        if self._several_inputs:
+            file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
+            offsets = (
+                df["Begin Path"]
+                .astype(object)
+                .map(file_offsets)
+                .to_numpy(dtype="float64")
+            )
+
+            for column in ("Begin Time (s)", "End Time (s)"):
+                if df[column].dtype == "float64":
+                    # Merged times are widened float32: no printed form to restore.
+                    df[column] = df[column] + offsets
+                else:
+                    # Whole microseconds keep the binary noise of the sum out of the
+                    # table.
+                    df[column] = np.round(_as_written(df[column]) + offsets, 6)
+
+        return df[
+            [
+                "Selection",
+                "Begin Time (s)",
+                "End Time (s)",
+                "Common Name",
+                "Scientific Name",
+                "Species Code",
+                "Confidence",
+                "View",
+                "Channel",
+                "File Offset (s)",
+                "Low Freq (Hz)",
+                "High Freq (Hz)",
+                "Begin Path",
+            ]
+        ]
+
+
 def save_as_rtable(
     df: pd.DataFrame,
     bandpass_fmin,
@@ -744,96 +1009,18 @@ def save_as_rtable(
     outfile: Path,
     inputs: Sequence[str] = (),
 ):
-    from functools import partial
-
-    import numpy as np
-
-    from birdnet_analyzer.audio import get_audio_info
-    from birdnet_analyzer.utils import species_code
-
-    def read_high_freq(file_path, sig_fmax, bandpass_fmax, audio_speed, file_infos):
-        high_freq = file_infos[file_path]["samplerate"] / 2
-        high_freq = min(high_freq, int(sig_fmax / audio_speed))
-        return int(min(high_freq, int(bandpass_fmax / audio_speed)))
-
-    df = df.copy()
-    files = df["input"].unique()
-    file_infos = {file: get_audio_info(file) for file in files}
-    n_rows = df.shape[0]
-    df["Selection"] = list(range(1, n_rows + 1))
-    df["View"] = ["Spectrogram 1"] * n_rows
-    df["Channel"] = [1] * n_rows
-    df["High Freq (Hz)"] = df["input"].map(
-        partial(
-            read_high_freq,
-            sig_fmax=model_fmax,
-            bandpass_fmax=bandpass_fmax,
-            audio_speed=audio_speed,
-            file_infos=file_infos,
-        )
-    )
-    df["Low Freq (Hz)"] = [max(model_fmin, int(bandpass_fmin / audio_speed))] * n_rows
-    df["File Offset (s)"] = df["start_time"]
-    df["Scientific Name"], df["Common Name"] = _split_species_name(df["species_name"])
-    df["Species Code"] = df["species_name"].map(lambda x: species_code(str(x)))
-    df = df.rename(
-        columns={
-            "start_time": "Begin Time (s)",
-            "end_time": "End Time (s)",
-            "input": "Begin Path",
-            "confidence": "Confidence",
-        },
-    )
-    durations = {_path_key(file): file_infos[file]["duration"] for file in files}
-    offsets_by_key = {}
-    # float64: float32 drops the fraction of a file's length once the sum is large.
-    offset = 0.0
-
-    for file in [*inputs, *files]:
-        key = _path_key(file)
-
-        if key in offsets_by_key:
-            continue
-
-        offsets_by_key[key] = offset
-        offset += float(
-            durations[key] if key in durations else get_audio_info(file)["duration"]
-        )
-
-    if len(offsets_by_key) > 1:
-        file_offsets = {file: offsets_by_key[_path_key(file)] for file in files}
-        offsets = (
-            df["Begin Path"].astype(object).map(file_offsets).to_numpy(dtype="float64")
-        )
-
-        for column in ("Begin Time (s)", "End Time (s)"):
-            if df[column].dtype == "float64":
-                # Merged times are widened float32: no printed form to restore.
-                df[column] = df[column] + offsets
-            else:
-                # Whole microseconds keep the binary noise of the sum out of the table.
-                df[column] = np.round(_as_written(df[column]) + offsets, 6)
-
-    cols = [
-        "Selection",
-        "Begin Time (s)",
-        "End Time (s)",
-        "Common Name",
-        "Scientific Name",
-        "Species Code",
-        "Confidence",
-        "View",
-        "Channel",
-        "File Offset (s)",
-        "Low Freq (Hz)",
-        "High Freq (Hz)",
-        "Begin Path",
-    ]
-
-    df = df[cols]
+    files = {_path_key(file) for file in [*inputs, *df["input"].unique()]}
+    rows = _RavenRows(
+        bandpass_fmin,
+        bandpass_fmax,
+        model_fmin,
+        model_fmax,
+        audio_speed,
+        len(files) > 1,
+    )(df, inputs)
 
     outfile.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(outfile, sep="\t", index=False)
+    rows.to_csv(outfile, index=False, **_TEXT_OPTIONS["table"])
 
 
 def save_as_csv(
@@ -913,21 +1100,25 @@ def _save_csv(df, output: Path, additional_columns, column_values: dict):
     table = _tabular(df, additional_columns, column_values)
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(output, index=False)
+    table.to_csv(output, index=False, **_TEXT_OPTIONS["csv"])
+
+
+def _parquet_schema(table: pd.DataFrame):
+    import pyarrow as pa
+
+    types = {**_TABULAR_COLUMNS, **_ADDITIONAL_COLUMN_TYPES}
+
+    return pa.schema([(col, pa.type_for_alias(types[col])) for col in table.columns])
 
 
 def _save_parquet(df, output: Path, additional_columns, column_values: dict):
-    import pyarrow as pa
-
     table = _tabular(df, additional_columns, column_values)
-    types = {**_TABULAR_COLUMNS, **_ADDITIONAL_COLUMN_TYPES}
-    schema = pa.schema([(col, pa.type_for_alias(types[col])) for col in table.columns])
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(output, index=False, schema=schema)
+    table.to_parquet(output, index=False, schema=_parquet_schema(table))
 
 
-def save_as_kaleidoscope(df: pd.DataFrame, output: Path):
+def _kaleidoscope_rows(df: pd.DataFrame) -> pd.DataFrame:
     import pandas as pd
 
     paths = df["input"].map(Path)
@@ -942,17 +1133,21 @@ def save_as_kaleidoscope(df: pd.DataFrame, output: Path):
         df["confidence"],
     )
 
+    return pd.DataFrame(dict(zip(cfg.KALEIDOSCOPE_COLUMNS, columns, strict=True)))
+
+
+def save_as_kaleidoscope(df: pd.DataFrame, output: Path):
     output.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(dict(zip(cfg.KALEIDOSCOPE_COLUMNS, columns, strict=True))).to_csv(
-        output, index=False
-    )
+    _kaleidoscope_rows(df).to_csv(output, index=False, **_TEXT_OPTIONS["kaleidoscope"])
+
+
+def _audacity_rows(df: pd.DataFrame) -> pd.DataFrame:
+    return df[["start_time", "end_time", "species_name", "confidence"]]
 
 
 def save_as_audacity(df: pd.DataFrame, output: Path):
-    df = df[["start_time", "end_time", "species_name", "confidence"]]
-
     output.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output, index=False, header=False, sep="\t")
+    _audacity_rows(df).to_csv(output, index=False, **_TEXT_OPTIONS["audacity"])
 
 
 def save_as_parquet(
