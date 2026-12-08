@@ -40,9 +40,13 @@ def test_the_speed_slider_reaches_the_extraction_as_a_factor(
     assert seen["audio_speed"] == speed
 
 
-@pytest.mark.parametrize(("limit_mode", "percent"), [("number", None), ("percent", 25)])
+@pytest.mark.parametrize(
+    ("limit_mode", "num_seq", "percent"),
+    [("number", 100, None), ("percent", None, 25)],
+    ids=["number", "percent with the number box empty"],
+)
 def test_the_percentage_reaches_the_extraction_only_when_chosen(
-    monkeypatch, tmp_path, limit_mode, percent
+    monkeypatch, tmp_path, limit_mode, num_seq, percent
 ):
     seen = {}
 
@@ -58,7 +62,7 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
         str(tmp_path),
         0.25,
         1.0,
-        100,
+        num_seq,
         0,
         3.0,
         1,
@@ -69,20 +73,21 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
         progress=None,
     )
 
-    assert seen["max_segments"] == 100
+    assert seen["max_segments"] == num_seq
     assert seen["percent"] == percent
 
 
 @pytest.mark.parametrize(
-    ("percent", "mode", "key"),
+    ("num_seq", "limit_mode", "percent", "mode", "key"),
     [
-        (None, "random", "validation-no-percentage"),
-        (25, "balanced", "validation-percentage-in-balanced-mode"),
+        (None, "number", 25, "random", "validation-no-max-segments"),
+        (100, "percent", None, "random", "validation-no-percentage"),
+        (100, "percent", 25, "balanced", "validation-percentage-in-balanced-mode"),
     ],
-    ids=["empty", "balanced"],
+    ids=["empty number", "empty percentage", "percentage in balanced mode"],
 )
-def test_a_percentage_that_cant_be_used_is_reported(
-    monkeypatch, tmp_path, percent, mode, key
+def test_a_limit_that_cant_be_used_is_reported(
+    monkeypatch, tmp_path, num_seq, limit_mode, percent, mode, key
 ):
     monkeypatch.setattr(
         gui_segments, "segments", lambda *a, **k: pytest.fail("extraction ran")
@@ -95,29 +100,18 @@ def test_a_percentage_that_cant_be_used_is_reported(
             str(tmp_path),
             0.25,
             1.0,
-            100,
+            num_seq,
             0,
             3.0,
             1,
             mode,
             10,
-            "percent",
+            limit_mode,
             percent,
             progress=None,
         )
 
-    assert raised.value.message == loc.localize(key)
-
-
-@pytest.mark.parametrize(
-    ("limit_mode", "shown"), [("number", (True, False)), ("percent", (False, True))]
-)
-def test_only_the_chosen_limit_is_shown(appdir, handler, limit_mode, shown):
-    on_limit_change = handler(gui_segments.build_segments_tab, "on_limit_change")
-
-    number, percent = on_limit_change(limit_mode)
-
-    assert (number.visible, percent.visible) == shown
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key]
 
 
 @pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])

@@ -562,6 +562,7 @@
     "validation-no-directory-for-classifier-selected": "Selecione um diretório para o classificador.",
     "validation-no-directory-selected": "Selecione um diretório. ",
     "validation-no-file-selected": "Selecione um arquivo.",
+    "validation-no-max-segments": "Informe um número máximo de segmentos.",
     "validation-no-negative-samples-in-binary-classification": "Pastas cujo nome começa com \"-\" só podem ser usadas com duas ou mais classes. Com uma única classe, coloque as gravações sem essa classe em uma pasta chamada Noise, Other, Background ou Silence.",
     "validation-no-percentage": "Informe uma porcentagem das detecções.",
     "validation-no-readable-training-audio": "Nenhuma das gravações em {0} pôde ser lida, então não há nada para treinar. Os arquivos podem estar danificados; verifique se um reprodutor de áudio consegue abri-los.",
