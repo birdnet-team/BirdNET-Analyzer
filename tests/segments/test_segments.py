@@ -113,22 +113,26 @@ def test_the_cli_takes_a_number_or_a_percentage_not_both(capsys):
     assert "not allowed with argument" in capsys.readouterr().err
 
 
-def test_the_cli_rejects_a_percentage_in_the_balanced_mode(
-    tmp_path, monkeypatch, capsys
+@pytest.mark.parametrize(
+    ("limit", "message"),
+    [
+        (
+            ["--percent", "10"],
+            "--percent can't be used with --collection_mode balanced",
+        ),
+        (["--max_segments", "5"], "--max_segments 5 is below --n_bins 10"),
+    ],
+    ids=["percentage", "fewer segments than bins"],
+)
+def test_the_cli_rejects_a_limit_the_balanced_mode_cant_use(
+    tmp_path, monkeypatch, capsys, limit, message
 ):
     from birdnet_analyzer.segments import cli as segments_cli
 
     monkeypatch.setattr(settings, "ERROR_LOG_FILE", str(tmp_path / "error_log.txt"))
     monkeypatch.setattr(
         "sys.argv",
-        [
-            "birdnet-segments",
-            str(tmp_path),
-            "--percent",
-            "10",
-            "--collection_mode",
-            "balanced",
-        ],
+        ["birdnet-segments", str(tmp_path), *limit, "--collection_mode", "balanced"],
     )
 
     with patch("birdnet_analyzer.segments") as mock_segments:
@@ -139,27 +143,26 @@ def test_the_cli_rejects_a_percentage_in_the_balanced_mode(
             logs._remove_installed_handlers()
 
     assert exc.value.code == 2
-    assert "--percent can't be used with --collection_mode balanced" in (
-        capsys.readouterr().err
-    )
+    assert message in capsys.readouterr().err
     mock_segments.assert_not_called()
 
 
 @pytest.mark.parametrize(
-    ("percent", "mode", "message"),
+    ("limit", "mode", "message"),
     [
-        (-10, "random", "above 0 and at most 100"),
-        (0, "random", "above 0 and at most 100"),
-        (100.5, "confidence", "above 0 and at most 100"),
-        (25, "balanced", "balanced mode"),
+        ({"percent": -10}, "random", "above 0 and at most 100"),
+        ({"percent": 0}, "random", "above 0 and at most 100"),
+        ({"percent": 100.5}, "confidence", "above 0 and at most 100"),
+        ({"percent": 25}, "balanced", "balanced mode"),
+        ({"max_segments": 5, "n_bins": 10}, "balanced", "leaves every bin empty"),
     ],
 )
-def test_segments_rejects_a_percentage_it_cant_use(tmp_path, percent, mode, message):
+def test_segments_rejects_a_limit_it_cant_use(tmp_path, limit, mode, message):
     with (
         patch.object(segments_utils, "parse_files") as mock_parse_files,
         pytest.raises(ValueError, match=message),
     ):
-        segments(str(tmp_path), percent=percent, collection_mode=mode)
+        segments(str(tmp_path), collection_mode=mode, **limit)
 
     mock_parse_files.assert_not_called()
 

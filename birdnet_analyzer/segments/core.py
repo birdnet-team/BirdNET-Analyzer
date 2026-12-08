@@ -40,7 +40,7 @@ def segments(
         max_conf (float, optional): Maximum confidence threshold for detections to be
             considered. Defaults to 1.0.
         max_segments (int, optional): Maximum number of segments to extract per
-            species. Defaults to 100.
+            species. At least n_bins in the balanced mode. Defaults to 100.
         percent (float | None, optional): Percentage of each species' detections
             to extract instead of max_segments, rounded up so every species keeps at
             least one. Values in (0, 100]. Not available in the balanced mode.
@@ -59,12 +59,14 @@ def segments(
             levels.
             Defaults to "random".
         n_bins (int, optional): Number of bins for confidence distribution when using
-            the "balanced" collection mode. Defaults to 10.
+            the "balanced" collection mode. Each bin gets at most max_segments
+            divided by n_bins, rounded down. Defaults to 10.
         on_update (Callable[[tuple[int, int]], None] | None, optional): Called with
             ``(i, n_files)`` as the audio files are processed. Defaults to None.
 
     Raises:
-        ValueError: If percent is outside (0, 100] or used in the balanced mode.
+        ValueError: If percent is outside (0, 100] or used in the balanced mode, or
+            max_segments is below n_bins in the balanced mode.
 
     Returns:
         list[tuple[str, bool]]: A list of tuples containing the path to an audio file
@@ -84,6 +86,12 @@ def segments(
                 "A percentage can't be used in the balanced mode. Use a maximum number "
                 "of segments or another collection mode."
             )
+    elif collection_mode == "balanced" and max_segments < n_bins:
+        raise ValueError(
+            f"A maximum of {max_segments} segments over {n_bins} bins leaves every "
+            "bin empty: the balanced mode divides the maximum among the bins, rounded "
+            f"down. Use a maximum of at least {n_bins} or fewer bins."
+        )
 
     import concurrent.futures
 

@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 
@@ -77,18 +78,52 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
     assert seen["percent"] == percent
 
 
+_SHOWN = {
+    "min_conf": 0.25,
+    "max_conf": 1.0,
+    "num_seq": 100,
+    "speed": 0,
+    "seq_length": 3.0,
+    "threads": 1,
+    "mode": "random",
+    "bins": 10,
+    "limit_mode": "number",
+    "percent": 25,
+}
+
+
 @pytest.mark.parametrize(
-    ("num_seq", "limit_mode", "percent", "mode", "key"),
+    ("shown", "key"),
     [
-        (None, "number", 25, "random", "validation-no-max-segments"),
-        (100, "percent", None, "random", "validation-no-percentage"),
-        (100, "percent", 25, "balanced", "validation-percentage-in-balanced-mode"),
+        ({"num_seq": None}, "validation-max-segments"),
+        ({"num_seq": 2.5}, "validation-max-segments"),
+        ({"limit_mode": "percent", "percent": None}, "validation-percentage"),
+        ({"limit_mode": "percent", "percent": 150}, "validation-percentage"),
+        (
+            {"limit_mode": "percent", "mode": "balanced"},
+            "validation-percentage-in-balanced-mode",
+        ),
+        ({"mode": "balanced", "bins": None}, "validation-n-bins"),
+        (
+            {"mode": "balanced", "num_seq": 5},
+            "validation-max-segments-below-n-bins",
+        ),
+        ({"seq_length": None}, "validation-segment-length"),
+        ({"threads": None}, "validation-threads"),
     ],
-    ids=["empty number", "empty percentage", "percentage in balanced mode"],
+    ids=[
+        "empty number",
+        "fractional number",
+        "empty percentage",
+        "percentage above 100",
+        "percentage in balanced mode",
+        "empty bins",
+        "fewer segments than bins",
+        "empty segment length",
+        "empty threads",
+    ],
 )
-def test_a_limit_that_cant_be_used_is_reported(
-    monkeypatch, tmp_path, num_seq, limit_mode, percent, mode, key
-):
+def test_a_value_the_extraction_cant_use_is_reported(monkeypatch, tmp_path, shown, key):
     monkeypatch.setattr(
         gui_segments, "segments", lambda *a, **k: pytest.fail("extraction ran")
     )
@@ -98,20 +133,55 @@ def test_a_limit_that_cant_be_used_is_reported(
             str(tmp_path),
             str(tmp_path),
             str(tmp_path),
-            0.25,
-            1.0,
-            num_seq,
-            0,
-            3.0,
-            1,
-            mode,
-            10,
-            limit_mode,
-            percent,
+            *{**_SHOWN, **shown}.values(),
             progress=None,
         )
 
-    assert raised.value.message == loc.LANGUAGE_LOOKUP[key]
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key].format(
+        max_segments=5, n_bins=10
+    )
+
+
+@pytest.mark.parametrize(
+    "shown",
+    [
+        {"limit_mode": "number", "percent": 150},
+        {"limit_mode": "percent", "num_seq": 0},
+        {"mode": "random", "bins": 1},
+    ],
+    ids=["percentage", "maximum number", "bins"],
+)
+def test_a_hidden_box_holding_a_value_out_of_its_range_does_not_stop_the_extraction(
+    appdir, monkeypatch, tmp_path, shown
+):
+    from gradio.state_holder import SessionState
+
+    seen = []
+
+    def fake_segments(*args, **kwargs):
+        seen.append(kwargs)
+        return [(str(tmp_path / "a.wav"), True)]
+
+    monkeypatch.setattr(gui_segments, "segments", fake_segments)
+
+    with gr.Blocks() as demo:
+        gui_segments.build_segments_tab()
+
+    extract = next(
+        event
+        for event in demo.fns.values()
+        if getattr(event.fn, "__name__", "") == "_extract_segments"
+    )
+    session = SessionState(demo)
+    session[extract.inputs[0]._id] = str(tmp_path)
+
+    asyncio.run(
+        demo.process_api(
+            extract, [None, None, None, *{**_SHOWN, **shown}.values()], session
+        )
+    )
+
+    assert len(seen) == 1
 
 
 @pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])

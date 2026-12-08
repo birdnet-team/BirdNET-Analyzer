@@ -18,6 +18,20 @@ def _shown_path(path: str, audio_dir: str) -> str:
     return path if relative.startswith(os.pardir) else relative
 
 
+def _checked(value, message_key: str, minimum, maximum=None, whole=False):
+    """``value`` if it is a number from ``minimum`` to ``maximum``, an int if
+    ``whole``; a ``gr.Error`` with the message of ``message_key`` otherwise."""
+    if (
+        value is None
+        or value < minimum
+        or (maximum is not None and value > maximum)
+        or (whole and value != int(value))
+    ):
+        raise gr.Error(loc.localize(message_key))
+
+    return int(value) if whole else value
+
+
 @gu.gui_runtime_error_handler
 def _extract_segments(
     audio_dir,
@@ -44,13 +58,26 @@ def _extract_segments(
     )
 
     if limit_mode == "percent":
-        gu.validate(percent, loc.localize("validation-no-percentage"))
+        percent = _checked(percent, "validation-percentage", 1, 100)
         gu.validate(
             collection_mode != "balanced",
             loc.localize("validation-percentage-in-balanced-mode"),
         )
     else:
-        gu.validate(num_seq, loc.localize("validation-no-max-segments"))
+        num_seq = _checked(num_seq, "validation-max-segments", 1, whole=True)
+        percent = None
+
+    if collection_mode == "balanced":
+        num_bins = _checked(num_bins, "validation-n-bins", 2, whole=True)
+        gu.validate(
+            num_seq >= num_bins,
+            loc.localize("validation-max-segments-below-n-bins").format(
+                max_segments=num_seq, n_bins=num_bins
+            ),
+        )
+
+    seq_length = _checked(seq_length, "validation-segment-length", 0.1)
+    threads = _checked(threads, "validation-threads", 1, whole=True)
 
     if progress is not None:
         progress(
@@ -71,7 +98,7 @@ def _extract_segments(
         min_conf=min_conf,
         max_conf=max_conf,
         max_segments=num_seq,
-        percent=percent if limit_mode == "percent" else None,
+        percent=percent,
         audio_speed=gu.slider_to_value(audio_speed),
         seg_length=seq_length,
         threads=threads,
@@ -247,13 +274,14 @@ def build_segments_tab() -> None:
                     info=loc.localize("segments-tab-collection-mode-info"),
                     interactive=True,
                 )
+                # No minimum or maximum on the number boxes: gradio would refuse a
+                # hidden box's value, in English. _extract_segments checks them.
                 num_bins = state.persist(
                     "n_bins_number",
                     gr.Number,
                     value=10,
                     label=loc.localize("segments-tab-n-bins-label"),
                     info=loc.localize("segments-tab-n-bins-info"),
-                    minimum=2,
                     step=1,
                     visible=collection_mode_radio.value == "balanced",
                     interactive=True,
@@ -284,7 +312,6 @@ def build_segments_tab() -> None:
                     value=100,
                     label=loc.localize("segments-tab-max-seq-number-label"),
                     info=loc.localize("segments-tab-max-seq-number-info"),
-                    minimum=1,
                     visible=limit_radio.value == "number",
                 )
                 percent_number = state.persist(
@@ -293,8 +320,6 @@ def build_segments_tab() -> None:
                     value=25,
                     label=loc.localize("segments-tab-percent-number-label"),
                     info=loc.localize("segments-tab-percent-number-info"),
-                    minimum=1,
-                    maximum=100,
                     visible=limit_radio.value == "percent",
                 )
             audio_speed_slider = state.persist(
@@ -313,7 +338,6 @@ def build_segments_tab() -> None:
                 value=3.0,
                 label=loc.localize("segments-tab-seq-length-number-label"),
                 info=loc.localize("segments-tab-seq-length-number-info"),
-                minimum=0.1,
             )
             threads_number = state.persist(
                 "threads_number",
@@ -321,7 +345,6 @@ def build_segments_tab() -> None:
                 value=psutil.cpu_count(logical=False) or 1,
                 label=loc.localize("segments-tab-threads-number-label"),
                 info=loc.localize("segments-tab-threads-number-info"),
-                minimum=1,
             )
 
         extract_segments_btn = gr.Button(

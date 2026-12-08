@@ -40,7 +40,7 @@ The GUI and command line tool allow you to set various parameters to customize t
     
     * **random**: Select segments randomly.
     * **confidence**: Select segments based on confidence values, starting with the highest confidence scores.
-    * **balanced**: Select segments equally distributed across confidence values.
+    * **balanced**: Select segments equally distributed across confidence values. The confidence range is divided into a number of bins (``n_bins``, 10 by default), and each bin gets at most the maximum number of segments divided by the number of bins, rounded down, so the maximum has to be at least the number of bins.
     * :doc:`More details on segment collection modes <../implementation-details/segment-collection-mode>`
 
 Extracting Segments
