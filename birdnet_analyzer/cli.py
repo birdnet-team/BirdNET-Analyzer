@@ -773,7 +773,7 @@ def segments_parser():
         action=_Bounded,
         low=1,
         default=100,
-        help="Number of randomly extracted segments per species.",
+        help="Maximum number of segments extracted per species.",
     )
     limit.add_argument(
         "--percent",
@@ -812,7 +812,7 @@ def segments_parser():
         action=_Bounded,
         low=2,
         default=10,
-        help="Number of bins to use for the balanced collection mode",
+        help="Number of confidence bins of the balanced collection mode. Each bin gets at most --max_segments divided by this number, rounded down, so --max_segments has to be at least this number.",
     )
 
     return parser

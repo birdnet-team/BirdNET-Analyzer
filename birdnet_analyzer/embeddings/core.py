@@ -107,7 +107,6 @@ def embeddings(
 
     audio_root = os.path.dirname(os.path.abspath(audio_input))
 
-    batchsize = COMMIT_BS_SIZE
     pending_since_commit = 0
     db = get_or_create_database(database, embeddings_dim(version))
 
@@ -121,6 +120,7 @@ def embeddings(
             model_version=version,
         )
         deployment_id = _ensure_deployment(db)
+        committed = db.count_embeddings()
 
         seg_dur = result.segment_duration_s
         seg_overlap = result.overlap_duration_s
@@ -177,8 +177,11 @@ def embeddings(
                 )
                 pending_since_commit += len(windows_batch)
 
-                if pending_since_commit >= batchsize:
+                # A commit writes the whole search index again, so the windows
+                # between two commits grow with the database.
+                if pending_since_commit >= max(COMMIT_BS_SIZE, committed // 4):
                     db.commit()
+                    committed += pending_since_commit
                     pending_since_commit = 0
 
         db.commit()

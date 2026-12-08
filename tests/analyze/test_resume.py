@@ -48,7 +48,7 @@ def detection_rows(file):
     ]
 
 
-def make_fake_run_inference(crash_after=None, invalid_files=()):
+def make_fake_run_inference(crash_after=None, invalid_files=(), silent_files=()):
     calls = []
 
     def fake_run_inference(path, on_file_complete=None, **kwargs):
@@ -58,7 +58,8 @@ def make_fake_run_inference(crash_after=None, invalid_files=()):
 
         for i, file in enumerate(files):
             invalid = file in set(invalid_files)
-            rows = [] if invalid else detection_rows(file)
+            silent = invalid or file in set(silent_files)
+            rows = [] if silent else detection_rows(file)
             all_rows.extend(rows)
 
             if on_file_complete is not None:
@@ -138,26 +139,250 @@ def test_changed_file_is_not_treated_as_completed(env):
     assert journal.completed_subset(files) == {files[0]}
 
     sf.write(files[0], np.zeros(9600, dtype=np.float32), 48000)
+    journal = ResumeJournal.open(env["output_dir"], {"p": 1}, n_files_total=4)
 
     assert journal.completed_subset(files) == set()
 
 
-def test_combined_dataframe_orders_by_input(env):
+def test_a_file_that_changes_during_the_analysis_keeps_its_detections(env):
+    changing = env["files"][1]
+    fake, _ = make_fake_run_inference()
+
+    def changing_during_the_run(path, on_file_complete=None, **kwargs):
+        def on_complete(result):
+            on_file_complete(result)
+
+            if Path(result.inputs[0]) == changing:
+                sf.write(changing, np.zeros(9600, dtype=np.float32), 48000)
+
+        return fake(path, on_file_complete=on_complete, **kwargs)
+
+    with patch("birdnet_analyzer.model_utils.run_inference", changing_during_the_run):
+        run_analyze(env)
+
+    assert set(read_combined_csv(env)["File"]) == {str(f) for f in env["files"]}
+
+
+def test_stored_detections_come_in_pieces_of_whole_files(env):
     files = env["files"]
     journal = ResumeJournal.open(env["output_dir"], {"p": 1}, n_files_total=4)
 
-    journal.on_file_complete(FakeResult([files[3]], detection_rows(files[3])))
-    journal.on_file_complete(FakeResult([files[1]], detection_rows(files[1])))
-    current_df = FakeResult(
-        [files[0], files[2]],
-        detection_rows(files[0]) + detection_rows(files[2]),
-    ).to_dataframe()
+    for file in files:
+        rows = [] if file == files[1] else detection_rows(file)
+        journal.on_file_complete(FakeResult([file], rows))
 
-    df = journal.combined_dataframe(current_df, files)
+    pieces = [(len(df), piece) for df, piece in journal.detections(files, 3)]
 
-    assert list(df["input"].unique()) == [str(f) for f in files]
-    assert len(df) == 8
-    assert df.groupby("input", sort=False)["start_time"].is_monotonic_increasing.all()
+    assert pieces == [(4, files[:3]), (2, files[3:])]
+
+
+@pytest.mark.parametrize("merge_consecutive", [1, 2])
+def test_result_files_written_in_pieces_equal_those_written_at_once(
+    env, monkeypatch, merge_consecutive
+):
+    import importlib
+    from typing import get_args
+
+    import pyarrow.parquet as pq
+
+    import birdnet_analyzer.config as cfg
+
+    core = importlib.import_module("birdnet_analyzer.analyze.core")
+    rtypes = list(get_args(cfg.RESULT_TYPES))
+    outputs = {}
+
+    for rows_per_piece in (1, 1000):
+        monkeypatch.setattr(core, "_ROWS_PER_PIECE", rows_per_piece)
+        outputs[rows_per_piece] = env["output_dir"] / str(rows_per_piece)
+        fake, _ = make_fake_run_inference(silent_files=[env["files"][2]])
+
+        with patch("birdnet_analyzer.model_utils.run_inference", fake):
+            analyze(
+                str(env["input_dir"]),
+                str(outputs[rows_per_piece]),
+                rtype=rtypes,
+                merge_consecutive=merge_consecutive,
+            )
+
+    names = sorted(p.name for p in outputs[1000].iterdir())
+    assert sorted(p.name for p in outputs[1].iterdir()) == names
+    assert len(names) == len(rtypes)
+
+    for name in names:
+        if name.endswith(".parquet"):
+            pd.testing.assert_frame_equal(
+                pd.read_parquet(outputs[1] / name),
+                pd.read_parquet(outputs[1000] / name),
+            )
+            assert [
+                pq.ParquetFile(outputs[n] / name).num_row_groups for n in (1, 1000)
+            ] == [3, 1]
+        else:
+            assert (outputs[1] / name).read_bytes() == (
+                outputs[1000] / name
+            ).read_bytes(), name
+
+    table = pd.read_csv(outputs[1] / cfg.OUTPUT_RAVEN_FILENAME, sep="\t")
+    assert table["Selection"].tolist() == list(range(1, 6 // merge_consecutive + 1))
+    assert (table["Begin Time (s)"] - table["File Offset (s)"]).round(
+        6
+    ).unique().tolist() == [0.0, 0.1, 0.3]
+
+
+def test_merged_detections_keep_the_order_of_the_inputs(env):
+    folder = env["input_dir"] / "rec_1"
+    folder.mkdir()
+    sf.write(folder / "x.wav", np.zeros(4800, dtype=np.float32), 48000)
+    fake, calls = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env, merge_consecutive=2)
+
+    assert [f.name for f in calls[0]] == [
+        "rec_0.wav",
+        "x.wav",
+        "rec_1.wav",
+        "rec_2.wav",
+        "rec_3.wav",
+    ]
+    assert read_combined_csv(env)["File"].tolist() == [str(f) for f in calls[0]]
+
+
+def test_an_analysis_stops_when_a_result_cannot_be_stored(env):
+    fake, _ = make_fake_run_inference()
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        patch.object(pd.DataFrame, "to_parquet", side_effect=OSError("disk full")),
+        pytest.raises(RuntimeError, match=r"rec_0\.wav could not be stored.*disk full"),
+    ):
+        run_analyze(env)
+
+    assert not (env["output_dir"] / "BirdNET_CombinedTable.csv").exists()
+
+
+def _with_a_zeroed_footer(content: bytes) -> bytes:
+    footer = int.from_bytes(content[-8:-4], "little")
+    return content[: -8 - footer] + bytes(footer) + content[-8:]
+
+
+def _with_a_column_name_that_is_no_text(content: bytes) -> bytes:
+    footer = int.from_bytes(content[-8:-4], "little")
+    name = content.index(b"species_name", len(content) - 8 - footer)
+    return content[:name] + b"\xff\xfe" + content[name + 2 :]
+
+
+@pytest.mark.parametrize(
+    ("damage", "runs_needed"),
+    [
+        (lambda _: b"", 1),
+        (lambda _: b"not a parquet file", 2),
+        (_with_a_zeroed_footer, 2),
+        (_with_a_column_name_that_is_no_text, 2),
+    ],
+    ids=["empty", "no parquet file", "zeroed footer", "column name that is no text"],
+)
+def test_a_damaged_stored_result_is_analysed_again(env, damage, runs_needed):
+    fake, _ = make_fake_run_inference(crash_after=2)
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        pytest.raises(RuntimeError, match="simulated crash"),
+    ):
+        run_analyze(env)
+
+    results = env["output_dir"] / JOURNAL_DIRNAME / "results"
+    damaged = next(p for p in sorted(results.iterdir()) if p.suffix == ".parquet")
+    damaged.write_bytes(damage(damaged.read_bytes()))
+    analysed_again = []
+
+    for run in range(1, runs_needed + 1):
+        fake, calls = make_fake_run_inference()
+
+        with patch("birdnet_analyzer.model_utils.run_inference", fake):
+            if run < runs_needed:
+                with pytest.raises(RuntimeError, match="missing or damaged"):
+                    run_analyze(env)
+
+                assert [p.name for p in env["output_dir"].iterdir()] == [
+                    JOURNAL_DIRNAME
+                ]
+            else:
+                run_analyze(env)
+
+        analysed_again += calls[0]
+
+    assert len(analysed_again) == 3
+    assert read_combined_csv(env)["File"].value_counts().to_dict() == {
+        str(f): 2 for f in env["files"]
+    }
+
+
+def test_stored_results_are_kept_when_reading_them_runs_out_of_memory(env):
+    fake, _ = make_fake_run_inference()
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        patch("pyarrow.parquet.ParquetFile", side_effect=MemoryError),
+        pytest.raises(MemoryError),
+    ):
+        run_analyze(env)
+
+    assert ResumeJournal.inspect(env["output_dir"]).n_completed == 4
+
+
+def test_an_analysis_continues_with_results_stored_under_another_pandas(env):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    fake, _ = make_fake_run_inference(crash_after=2)
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        pytest.raises(RuntimeError, match="simulated crash"),
+    ):
+        run_analyze(env)
+
+    results = env["output_dir"] / JOURNAL_DIRNAME / "results"
+    stored = next(p for p in sorted(results.iterdir()) if p.suffix == ".parquet")
+    table = pq.read_table(pa.BufferReader(stored.read_bytes()))
+    # pandas 2 stores text as string, pandas 3 as large_string.
+    other = {pa.string(): pa.large_string(), pa.large_string(): pa.string()}
+    fields = [f.with_type(other.get(f.type, f.type)) for f in table.schema]
+    pq.write_table(
+        table.cast(pa.schema(fields, metadata=table.schema.metadata)), stored
+    )
+    fake, calls = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env)
+
+    assert len(calls[0]) == 2
+    assert len(read_combined_csv(env)) == 8
+
+
+def test_an_analysis_waits_for_a_file_another_program_holds_for_a_moment(
+    env, monkeypatch
+):
+    replace = os.replace
+    held = set()
+
+    def replace_when_free(source, target):
+        if str(source) not in held:
+            held.add(str(source))
+            raise PermissionError(13, "Permission denied", str(source))
+
+        replace(source, target)
+
+    monkeypatch.setattr(os, "replace", replace_when_free)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    fake, _ = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env)
+
+    assert held
+    assert len(read_combined_csv(env)) == 8
 
 
 def test_analyze_resumes_after_crash(env, caplog):
@@ -223,6 +448,7 @@ def test_analyze_all_files_already_completed(env):
     [
         ({"min_conf": 0.25}, {"min_conf": 0.5}, True),
         ({"batch_size": 1}, {"batch_size": 16}, False),
+        ({"overlap": 0}, {"overlap": 0.0}, False),
         ({"device": "GPU"}, {}, True),
         (
             {"device": "GPU", "batch_size": 16},
@@ -230,7 +456,13 @@ def test_analyze_all_files_already_completed(env):
             True,
         ),
     ],
-    ids=["min_conf", "batch size on the CPU", "device", "batch size on a GPU"],
+    ids=[
+        "min_conf",
+        "batch size on the CPU",
+        "the same overlap as another type of number",
+        "device",
+        "batch size on a GPU",
+    ],
 )
 def test_only_settings_that_change_the_scores_invalidate_resume_state(
     env, monkeypatch, before, after, started_over
@@ -257,6 +489,40 @@ def test_only_settings_that_change_the_scores_invalidate_resume_state(
 
     assert len(calls[0]) == (4 if started_over else 2)
     assert not (env["output_dir"] / JOURNAL_DIRNAME).exists()
+
+
+def test_an_interrupted_analysis_survives_a_run_with_other_settings(env, caplog):
+    def interrupted_after(n_files, **settings):
+        fake, calls = make_fake_run_inference(crash_after=n_files)
+
+        with (
+            patch("birdnet_analyzer.model_utils.run_inference", fake),
+            pytest.raises(RuntimeError, match="simulated crash"),
+        ):
+            run_analyze(env, **settings)
+
+        return calls[0]
+
+    interrupted_after(2)
+
+    with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
+        assert len(interrupted_after(1, min_conf=0.5)) == 4
+
+    assert len(caplog.messages) == 1
+    assert (
+        f"analysis in {env['output_dir']}: min_conf was 0.25 and is 0.5."
+        in (caplog.messages[0])
+    )
+    assert "The results of the 2 audio files" in caplog.messages[0]
+
+    fake, calls = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env, overlap=0.0)
+
+    assert set(calls[0]) == set(env["files"][2:])
+    assert len(read_combined_csv(env)) == 8
+    assert not list(env["output_dir"].glob(JOURNAL_DIRNAME + "*"))
 
 
 _DEFAULT_PARAMS_OF_3_0_0 = {

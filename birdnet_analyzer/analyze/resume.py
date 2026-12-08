@@ -2,10 +2,12 @@
 
 While an analysis runs, the journal persists every finished file's detections to
 ``<output>/.birdnet-resume/`` via the birdnet library's ``on_file_complete``
-callback. If the run is interrupted (crash, power loss, cancel), a subsequent
-run with the same parameters skips the already-completed files and combines
-their stored detections with the fresh results. On successful completion the
-journal directory is deleted.
+callback, and the result files are written from it once every file is stored.
+If the run is interrupted (crash, power loss, cancel), a subsequent run with the
+same parameters skips the already-completed files. A run with other parameters
+moves the journal to ``<output>/.birdnet-resume-other-settings/<fingerprint>/``
+and starts its own; the run that returns to those parameters gets it back. On
+successful completion both directories are deleted.
 
 Layout of the journal directory:
 
@@ -21,9 +23,8 @@ Layout of the journal directory:
   "this file is done" marker — no separate completed-list is needed.
 
 The completion callback runs on the library's dispatcher thread, off the
-inference hot path. It must never raise: a raising callback cancels the whole
-analysis, and a persistence problem (e.g. full disk) should not kill an
-otherwise working run — that file simply won't be resumable.
+inference hot path. It raises when a result cannot be stored, which cancels the
+analysis: the journal is the only place the detections are kept.
 """
 
 from __future__ import annotations
@@ -32,13 +33,16 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from birdnet_analyzer.utils import replace_file
+
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     import pandas as pd
 
@@ -50,6 +54,11 @@ RESULTS_DIRNAME = "results"
 COMPLETED_SUFFIX = ".parquet"
 INVALID_SUFFIX = ".invalid.parquet"
 MANIFEST_VERSION = 1
+OTHER_SETTINGS_DIRNAME = JOURNAL_DIRNAME + "-other-settings"
+# The log record attribute that holds the settings in which an analysis differs from
+# the interrupted one, as name -> (then, now).
+CHANGED_SETTINGS = "changed_settings"
+_FINGERPRINT = re.compile("[0-9a-f]{40}")
 
 # Parquet cannot store float16, which the library uses for time/confidence
 # columns; cast on write (downstream code casts to float32 anyway).
@@ -99,6 +108,81 @@ def compute_fingerprint(params: dict) -> str:
     return hashlib.sha1(canonical.encode("utf-8")).hexdigest()
 
 
+def _as_stored(params: dict) -> dict:
+    return json.loads(json.dumps(params, default=str))
+
+
+def _same_settings(manifest: dict | None, fingerprint: str, params: dict) -> bool:
+    if manifest is None:
+        return False
+
+    # The fingerprint tells an overlap of 0 from one of 0.0.
+    return manifest.get("fingerprint") == fingerprint or manifest.get(
+        "params"
+    ) == _as_stored(params)
+
+
+def _changed_settings(then, now: dict) -> dict[str, tuple]:
+    then = then if isinstance(then, dict) else {}
+    now = _as_stored(now)
+
+    return {
+        name: (then.get(name), now.get(name))
+        for name in sorted({*then, *now})
+        if then.get(name) != now.get(name)
+    }
+
+
+def _described(changed: dict[str, tuple]) -> str:
+    return ", ".join(
+        f"{name} differs"
+        if isinstance(then, list) or isinstance(now, list)
+        else f"{name} was {then} and is {now}"
+        for name, (then, now) in changed.items()
+    )
+
+
+def _as_dataframe(tables: list) -> pd.DataFrame:
+    import pyarrow as pa
+
+    from birdnet_analyzer.analyze.core import _no_detections
+
+    if not tables:
+        return _no_detections()
+
+    # pandas 2 and pandas 3 store text as two different types.
+    return pa.concat_tables(tables, promote_options="permissive").to_pandas()
+
+
+def _stored_table(path: Path):
+    """The table of a stored result, or None after removing a damaged one."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    try:
+        content = path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+    try:
+        # Parsed from memory: an error is then one of the content, and no handle
+        # of pyarrow keeps Windows from removing the file.
+        return pq.ParquetFile(pa.BufferReader(content)).read()
+    except MemoryError:
+        raise
+    except Exception:
+        path.unlink()
+        return None
+
+
+def _manifest_in(directory: Path) -> dict | None:
+    try:
+        with open(directory / MANIFEST_FILENAME, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def _file_key(path) -> str:
     """Content-sensitive key for a file's stored result.
 
@@ -120,16 +204,18 @@ class ResumeJournal:
     def __init__(self, directory: Path, fingerprint: str) -> None:
         self._directory = directory
         self._fingerprint = fingerprint
+        self._others = directory.with_name(OTHER_SETTINGS_DIRNAME)
         self._results_dir = directory / RESULTS_DIRNAME
         self._manifest_path = directory / MANIFEST_FILENAME
         self._metadata_written = False
+        self._keys: dict[str, str] = {}
 
     @classmethod
     def open(cls, output_dir, params: dict, n_files_total: int) -> ResumeJournal:
         """Open the journal for ``output_dir``, resuming or starting fresh.
 
-        An existing journal is kept only if its parameter fingerprint matches;
-        otherwise it is wiped so results from different settings never mix.
+        Raises:
+            OSError: If the journal of other settings cannot be moved or removed.
         """
         directory = Path(output_dir) / JOURNAL_DIRNAME
         fingerprint = compute_fingerprint(params)
@@ -137,24 +223,26 @@ class ResumeJournal:
 
         manifest = journal._read_manifest()
 
-        if manifest is not None and manifest.get("fingerprint") == fingerprint:
-            journal._metadata_written = manifest.get("metadata") is not None
-            if manifest.get("n_files_total") != n_files_total:
-                manifest["n_files_total"] = n_files_total
-                journal._write_manifest(manifest)
-            return journal
+        if not _same_settings(manifest, fingerprint, params):
+            journal._set_aside(manifest, params)
+            journal._take_back(params)
+            manifest = journal._read_manifest()
 
-        shutil.rmtree(directory, ignore_errors=True)
-        journal._results_dir.mkdir(parents=True, exist_ok=True)
-        journal._write_manifest(
-            {
+        if manifest is None:
+            manifest = {
                 "version": MANIFEST_VERSION,
                 "fingerprint": fingerprint,
                 "params": params,
-                "n_files_total": n_files_total,
                 "metadata": None,
             }
-        )
+
+        journal._results_dir.mkdir(parents=True, exist_ok=True)
+        journal._metadata_written = manifest.get("metadata") is not None
+
+        if manifest.get("n_files_total") != n_files_total:
+            manifest["n_files_total"] = n_files_total
+            journal._write_manifest(manifest)
+
         return journal
 
     @staticmethod
@@ -185,21 +273,28 @@ class ResumeJournal:
 
     def completed_subset(self, files: Iterable) -> set[Path]:
         """Return the subset of ``files`` that already have a stored result."""
-        return {Path(file) for file in files if self._partial_path(file) is not None}
+        stored = self._stored_names()
 
-    def invalid_subset(self, files: Iterable) -> set[Path]:
-        """Return the subset of ``files`` stored as unprocessable."""
         return {
             Path(file)
             for file in files
-            if (self._results_dir / (_file_key(file) + INVALID_SUFFIX)).exists()
+            if not stored.isdisjoint(
+                (self._key(file) + COMPLETED_SUFFIX, self._key(file) + INVALID_SUFFIX)
+            )
+        }
+
+    def invalid_subset(self, files: Iterable) -> set[Path]:
+        """Return the subset of ``files`` stored as unprocessable."""
+        stored = self._stored_names()
+
+        return {
+            Path(file) for file in files if self._key(file) + INVALID_SUFFIX in stored
         }
 
     def on_file_complete(self, result) -> None:
-        """Persist a single-file result; passed to the library as callback.
+        """Persist a single-file result; passed to the library as callback."""
+        file_path = str(result.inputs[0])
 
-        Never raises: a raising callback cancels the whole analysis.
-        """
         try:
             # Metadata first: a stored partial must imply stored metadata, so
             # the all-files-completed resume path can always write outputs.
@@ -210,82 +305,71 @@ class ResumeJournal:
                 if col in df.columns:
                     df[col] = df[col].astype("float32")
 
-            file_path = str(result.inputs[0])
             invalid = len(result.unprocessable_inputs) > 0
-            key = _file_key(file_path)
+            key = self._key(file_path)
             suffix = INVALID_SUFFIX if invalid else COMPLETED_SUFFIX
 
             tmp_path = self._results_dir / (key + ".tmp")
             df.to_parquet(tmp_path, index=False)
-            os.replace(tmp_path, self._results_dir / (key + suffix))
-        except Exception:
-            logger.warning(
-                "Failed to persist resume state for %s; the file will be "
-                "re-analyzed if the run is resumed.",
-                getattr(result, "inputs", ["<unknown>"])[0],
-                exc_info=True,
-            )
+            replace_file(tmp_path, self._results_dir / (key + suffix))
+        except Exception as e:
+            raise RuntimeError(
+                f"The result of {file_path} could not be stored in "
+                f"{self._results_dir}: {e}"
+            ) from e
 
-    def combined_dataframe(
-        self, current_df: pd.DataFrame | None, input_files: list
-    ) -> pd.DataFrame:
-        """Combine stored partials with this run's results, in input order.
+    def detections(
+        self, files: Iterable, rows_per_piece: int
+    ) -> Iterator[tuple[pd.DataFrame, list]]:
+        """Yield the stored detections of ``files`` in pieces, in their order.
 
-        ``current_df`` holds the detections of the files analyzed in this run
-        (may be ``None`` when everything was already completed); stored
-        partials provide the previously completed files. Rows are ordered by
-        position in ``input_files``, then by time, so combined outputs (e.g.
-        the Raven table's accumulated offsets) stay grouped per file exactly
-        like in an uninterrupted run.
+        A piece is the detections of consecutive files and those files, which
+        include the ones without detections. It ends with the file that brings it
+        to ``rows_per_piece`` rows, so a file is never split.
+
+        Raises:
+            RuntimeError: After the pieces that precede the first of them, if the
+                results of some files are missing or damaged. Damaged results are
+                removed, so the next run analyzes their files again.
         """
-        import pandas as pd
+        stored = self._stored_names()
+        tables = []
+        piece = []
+        n_rows = 0
+        lost = []
 
-        def norm(path) -> str:
-            return os.path.normcase(os.path.normpath(str(path)))
+        for file in files:
+            path = self._results_dir / (self._key(file) + COMPLETED_SUFFIX)
+            table = _stored_table(path) if path.name in stored else None
 
-        # Compare normalized paths: stored partials may carry path strings from
-        # a previous invocation with different casing (e.g. drive letter).
-        current_inputs = (
-            {norm(p) for p in current_df["input"].unique()}
-            if current_df is not None
-            else set()
-        )
-        parts = []
+            if table is None:
+                lost.append(file)
 
-        for file in input_files:
-            # This run's in-memory result wins over a stored partial (both can
-            # exist for the same file, e.g. after a mid-run persist failure).
-            if norm(file) in current_inputs:
+            # After a loss the rest is only read to find every damaged result.
+            if lost:
                 continue
 
-            partial_path = self._partial_path(file)
+            piece.append(file)
 
-            if partial_path is not None:
-                parts.append(pd.read_parquet(partial_path))
+            if table.num_rows:
+                tables.append(table)
+                n_rows += table.num_rows
 
-        if current_df is not None:
-            parts.append(current_df)
+            if n_rows >= rows_per_piece:
+                yield _as_dataframe(tables), piece
+                tables, piece, n_rows = [], [], 0
 
-        if not parts:
-            raise ValueError("No results to combine.")
+        if lost:
+            raise RuntimeError(
+                f"The stored results of {len(lost)} audio files are missing or "
+                f"damaged in {self._results_dir}, the first of them those of "
+                f"{lost[0]}. The result files were not finished. Run the analysis "
+                "again: it continues with the stored results and analyzes these "
+                "files again."
+            )
 
-        # Empty frames (files without detections) contribute no rows but would
-        # degrade dtypes in concat; keep one only if everything is empty.
-        non_empty = [p for p in parts if not p.empty]
-        df = pd.concat(non_empty, ignore_index=True) if non_empty else parts[0].copy()
-
-        # Stored partials are float32, fresh results float16; unify — pandas
-        # cannot sort float16 columns anyway.
-        for col in _FLOAT16_COLUMNS:
-            if col in df.columns:
-                df[col] = df[col].astype("float32")
-
-        order = {norm(file): i for i, file in enumerate(input_files)}
-        df["_file_order"] = df["input"].map(lambda p: order.get(norm(p)))
-        df = df.sort_values(
-            by=["_file_order", "start_time", "end_time"], kind="stable"
-        ).drop(columns="_file_order")
-        return df.reset_index(drop=True)
+        if piece:
+            yield _as_dataframe(tables), piece
 
     def metadata(self) -> RunMetadata | None:
         manifest = self._read_manifest()
@@ -296,18 +380,78 @@ class ResumeJournal:
         return RunMetadata(**manifest["metadata"])
 
     def finalize(self) -> None:
-        """Delete the journal after a successful run."""
+        """Delete the journal after a successful run, and those of other settings."""
         shutil.rmtree(self._directory, ignore_errors=True)
+        shutil.rmtree(self._others, ignore_errors=True)
 
-    def _partial_path(self, file) -> Path | None:
-        key = _file_key(file)
+    def _set_aside(self, manifest: dict | None, params: dict) -> None:
+        """Clears the journal directory of what an analysis with other settings left."""
+        n_files = sum(name.endswith(COMPLETED_SUFFIX) for name in self._stored_names())
+        theirs = manifest.get("fingerprint") if manifest else None
 
-        for suffix in (COMPLETED_SUFFIX, INVALID_SUFFIX):
-            path = self._results_dir / (key + suffix)
-            if path.exists():
-                return path
+        if n_files and isinstance(theirs, str) and _FINGERPRINT.fullmatch(theirs):
+            kept = self._others / theirs
 
-        return None
+            if kept.exists():
+                shutil.rmtree(kept)
+
+            self._others.mkdir(exist_ok=True)
+            replace_file(self._directory, kept)
+            changed = _changed_settings(manifest.get("params"), params)
+            logger.warning(
+                "The settings differ from those of the interrupted analysis in %s%s%s. "
+                "The analysis starts from the beginning. The results of the %d audio "
+                "files analyzed with the earlier settings are kept until an analysis "
+                "in this folder finishes: an analysis with the earlier settings "
+                "continues with them.",
+                self._directory.parent,
+                ": " if changed else "",
+                _described(changed),
+                n_files,
+                extra={CHANGED_SETTINGS: changed},
+            )
+        elif self._directory.exists():
+            if n_files:
+                logger.warning(
+                    "The results of %d audio files stored in %s cannot be used, "
+                    "because the settings they were analyzed with cannot be read. "
+                    "They are removed and the analysis starts from the beginning.",
+                    n_files,
+                    self._directory,
+                )
+
+            shutil.rmtree(self._directory)
+
+    def _take_back(self, params: dict) -> None:
+        """Moves the journal an analysis with these settings left back in place."""
+        try:
+            kept = list(self._others.iterdir())
+        except OSError:
+            return
+
+        for directory in kept:
+            if _same_settings(_manifest_in(directory), self._fingerprint, params):
+                replace_file(directory, self._directory)
+                return
+
+    def _key(self, file) -> str:
+        # One identity per file and run: a file that changes while the run reads
+        # the others is stored and found under the key it had at the start.
+        path = os.fspath(file)
+        key = self._keys.get(path)
+
+        if key is None:
+            key = self._keys[path] = _file_key(path)
+
+        return key
+
+    def _stored_names(self) -> set[str]:
+        """The names of the stored results, without those a crash left empty."""
+        try:
+            with os.scandir(self._results_dir) as entries:
+                return {entry.name for entry in entries if entry.stat().st_size > 0}
+        except OSError:
+            return set()
 
     def _ensure_metadata(self, result) -> None:
         if self._metadata_written:
@@ -325,11 +469,7 @@ class ResumeJournal:
         self._metadata_written = True
 
     def _read_manifest(self) -> dict | None:
-        try:
-            with open(self._manifest_path, encoding="utf-8") as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            return None
+        return _manifest_in(self._directory)
 
     def _write_manifest(self, manifest: dict) -> None:
         self._directory.mkdir(parents=True, exist_ok=True)
@@ -338,4 +478,4 @@ class ResumeJournal:
         with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2, default=str)
 
-        os.replace(tmp_path, self._manifest_path)
+        replace_file(tmp_path, self._manifest_path)

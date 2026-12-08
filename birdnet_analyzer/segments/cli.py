@@ -13,8 +13,16 @@ def main():
     parser = cli.segments_parser()
     args = parser.parse_args()
 
-    if args.percent is not None and args.collection_mode == "balanced":
-        parser.error("--percent can't be used with --collection_mode balanced.")
+    if args.collection_mode == "balanced":
+        if args.percent is not None:
+            parser.error("--percent can't be used with --collection_mode balanced.")
+
+        if args.max_segments < args.n_bins:
+            parser.error(
+                f"--max_segments {args.max_segments} is below --n_bins {args.n_bins}: "
+                "the balanced collection mode divides the maximum among the bins, "
+                "rounded down, so every bin would stay empty."
+            )
 
     for path in (args.audio_input, args.results):
         if path:
