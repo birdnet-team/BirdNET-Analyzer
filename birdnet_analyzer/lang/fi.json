@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "Tiedostoa {path} ei voitu lukea. Tiedosto voi olla vioittunut tai puutteellinen; tarkista, avautuuko se äänisoittimessa.",
     "validation-max-confidence-lower-than-min-confidence": "Enimmäisluotettavuuden on oltava suurempi kuin vähimmäisluotettavuus",
     "validation-max-segments": "Anna segmenttien enimmäismääräksi kokonaisluku, joka on vähintään 1.",
-    "validation-max-segments-below-n-bins": "Tasapainotettu keräystila jakaa segmenttien enimmäismäärän luotettavuusluokkien kesken alaspäin pyöristäen, joten kun enimmäismäärä on {max_segments} ja luokkia on {n_bins}, jokainen luokka jää tyhjäksi. Valitse enimmäismääräksi vähintään {n_bins} tai vähemmän luotettavuusluokkia.",
+    "validation-max-segments-below-n-bins": "Tasapainotettu keräystila jakaa segmenttien enimmäismäärän luotettavuusluokkien kesken alaspäin pyöristäen, joten kun enimmäismäärä on {max_segments} ja luokkia on {n_bins}, jokainen luokka jää tyhjäksi. Valitse enimmäismääräksi vähintään {n_bins} tai käytä vähemmän luotettavuusluokkia.",
     "validation-n-bins": "Anna luotettavuusluokkien määräksi kokonaisluku, joka on vähintään 2.",
     "validation-no-audio-directory-selected": "Äänihakemistoa ei ole valittu",
     "validation-no-audio-files-found": "Kohteesta {path} ei löytynyt äänitiedostoja, joita BirdNET-Analyzer osaa lukea. Muissa muodoissa olevat äänitteet, esimerkiksi m4a tai wma, on ensin muunnettava wav- tai flac-muotoon.",

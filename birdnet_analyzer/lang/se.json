@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "{path} kunde inte läsas. Filen kan vara skadad eller ofullständig; kontrollera om en ljudspelare kan öppna den.",
     "validation-max-confidence-lower-than-min-confidence": "Maximal konfidens måste vara större än minimal konfidens",
     "validation-max-segments": "Ange ett heltal på minst 1 som maximalt antal segment.",
-    "validation-max-segments-below-n-bins": "Det balanserade insamlingsläget fördelar det maximala antalet segment på konfidensklasserna, avrundat nedåt, så ett maximum på {max_segments} för {n_bins} klasser lämnar varje klass tom. Välj ett maximalt antal på minst {n_bins} eller färre konfidensklasser.",
+    "validation-max-segments-below-n-bins": "Det balanserade insamlingsläget fördelar det maximala antalet segment på konfidensklasserna, avrundat nedåt, så ett maximum på {max_segments} för {n_bins} klasser lämnar varje klass tom. Välj ett maximalt antal på minst {n_bins}, eller använd färre konfidensklasser.",
     "validation-n-bins": "Ange ett heltal på minst 2 som antal konfidensklasser.",
     "validation-no-audio-directory-selected": "Ingen ljudkatalog vald",
     "validation-no-audio-files-found": "Inga ljudfiler som BirdNET-Analyzer kan läsa hittades i {path}. Inspelningar i andra format, till exempel m4a eller wma, måste först konverteras till wav eller flac.",

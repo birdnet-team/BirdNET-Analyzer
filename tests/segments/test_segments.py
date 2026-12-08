@@ -89,18 +89,47 @@ def test_segments_cli_accepts_full_parser_surface(
     mock_extract_segments.assert_called_once()
 
 
-def test_the_cli_percentage_reaches_the_selection():
-    args = segments_parser().parse_args(["audio", "--percent", "12.5"])
+@pytest.mark.parametrize(
+    ("limit", "selection"),
+    [
+        (["--percent", "12.5"], {"percent": 12.5}),
+        (
+            ["--collection_mode", "balanced", "--max_segments", "10", "--n_bins", "10"],
+            {"max_segments": 10, "n_bins": 10},
+        ),
+    ],
+    ids=["percentage", "as many segments as bins in the balanced mode"],
+)
+@patch("birdnet_analyzer.segments.utils.extract_segments")
+@patch("birdnet_analyzer.segments.utils.parse_files")
+@patch("birdnet_analyzer.segments.utils.parse_folders")
+def test_the_cli_limit_reaches_the_selection(
+    mock_parse_folders,
+    mock_parse_files,
+    mock_extract_segments,
+    tmp_path,
+    monkeypatch,
+    limit,
+    selection,
+):
+    from birdnet_analyzer.segments import cli as segments_cli
 
-    with (
-        patch.object(segments_utils, "parse_folders", return_value=[]),
-        patch.object(
-            segments_utils, "parse_files", return_value=[]
-        ) as mock_parse_files,
-    ):
-        segments(**vars(args))
+    recording = str(tmp_path / "rec.wav")
+    mock_parse_files.return_value = [
+        (recording, [{"start": 0, "end": 3, "species": "sp1", "confidence": 0.9}])
+    ]
+    mock_extract_segments.return_value = (recording, True)
+    monkeypatch.setattr(settings, "ERROR_LOG_FILE", str(tmp_path / "error_log.txt"))
+    monkeypatch.setattr(
+        "sys.argv", ["birdnet-segments", str(tmp_path), "--threads", "1", *limit]
+    )
 
-    assert mock_parse_files.call_args.kwargs["percent"] == 12.5
+    try:
+        segments_cli.main()
+    finally:
+        logs._remove_installed_handlers()
+
+    assert selection.items() <= mock_parse_files.call_args.kwargs.items()
 
 
 def test_the_cli_takes_a_number_or_a_percentage_not_both(capsys):
@@ -120,7 +149,7 @@ def test_the_cli_takes_a_number_or_a_percentage_not_both(capsys):
             ["--percent", "10"],
             "--percent can't be used with --collection_mode balanced",
         ),
-        (["--max_segments", "5"], "--max_segments 5 is below --n_bins 10"),
+        (["--max_segments", "9"], "--max_segments 9 is below --n_bins 10"),
     ],
     ids=["percentage", "fewer segments than bins"],
 )
@@ -154,7 +183,7 @@ def test_the_cli_rejects_a_limit_the_balanced_mode_cant_use(
         ({"percent": 0}, "random", "above 0 and at most 100"),
         ({"percent": 100.5}, "confidence", "above 0 and at most 100"),
         ({"percent": 25}, "balanced", "balanced mode"),
-        ({"max_segments": 5, "n_bins": 10}, "balanced", "leaves every bin empty"),
+        ({"max_segments": 9, "n_bins": 10}, "balanced", "leaves every bin empty"),
     ],
 )
 def test_segments_rejects_a_limit_it_cant_use(tmp_path, limit, mode, message):

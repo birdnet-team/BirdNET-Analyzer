@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "{path} laDlaHbe'lu'. chaq QIH pagh naQbe' wav; wab chu'wI' poSmoHlaH'a' yI'ol.",
     "validation-max-confidence-lower-than-min-confidence": "nIvbogh vIt patlh tIn law' minimum vIt patlh tIn puS",
     "validation-max-segments": "nIvbogh wavmey mI'vaD mI' naQ yIngu'; wa' pagh latlh.",
-    "validation-max-segments-below-n-bins": "balancemey chut Segh: nIvbogh wavmey mI' vIt binmeyDaq rap ghoSlu', bIng jop. {max_segments} wavmey {n_bins} binmeyDaq: Hoch bin chIm. nIvbogh mI' {n_bins} pagh latlh pagh binmey puS yIwIv.",
+    "validation-max-segments-below-n-bins": "balancemey chut Segh: nIvbogh wavmey mI' vIt binmeyDaq rap ghoSlu', bIng jop. {max_segments} wavmey {n_bins} binmeyDaq: Hoch bin chIm. nIvbogh mI' {n_bins} pagh latlh yIwIv, pagh binmey puS yIlo'.",
     "validation-n-bins": "vIt binmey mI'vaD mI' naQ yIngu'; cha' pagh latlh.",
     "validation-no-audio-directory-selected": "wav Daq tu'Ha'.",
     "validation-no-audio-files-found": "{path}Daq wab De' laDlaHbogh BirdNET-Analyzer tu'lu'be'. latlh Segh wab De', m4a wma rur, wav pagh flac moj net poQ wa'DIch.",

@@ -56,11 +56,11 @@ def _extract_segments(
     )
 
     if limit_mode == "percent":
-        percent = _checked(percent, "validation-percentage", 1, 100)
         gu.validate(
             collection_mode != "balanced",
             loc.localize("validation-percentage-in-balanced-mode"),
         )
+        percent = _checked(percent, "validation-percentage", 1, 100)
     else:
         num_seq = _checked(num_seq, "validation-max-segments", 1, whole=True)
         percent = None
@@ -272,8 +272,8 @@ def build_segments_tab() -> None:
                     info=loc.localize("segments-tab-collection-mode-info"),
                     interactive=True,
                 )
-                # No minimum or maximum on the number boxes: gradio would refuse a
-                # hidden box's value, in English. _extract_segments checks them.
+                # No minimum or maximum on the number boxes: gradio checks those even
+                # on a hidden box, in English. _extract_segments checks them.
                 num_bins = state.persist(
                     "n_bins_number",
                     gr.Number,

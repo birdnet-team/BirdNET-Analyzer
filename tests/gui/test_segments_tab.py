@@ -41,43 +41,6 @@ def test_the_speed_slider_reaches_the_extraction_as_a_factor(
     assert seen["audio_speed"] == speed
 
 
-@pytest.mark.parametrize(
-    ("limit_mode", "num_seq", "percent"),
-    [("number", 100, None), ("percent", None, 25)],
-    ids=["number", "percent with the number box empty"],
-)
-def test_the_percentage_reaches_the_extraction_only_when_chosen(
-    monkeypatch, tmp_path, limit_mode, num_seq, percent
-):
-    seen = {}
-
-    def fake_segments(*args, **kwargs):
-        seen.update(kwargs)
-        return [(str(tmp_path / "a.wav"), True)]
-
-    monkeypatch.setattr(gui_segments, "segments", fake_segments)
-
-    gui_segments._extract_segments(
-        str(tmp_path),
-        str(tmp_path),
-        str(tmp_path),
-        0.25,
-        1.0,
-        num_seq,
-        0,
-        3.0,
-        1,
-        "random",
-        10,
-        limit_mode,
-        25,
-        progress=None,
-    )
-
-    assert seen["max_segments"] == num_seq
-    assert seen["percent"] == percent
-
-
 _SHOWN = {
     "min_conf": 0.25,
     "max_conf": 1.0,
@@ -93,19 +56,56 @@ _SHOWN = {
 
 
 @pytest.mark.parametrize(
+    ("shown", "max_segments", "percent"),
+    [
+        ({}, 100, None),
+        ({"limit_mode": "percent", "num_seq": None}, None, 25),
+        ({"mode": "balanced", "num_seq": 10, "bins": 10}, 10, None),
+    ],
+    ids=[
+        "number",
+        "percent with the number box empty",
+        "as many segments as bins in the balanced mode",
+    ],
+)
+def test_the_chosen_limit_reaches_the_extraction(
+    monkeypatch, tmp_path, shown, max_segments, percent
+):
+    seen = {}
+
+    def fake_segments(*args, **kwargs):
+        seen.update(kwargs)
+        return [(str(tmp_path / "a.wav"), True)]
+
+    monkeypatch.setattr(gui_segments, "segments", fake_segments)
+
+    gui_segments._extract_segments(
+        str(tmp_path),
+        str(tmp_path),
+        str(tmp_path),
+        *{**_SHOWN, **shown}.values(),
+        progress=None,
+    )
+
+    assert seen["max_segments"] == max_segments
+    assert seen["percent"] == percent
+
+
+@pytest.mark.parametrize(
     ("shown", "key"),
     [
         ({"num_seq": None}, "validation-max-segments"),
         ({"num_seq": 2.5}, "validation-max-segments"),
+        ({"num_seq": 0}, "validation-max-segments"),
         ({"limit_mode": "percent", "percent": None}, "validation-percentage"),
         ({"limit_mode": "percent", "percent": 150}, "validation-percentage"),
         (
-            {"limit_mode": "percent", "mode": "balanced"},
+            {"limit_mode": "percent", "mode": "balanced", "percent": None},
             "validation-percentage-in-balanced-mode",
         ),
         ({"mode": "balanced", "bins": None}, "validation-n-bins"),
         (
-            {"mode": "balanced", "num_seq": 5},
+            {"mode": "balanced", "num_seq": 9},
             "validation-max-segments-below-n-bins",
         ),
         ({"seq_length": None}, "validation-segment-length"),
@@ -114,6 +114,7 @@ _SHOWN = {
     ids=[
         "empty number",
         "fractional number",
+        "maximum of 0",
         "empty percentage",
         "percentage above 100",
         "percentage in balanced mode",
@@ -138,22 +139,11 @@ def test_a_value_the_extraction_cant_use_is_reported(monkeypatch, tmp_path, show
         )
 
     assert raised.value.message == loc.LANGUAGE_LOOKUP[key].format(
-        max_segments=5, n_bins=10
+        max_segments=9, n_bins=10
     )
 
 
-@pytest.mark.parametrize(
-    "shown",
-    [
-        {"limit_mode": "number", "percent": 150},
-        {"limit_mode": "percent", "num_seq": 0},
-        {"mode": "random", "bins": 1},
-    ],
-    ids=["percentage", "maximum number", "bins"],
-)
-def test_a_hidden_box_holding_a_value_out_of_its_range_does_not_stop_the_extraction(
-    appdir, monkeypatch, tmp_path, shown
-):
+def _extract_through_gradio(monkeypatch, tmp_path, shown):
     from gradio.state_holder import SessionState
 
     seen = []
@@ -174,14 +164,45 @@ def test_a_hidden_box_holding_a_value_out_of_its_range_does_not_stop_the_extract
     )
     session = SessionState(demo)
     session[extract.inputs[0]._id] = str(tmp_path)
-
     asyncio.run(
         demo.process_api(
             extract, [None, None, None, *{**_SHOWN, **shown}.values()], session
         )
     )
 
-    assert len(seen) == 1
+    return seen
+
+
+@pytest.mark.parametrize(
+    "shown",
+    [
+        {"limit_mode": "number", "percent": 150},
+        {"limit_mode": "percent", "num_seq": 0},
+        {"mode": "random", "bins": 1},
+    ],
+    ids=["percentage", "maximum number", "bins"],
+)
+def test_a_hidden_box_holding_a_value_out_of_its_range_does_not_stop_the_extraction(
+    appdir, monkeypatch, tmp_path, shown
+):
+    assert len(_extract_through_gradio(monkeypatch, tmp_path, shown)) == 1
+
+
+@pytest.mark.parametrize(
+    ("shown", "key"),
+    [
+        ({"threads": 0}, "validation-threads"),
+        ({"seq_length": 0}, "validation-segment-length"),
+    ],
+    ids=["threads", "segment length"],
+)
+def test_a_box_out_of_its_range_is_reported_in_the_gui_language(
+    appdir, monkeypatch, tmp_path, shown, key
+):
+    with pytest.raises(gr.Error) as raised:
+        _extract_through_gradio(monkeypatch, tmp_path, shown)
+
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key]
 
 
 @pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])

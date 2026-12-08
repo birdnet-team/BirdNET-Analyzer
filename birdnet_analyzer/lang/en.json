@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "{path} could not be read. The file may be damaged or incomplete; check whether an audio player can open it.",
     "validation-max-confidence-lower-than-min-confidence": "Maximum confidence must be greater than minimum confidence",
     "validation-max-segments": "Please enter a whole number of at least 1 as the maximum number of segments.",
-    "validation-max-segments-below-n-bins": "The balanced collection mode divides the maximum number of segments among the confidence bins, rounded down, so a maximum of {max_segments} over {n_bins} bins leaves every bin empty. Choose a maximum number of at least {n_bins} or fewer confidence bins.",
+    "validation-max-segments-below-n-bins": "The balanced collection mode divides the maximum number of segments among the confidence bins, rounded down, so a maximum of {max_segments} over {n_bins} bins leaves every bin empty. Choose a maximum number of at least {n_bins}, or use fewer confidence bins.",
     "validation-n-bins": "Please enter a whole number of at least 2 as the number of confidence bins.",
     "validation-no-audio-directory-selected": "No audio directory selected",
     "validation-no-audio-files-found": "No audio files that BirdNET-Analyzer can read were found in {path}. Recordings in other formats, such as m4a or wma, have to be converted to wav or flac first.",

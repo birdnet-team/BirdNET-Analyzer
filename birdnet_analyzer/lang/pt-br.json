@@ -554,7 +554,7 @@
     "validation-audio-file-unreadable": "Não foi possível ler {path}. O arquivo pode estar danificado ou incompleto; verifique se um reprodutor de áudio consegue abri-lo.",
     "validation-max-confidence-lower-than-min-confidence": "A confiança máxima deve ser maior que a confiança mínima",
     "validation-max-segments": "Informe um número inteiro de pelo menos 1 como número máximo de segmentos.",
-    "validation-max-segments-below-n-bins": "O modo de coleta balanceado divide o número máximo de segmentos entre as classes de confiança, arredondando para baixo, então um máximo de {max_segments} para {n_bins} classes deixa todas as classes vazias. Escolha um número máximo de pelo menos {n_bins} ou menos classes de confiança.",
+    "validation-max-segments-below-n-bins": "O modo de coleta balanceado divide o número máximo de segmentos entre as classes de confiança, arredondando para baixo, então um máximo de {max_segments} para {n_bins} classes deixa todas as classes vazias. Escolha um número máximo de pelo menos {n_bins} ou use menos classes de confiança.",
     "validation-n-bins": "Informe um número inteiro de pelo menos 2 como número de classes de confiança.",
     "validation-no-audio-directory-selected": "Nenhum diretório de áudios selecionado",
     "validation-no-audio-files-found": "Nenhum arquivo de áudio que o BirdNET-Analyzer consiga ler foi encontrado em {path}. Gravações em outros formatos, como m4a ou wma, precisam ser convertidas primeiro para wav ou flac.",
