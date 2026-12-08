@@ -39,10 +39,20 @@ audio.standard-player {
     background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
-#single-file-long-spectrogram {
+#single-file-long-recording {
+    align-items: center;
+}
+
+#single-file-long-recording .form,
+#single-file-long-recording .block {
     border: none !important;
     background: none;
     padding: 0 !important;
+}
+
+#single-file-long-recording .prose {
+    color: var(--body-text-color-subdued);
+    text-align: right;
 }
 
 #species-progress-placeholder {

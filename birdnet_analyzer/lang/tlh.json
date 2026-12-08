@@ -431,6 +431,7 @@
     "single-tab-info-text": "wa' wav yIpoj 'ej SIbI' SammoHmey tIlegh. wavmeylIj DaSovchoHmeH 'ej puS teywI'meyDaq choHmey DawaHmeH tabvam yIlo', **law' poj** tabDaq naQbogh ghommey Dapojpa'.\n\n1. **QoQ teywI' yIwIv** yI'uy 'ej wav yIwIv.\n2. DaneHchugh choHmey tIchoH: minimum vIt latlh poj choHmey je ngaS **poj chut mutlh**; Seghmey per pagh wa' DaqDaq pIHlu'bogh Seghmey neH 'ang **Segh wIv**; latlh model pagh DaghojmoHpu'bogh pat DawIvmeH **ghantoH wIv** yIlo'.\n3. **poj yItagh** yI'uy. narghbogh ghItlhDaq wa' SammoH 'oH Hoch tlhegh'e'; DaQoymeH tlheghDaq ▶ yI'uy.\n4. SammoHmey tIpol: Raven wIv ghItlh, CSV teywI' pagh Kaleidoscope ghItlh.\n\nmI' neH 'oH SammoH vIt'e', DuH 'oHbe'. pIm Hoch Segh vIt lI'. wa' SeghvaD vIt patlh DaSammeH QaH **wavmey** tab **Del** tab je.",
     "single-tab-info-title": "De'",
     "single-tab-long-spectrogram-label": "wab mIllogh yIcha' 10 tup ghap law' QIt wab qonta'",
+    "single-tab-memory-note": "Qorwagh qawHaq lo'lu'bogh: {size}",
     "single-tab-no-file-selected-placeholder": "teywI' wIvlu'be'",
     "single-tab-output-header-common-name": "motlh pong",
     "single-tab-output-header-confidence": "vIt (qel)",

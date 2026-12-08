@@ -138,7 +138,7 @@ def test_cancelling_the_dialog_changes_nothing(appdir, handler, monkeypatch):
         single_file.build_single_analysis_tab, "select_and_load_audio_file"
     )(False)
 
-    assert list(result) == [gr.skip()] * 13 + [None]
+    assert list(result) == [gr.skip()] * 14 + [None]
 
 
 def test_a_cancelled_dialog_stops_the_chained_steps(appdir, handler):
@@ -161,7 +161,8 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
         src,
         player,
         audio,
-        spectrogram_checkbox,
+        long_row,
+        memory_timer,
         predictions,
         table,
         actions,
@@ -177,7 +178,8 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
     assert preview is src is None
     assert audio["visible"] is segment["visible"] is False
     assert player["visible"] is True, "the player shows up before the audio is ready"
-    assert spectrogram_checkbox["visible"] is False, "it is for long recordings"
+    assert long_row["visible"] is False
+    assert memory_timer.active is False
     assert predictions is None, "a new file drops the last results"
     assert table["visible"] is False
     assert table["value"] is None

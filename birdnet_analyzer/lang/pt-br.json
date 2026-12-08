@@ -431,6 +431,7 @@
     "single-tab-info-text": "Analise uma única gravação e veja as detecções imediatamente. Use esta aba para conhecer as suas gravações e testar configurações em alguns arquivos antes de analisar pastas inteiras na aba **Análise em lote**.\n\n1. Clique em **Selecionar Arquivo de Áudio** e escolha uma gravação.\n2. Ajuste as configurações se precisar: **Configurações de inferência** contém a confiança mínima e outras opções da análise, **Seleção de espécies** limita os resultados a uma lista de espécies ou às espécies esperadas em um local, e **Seleção de modelo** troca para outro modelo ou para um classificador que você mesmo treinou.\n3. Clique em **Analisar**. Cada linha da tabela que aparece é uma detecção; clique em ▶ em uma linha para ouvi-la.\n4. Salve as detecções com os botões de download, como tabela de seleção do Raven, arquivo CSV ou tabela do Kaleidoscope.\n\nA confiança de uma detecção é uma pontuação, não uma probabilidade, e a pontuação necessária para uma detecção confiável varia de espécie para espécie. As abas **Segmentos** e **Revisão** ajudam você a encontrar um limiar para uma espécie.",
     "single-tab-info-title": "Informações",
     "single-tab-long-spectrogram-label": "Mostrar o espectrograma de gravações com 10 minutos ou mais",
+    "single-tab-memory-note": "Memória usada pela janela: {size}",
     "single-tab-no-file-selected-placeholder": "Nenhum arquivo selecionado",
     "single-tab-output-header-common-name": "Nome popular",
     "single-tab-output-header-confidence": "Nível de Confiança",

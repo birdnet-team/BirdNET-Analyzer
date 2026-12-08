@@ -31,7 +31,7 @@ def model_directory(appdir, monkeypatch, tmp_path):
 
 
 def note(*keys) -> str:
-    size = gu._format_bytes(model_store.missing_download_size(*keys))
+    size = gu.format_bytes(model_store.missing_download_size(*keys))
 
     return loc.localize("model-download-note").format(size=size)
 

@@ -401,7 +401,32 @@ PathTextbox: type[gr.Textbox] = ABCMeta.__new__(
 )
 
 
-def _format_bytes(n: int) -> str:
+def window_memory() -> int | None:
+    """Memory in bytes of the processes that draw the window, None if unknown.
+
+    These are what the audio player and the spectrogram run in. macOS does not start
+    them as children of the program.
+    """
+    import psutil
+
+    engines = ("msedgewebview2", "qtwebengine", "webkitwebprocess")
+    used = 0
+
+    try:
+        for process in psutil.Process().children(recursive=True):
+            try:
+                if process.name().lower().startswith(engines):
+                    # Not rss, which counts the memory they share once for each.
+                    used += process.memory_full_info().uss
+            except psutil.Error:
+                continue
+    except psutil.Error:
+        return None
+
+    return used or None
+
+
+def format_bytes(n: int) -> str:
     return f"{n / 1e6:.0f} MB" if n < 1e9 else f"{n / 1e9:.1f} GB"
 
 
@@ -451,7 +476,7 @@ def _stored_model_rows() -> list[list[str]]:
                 _STORED_MODEL_NAMES[files.key],
                 use,
                 status,
-                _format_bytes(files.download_size),
+                format_bytes(files.download_size),
             ]
         )
 
@@ -461,7 +486,7 @@ def _stored_model_rows() -> list[list[str]]:
 def _stored_models_info() -> str:
     size = model_store.stored_size(_effective_model_directory())
 
-    return loc.localize("settings-tab-models-info").format(size=_format_bytes(size))
+    return loc.localize("settings-tab-models-info").format(size=format_bytes(size))
 
 
 def download_note(*keys: str) -> str:
@@ -471,7 +496,7 @@ def download_note(*keys: str) -> str:
     if not size:
         return ""
 
-    return loc.localize("model-download-note").format(size=_format_bytes(size))
+    return loc.localize("model-download-note").format(size=format_bytes(size))
 
 
 def _open_directory(directory: str) -> None:
@@ -517,14 +542,14 @@ def _show_download_update(update, progress: "gr.Progress | None") -> None:
                 desc=f"{loc.localize('progress-preparing-model')}: {name} ...",
             )
         elif update.bytes_total:
-            done = _format_bytes(update.bytes_done)
-            total = _format_bytes(update.bytes_total)
+            done = format_bytes(update.bytes_done)
+            total = format_bytes(update.bytes_total)
             progress(
                 min(update.bytes_done / update.bytes_total, 1.0),
                 desc=f"{label} ({done} / {total})",
             )
         else:
-            progress(0.0, desc=f"{label} ({_format_bytes(update.bytes_done)})")
+            progress(0.0, desc=f"{label} ({format_bytes(update.bytes_done)})")
     elif update.status == "retrying":
         retrying = f"{loc.localize('progress-download-retrying')}: {name}"
         gr.Warning(retrying)

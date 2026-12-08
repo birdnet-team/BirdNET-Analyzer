@@ -383,14 +383,16 @@ def build_single_analysis_tab() -> None:
             editable=False,
             waveform_options=gr.WaveformOptions(show_recording_waveform=False),
         )
-        long_spectrogram_checkbox = state.persist(
-            "show_long_spectrogram",
-            gr.Checkbox,
-            label=loc.localize("single-tab-long-spectrogram-label"),
-            value=False,
-            visible=False,
-            elem_id="single-file-long-spectrogram",
-        )
+        with gr.Row(visible=False, elem_id="single-file-long-recording") as long_row:
+            long_spectrogram_checkbox = state.persist(
+                "show_long_spectrogram",
+                gr.Checkbox,
+                label=loc.localize("single-tab-long-spectrogram-label"),
+                value=False,
+                scale=3,
+            )
+            memory_note = gr.Markdown()
+        memory_timer = gr.Timer(3, active=False)
         long_recording_state = gr.State(False)
         audio_path_state = gr.State()
         preview_state = gr.State()
@@ -454,7 +456,7 @@ def build_single_analysis_tab() -> None:
             # The last value is the selection request: None tells the
             # steps chained below that the dialog was cancelled.
             if not file_path:
-                return (*(gr.skip(),) * 13, None)
+                return (*(gr.skip(),) * 14, None)
 
             import soundfile as sf
 
@@ -479,6 +481,7 @@ def build_single_analysis_tab() -> None:
                 ),
                 gr.update(visible=False, value=None),
                 gr.update(visible=long_recording),
+                gr.Timer(active=long_recording),
                 None,
                 # The results of the last recording go with its predictions.
                 gr.update(visible=False, value=None),
@@ -586,7 +589,8 @@ def build_single_analysis_tab() -> None:
                     player_src_state,
                     player,
                     audio_input,
-                    long_spectrogram_checkbox,
+                    long_row,
+                    memory_timer,
                     last_prediction_state,
                     output_dataframe,
                     action_row,
@@ -788,6 +792,18 @@ def build_single_analysis_tab() -> None:
                 player_src, spectrogram=gu.player_spectrogram_settings()
             )
 
+        @gu.gui_runtime_error_handler
+        def memory_text():
+            used = gu.window_memory()
+
+            if used is None:
+                return ""
+
+            return loc.localize("single-tab-memory-note").format(
+                size=gu.format_bytes(used)
+            )
+
+        memory_timer.tick(memory_text, outputs=memory_note, show_progress="hidden")
         # The settings tab is the only place they change.
         single_tab.select(
             apply_spectrogram_settings,
