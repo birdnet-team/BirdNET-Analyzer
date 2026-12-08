@@ -348,7 +348,7 @@ def build_single_analysis_tab() -> None:
             # whole band, so strips along the top ("lanes"); "focus" is the default.
             label_display="lanes",
             show_confidence=True,
-            toolbar=[*VIEWER_TOOLBAR, "ultrasound", "follow", "fit", "contrast"],
+            toolbar=[*VIEWER_TOOLBAR, "listen", "follow", "fit", "contrast"],
             # Its shortcuts listen on the whole window and would take Space from
             # a button focused anywhere, in other tabs too.
             options={
@@ -359,7 +359,7 @@ def build_single_analysis_tab() -> None:
                 "labelTracksMaxHeight": 128,
                 # Names stay on the detections as long as they fit.
                 "labelDenseLanes": 999,
-                # Bat recordings: controls in the toolbar, no dialog on every file.
+                # Bat recordings: no dialog, the listening mode is in the toolbar.
                 "ultrasoundPrompt": False,
                 # The Auto button of the frequency zoom is a switch and remembered.
                 "autoFreqToggle": True,
