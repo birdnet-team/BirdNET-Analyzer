@@ -138,14 +138,14 @@ def test_cancelling_the_dialog_changes_nothing(appdir, handler, monkeypatch):
         single_file.build_single_analysis_tab, "select_and_load_audio_file"
     )(False)
 
-    assert list(result) == [gr.skip()] * 14 + [None]
+    assert list(result) == [gr.skip()] * 13 + [None]
 
 
 def test_a_cancelled_dialog_stops_the_chained_steps(appdir, handler):
     tab = single_file.build_single_analysis_tab
 
     assert handler(tab, "lock_analyze")(None) == gr.skip()
-    assert handler(tab, "load_player")(None, False) == (gr.skip(),) * 5
+    assert handler(tab, "load_player")(None, False) == (gr.skip(),) * 4
     assert handler(tab, "unlock_analyze")(None) == gr.skip()
 
 
@@ -161,7 +161,6 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
         src,
         player,
         audio,
-        long_row,
         memory_timer,
         predictions,
         table,
@@ -171,15 +170,14 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
         clip_button,
         selection,
     ) = handler(single_file.build_single_analysis_tab, "select_and_load_audio_file")(
-        False
+        True
     )
 
     assert path == label == str(clip)
     assert preview is src is None
     assert audio["visible"] is segment["visible"] is False
     assert player["visible"] is True, "the player shows up before the audio is ready"
-    assert long_row["visible"] is False
-    assert memory_timer.active is False
+    assert memory_timer.active is True
     assert predictions is None, "a new file drops the last results"
     assert table["visible"] is False
     assert table["value"] is None
@@ -188,9 +186,9 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
     assert clip_button["interactive"] is False
     assert selection == str(clip)
 
-    preview, long_recording, src, player, audio = handler(
+    preview, src, player, audio = handler(
         single_file.build_single_analysis_tab, "load_player"
-    )(path, False)
+    )(path, True)
 
     assert preview == src == str(clip)
     assert audio["visible"] is False
@@ -207,7 +205,6 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
             "contrastRangeDb": 80,
         },
     }
-    assert long_recording is False
 
 
 def test_the_player_draws_with_the_spectrogram_settings(appdir, handler, tmp_path):
@@ -223,7 +220,7 @@ def test_the_player_draws_with_the_spectrogram_settings(appdir, handler, tmp_pat
         settings.set_tab_setting("settings", key, value)
 
     *_, player, _ = handler(single_file.build_single_analysis_tab, "load_player")(
-        str(clip), False
+        str(clip), True
     )
 
     assert player["value"]["spectrogram"] == {
@@ -249,19 +246,15 @@ def test_returning_to_the_tab_brings_changed_spectrogram_settings(appdir, handle
 
 
 @pytest.mark.parametrize("show", [False, True])
-def test_a_long_recording_shows_its_spectrogram_on_request(
-    appdir, handler, monkeypatch, tmp_path, show
-):
+def test_a_recording_shows_its_spectrogram_on_request(appdir, handler, tmp_path, show):
     clip = tmp_path / "clip.wav"
     sf.write(clip, np.zeros(4800, dtype="float32"), 48000)
-    monkeypatch.setattr(single_file, "LONG_RECORDING_SECONDS", 0.1)
 
-    preview, long_recording, src, player, audio = handler(
+    preview, src, player, audio = handler(
         single_file.build_single_analysis_tab, "load_player"
     )(str(clip), show)
 
     assert preview == str(clip)
-    assert long_recording is True
     assert src == player["value"]["src"] == (str(clip) if show else None)
     assert player["visible"] is show
     assert audio["visible"] is not show
@@ -271,7 +264,7 @@ def test_a_long_recording_shows_its_spectrogram_on_request(
 def test_turning_on_the_spectrogram_keeps_the_detections(appdir, handler):
     src, player, audio, segment = handler(
         single_file.build_single_analysis_tab, "switch_player"
-    )("clip.wav", "clip.wav", True, {"shown": _detections()}, True)
+    )("clip.wav", "clip.wav", {"shown": _detections()}, True)
 
     assert src == player["value"]["src"] == "clip.wav"
     assert len(player["value"]["detections"]) == 2
@@ -345,12 +338,12 @@ def test_the_spectrogram_choice_is_remembered(appdir):
     from birdnet_analyzer.gui import localization as loc
     from birdnet_analyzer.gui import state as gs
 
-    settings.set_tab_setting("single", "show_long_spectrogram", True)
+    settings.set_tab_setting("single", "show_spectrogram", True)
 
     with gr.Blocks():
         single_file.build_single_analysis_tab()
 
-    label = loc.localize("single-tab-long-spectrogram-label")
+    label = loc.localize("single-tab-spectrogram-label")
     checkbox = next(c for c in gs.persisted_components() if c.label == label)
 
     assert checkbox.value is True
@@ -524,7 +517,7 @@ def test_info_text_names_the_select_button_as_labelled():
 
 @pytest.mark.parametrize(
     "key",
-    ["single-tab-download-clip-button-label", "single-tab-long-spectrogram-label"],
+    ["single-tab-download-clip-button-label", "single-tab-spectrogram-label"],
 )
 def test_the_player_labels_are_translated(key):
     import json

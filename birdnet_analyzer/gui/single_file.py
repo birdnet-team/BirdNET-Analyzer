@@ -21,9 +21,6 @@ from birdnet_analyzer.analyze.core import (
 from birdnet_analyzer.gui.state import TabState
 
 MAX_TABLE_ROWS = 50
-# The spectrogram player reads the whole recording, so a longer one opens in the
-# browser's own player, which streams it, unless the spectrogram is asked for.
-LONG_RECORDING_SECONDS = 10 * 60
 _HEADER_LABELS = {
     "HEADER_START_LBL": "single-tab-output-header-start",
     "HEADER_END_LBL": "single-tab-output-header-end",
@@ -383,20 +380,21 @@ def build_single_analysis_tab() -> None:
             editable=False,
             waveform_options=gr.WaveformOptions(show_recording_waveform=False),
         )
-        with gr.Row(visible=False, elem_id="single-file-long-recording") as long_row:
-            long_spectrogram_checkbox = state.persist(
-                "show_long_spectrogram",
+        # The spectrogram player reads the whole recording; the browser's own player
+        # streams it, so the spectrogram is opt-in.
+        with gr.Row(elem_id="single-file-spectrogram"):
+            spectrogram_checkbox = state.persist(
+                "show_spectrogram",
                 gr.Checkbox,
-                label=loc.localize("single-tab-long-spectrogram-label"),
+                label=loc.localize("single-tab-spectrogram-label"),
                 value=False,
                 scale=3,
             )
             memory_note = gr.Markdown()
         memory_timer = gr.Timer(3, active=False)
-        long_recording_state = gr.State(False)
         audio_path_state = gr.State()
         preview_state = gr.State()
-        # The file in the spectrogram player, None while a long recording is streamed.
+        # The file in the spectrogram player, None while the recording is streamed.
         player_src_state = gr.State()
         last_prediction_state = gr.State()
         selection_state = gr.State()
@@ -446,7 +444,7 @@ def build_single_analysis_tab() -> None:
         )
 
         @gu.gui_runtime_error_handler
-        def select_and_load_audio_file(show_long_spectrogram):
+        def select_and_load_audio_file(show_spectrogram):
             """Use webview dialog to select audio file and load it."""
             file_path = gu.select_file(
                 filetypes=("Audio files (*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif)",),
@@ -456,17 +454,15 @@ def build_single_analysis_tab() -> None:
             # The last value is the selection request: None tells the
             # steps chained below that the dialog was cancelled.
             if not file_path:
-                return (*(gr.skip(),) * 14, None)
+                return (*(gr.skip(),) * 13, None)
 
             import soundfile as sf
 
             # An unreadable file is reported when it is picked, not in the player.
             try:
-                info = sf.info(file_path)
+                sf.info(file_path)
             except sf.SoundFileError as e:
                 raise gr.Error(_unreadable(file_path)) from e
-
-            long_recording = info.duration >= LONG_RECORDING_SECONDS
 
             # The player shows up right away: decoding an mp3/ogg into a
             # preview below can take a while for long recordings.
@@ -476,12 +472,11 @@ def build_single_analysis_tab() -> None:
                 None,
                 None,
                 gr.update(
-                    visible=show_long_spectrogram or not long_recording,
+                    visible=show_spectrogram,
                     value=player_value(None),
                 ),
                 gr.update(visible=False, value=None),
-                gr.update(visible=long_recording),
-                gr.Timer(active=long_recording),
+                gr.Timer(active=True),
                 None,
                 # The results of the last recording go with its predictions.
                 gr.update(visible=False, value=None),
@@ -506,12 +501,11 @@ def build_single_analysis_tab() -> None:
         def open_preview(
             preview,
             name,
-            long_recording,
-            show_long_spectrogram,
+            show_spectrogram,
             detections,
         ):
             """The values of player_src_state, player and audio_input."""
-            if long_recording and not show_long_spectrogram:
+            if not show_spectrogram:
                 gr.set_static_paths([preview])
 
                 return (
@@ -534,23 +528,18 @@ def build_single_analysis_tab() -> None:
             )
 
         @gu.gui_runtime_error_handler
-        def load_player(file_path, show_long_spectrogram):
+        def load_player(file_path, show_spectrogram):
             if not file_path:
-                return (gr.skip(),) * 5
-
-            import soundfile as sf
+                return (gr.skip(),) * 4
 
             preview = audio_preview(file_path)
-            long_recording = sf.info(file_path).duration >= LONG_RECORDING_SECONDS
 
             return (
                 preview,
-                long_recording,
                 *open_preview(
                     preview,
                     os.path.basename(file_path),
-                    long_recording,
-                    show_long_spectrogram,
+                    show_spectrogram,
                     detections=[],
                 ),
             )
@@ -559,18 +548,16 @@ def build_single_analysis_tab() -> None:
         def switch_player(
             preview,
             file_path,
-            long_recording,
             prediction_state,
-            show_long_spectrogram,
+            show_spectrogram,
         ):
-            if not (preview and long_recording):
+            if not preview:
                 return (gr.skip(),) * 4
 
             opened = open_preview(
                 preview,
                 os.path.basename(file_path),
-                long_recording,
-                show_long_spectrogram,
+                show_spectrogram,
                 player_detections(prediction_state["shown"])
                 if prediction_state
                 else [],
@@ -581,7 +568,7 @@ def build_single_analysis_tab() -> None:
         loaded = (
             select_file_button.click(
                 select_and_load_audio_file,
-                inputs=long_spectrogram_checkbox,
+                inputs=spectrogram_checkbox,
                 outputs=[
                     audio_path_state,
                     selected_file_label,
@@ -589,7 +576,6 @@ def build_single_analysis_tab() -> None:
                     player_src_state,
                     player,
                     audio_input,
-                    long_row,
                     memory_timer,
                     last_prediction_state,
                     output_dataframe,
@@ -608,10 +594,9 @@ def build_single_analysis_tab() -> None:
             )
             .then(
                 load_player,
-                inputs=[selection_state, long_spectrogram_checkbox],
+                inputs=[selection_state, spectrogram_checkbox],
                 outputs=[
                     preview_state,
-                    long_recording_state,
                     player_src_state,
                     player,
                     audio_input,
@@ -829,14 +814,13 @@ def build_single_analysis_tab() -> None:
             outputs=[clip_state, clip_download_button],
             show_progress="hidden",
         )
-        long_spectrogram_checkbox.change(
+        spectrogram_checkbox.change(
             switch_player,
             inputs=[
                 preview_state,
                 audio_path_state,
-                long_recording_state,
                 last_prediction_state,
-                long_spectrogram_checkbox,
+                spectrogram_checkbox,
             ],
             outputs=[player_src_state, player, audio_input, segment_audio],
             show_progress="hidden",
