@@ -350,6 +350,7 @@ def build_single_analysis_tab() -> None:
             # How labels are drawn in the spectrogram. BirdNET detections cover the
             # whole band, so strips along the top ("lanes"); "focus" is the default.
             label_display="lanes",
+            show_confidence=True,
             toolbar=[*VIEWER_TOOLBAR, "ultrasound", "follow", "fit", "contrast"],
             # Its shortcuts listen on the whole window and would take Space from
             # a button focused anywhere, in other tabs too.
@@ -363,6 +364,8 @@ def build_single_analysis_tab() -> None:
                 "labelDenseLanes": 999,
                 # Bat recordings: controls in the toolbar, no dialog on every file.
                 "ultrasoundPrompt": False,
+                # The Auto button of the frequency zoom is a switch and remembered.
+                "autoFreqToggle": True,
                 "keyboardShortcuts": False,
                 # A quarter of the spectrogram data of "classic", same look.
                 "defaultPreset": "classicSmall",
@@ -380,26 +383,13 @@ def build_single_analysis_tab() -> None:
             editable=False,
             waveform_options=gr.WaveformOptions(show_recording_waveform=False),
         )
-        show_confidence_checkbox = state.persist(
-            "show_confidence",
-            gr.Checkbox,
-            label=loc.localize("single-tab-show-confidence-label"),
-            value=False,
-            visible=False,
-        )
         long_spectrogram_checkbox = state.persist(
             "show_long_spectrogram",
             gr.Checkbox,
             label=loc.localize("single-tab-long-spectrogram-label"),
             value=False,
             visible=False,
-        )
-        auto_freq_checkbox = state.persist(
-            "auto_freq_view",
-            gr.Checkbox,
-            label=loc.localize("single-tab-auto-freq-label"),
-            value=True,
-            visible=False,
+            elem_id="single-file-long-spectrogram",
         )
         long_recording_state = gr.State(False)
         audio_path_state = gr.State()
@@ -408,6 +398,8 @@ def build_single_analysis_tab() -> None:
         player_src_state = gr.State()
         last_prediction_state = gr.State()
         selection_state = gr.State()
+        # The row clicked in the table as (start, end, scientific name).
+        clip_state = gr.State()
         sample_settings, species_settings, model_settings = (
             gu.sample_species_model_settings(state, opened=False)
         )
@@ -418,8 +410,8 @@ def build_single_analysis_tab() -> None:
             interactive=False,
         )
 
-        with gr.Row(visible=False) as action_row:
-            with gr.Group(), gr.Column():
+        with gr.Row(visible=False) as action_row, gr.Column():
+            with gr.Row():
                 rtable_download_button = gr.Button(
                     loc.localize("single-tab-download-rtable-button-label")
                 )
@@ -429,7 +421,12 @@ def build_single_analysis_tab() -> None:
                 kaleidoscope_download_button = gr.Button(
                     loc.localize("single-tab-download-kaleidoscope-button-label")
                 )
+                clip_download_button = gr.Button(
+                    loc.localize("single-tab-download-clip-button-label"),
+                    interactive=False,
+                )
             segment_audio = gr.Audio(
+                autoplay=True,
                 type="numpy",
                 buttons=["download"],
                 show_label=False,
@@ -481,15 +478,14 @@ def build_single_analysis_tab() -> None:
                     value=player_value(None),
                 ),
                 gr.update(visible=False, value=None),
-                gr.update(visible=True),
-                # Shown for every file: it can only be turned off where it is shown.
-                gr.update(visible=True),
-                gr.update(visible=True),
+                gr.update(visible=long_recording),
                 None,
                 # The results of the last recording go with its predictions.
                 gr.update(visible=False, value=None),
                 gr.update(visible=False),
                 gr.update(visible=False, value=None),
+                None,
+                gr.update(interactive=False),
                 file_path,
             )
 
@@ -508,9 +504,7 @@ def build_single_analysis_tab() -> None:
             preview,
             name,
             long_recording,
-            show_confidence,
             show_long_spectrogram,
-            auto_freq,
             detections,
         ):
             """The values of player_src_state, player and audio_input."""
@@ -530,16 +524,14 @@ def build_single_analysis_tab() -> None:
                     value=player_value(
                         preview,
                         detections=detections,
-                        show_confidence=show_confidence,
                         spectrogram=gu.player_spectrogram_settings(),
-                        auto_freq_view=auto_freq,
                     ),
                 ),
                 gr.update(visible=False, value=None),
             )
 
         @gu.gui_runtime_error_handler
-        def load_player(file_path, show_confidence, show_long_spectrogram, auto_freq):
+        def load_player(file_path, show_long_spectrogram):
             if not file_path:
                 return (gr.skip(),) * 5
 
@@ -555,9 +547,7 @@ def build_single_analysis_tab() -> None:
                     preview,
                     os.path.basename(file_path),
                     long_recording,
-                    show_confidence,
                     show_long_spectrogram,
-                    auto_freq,
                     detections=[],
                 ),
             )
@@ -568,24 +558,22 @@ def build_single_analysis_tab() -> None:
             file_path,
             long_recording,
             prediction_state,
-            show_confidence,
             show_long_spectrogram,
-            auto_freq,
         ):
             if not (preview and long_recording):
-                return (gr.skip(),) * 3
+                return (gr.skip(),) * 4
 
-            return open_preview(
+            opened = open_preview(
                 preview,
                 os.path.basename(file_path),
                 long_recording,
-                show_confidence,
                 show_long_spectrogram,
-                auto_freq,
                 player_detections(prediction_state["shown"])
                 if prediction_state
                 else [],
             )
+
+            return *opened, gr.update(visible=False, value=None)
 
         loaded = (
             select_file_button.click(
@@ -598,13 +586,13 @@ def build_single_analysis_tab() -> None:
                     player_src_state,
                     player,
                     audio_input,
-                    show_confidence_checkbox,
                     long_spectrogram_checkbox,
-                    auto_freq_checkbox,
                     last_prediction_state,
                     output_dataframe,
                     action_row,
                     segment_audio,
+                    clip_state,
+                    clip_download_button,
                     selection_state,
                 ],
             )
@@ -616,12 +604,7 @@ def build_single_analysis_tab() -> None:
             )
             .then(
                 load_player,
-                inputs=[
-                    selection_state,
-                    show_confidence_checkbox,
-                    long_spectrogram_checkbox,
-                    auto_freq_checkbox,
-                ],
+                inputs=[selection_state, long_spectrogram_checkbox],
                 outputs=[
                     preview_state,
                     long_recording_state,
@@ -664,11 +647,7 @@ def build_single_analysis_tab() -> None:
         ]
 
         @gu.gui_runtime_error_handler
-        def show_detections(
-            prediction_state,
-            player_src,
-            show_confidence,
-        ):
+        def show_detections(prediction_state, player_src):
             if not player_src:
                 return gr.skip()
 
@@ -677,13 +656,10 @@ def build_single_analysis_tab() -> None:
                 detections=player_detections(prediction_state["shown"])
                 if prediction_state
                 else [],
-                show_confidence=show_confidence,
             )
 
         @gu.gui_runtime_error_handler
-        def play_selected_detection(
-            evt: gr.SelectData, prediction_state, player_src, show_confidence
-        ):
+        def play_selected_detection(evt: gr.SelectData, prediction_state, player_src):
             if not (prediction_state and player_src and evt.row_value[1]):
                 return gr.skip()
 
@@ -697,14 +673,16 @@ def build_single_analysis_tab() -> None:
                 select=(start, end),
                 play=evt.index[1] == 0,
                 select_id=detection_id(shown, start, end, evt.row_value[3]),
-                show_confidence=show_confidence,
             )
 
         @gu.gui_runtime_error_handler
         def get_selected_audio(evt: gr.SelectData, audio_path, player_src):
             from birdnet_analyzer import audio
 
-            if not (evt.index[1] == 0 and evt.row_value[1] and evt.row_value[2]):
+            # The spectrogram player plays the detection itself.
+            if player_src or not (
+                evt.index[1] == 0 and evt.row_value[1] and evt.row_value[2]
+            ):
                 return gr.skip()
 
             start = time_to_seconds(evt.row_value[1])
@@ -713,8 +691,43 @@ def build_single_analysis_tab() -> None:
                 audio_path, offset=start, duration=end - start
             )
 
-            # The spectrogram player plays the detection itself.
-            return gr.update(visible=True, value=(sr, data), autoplay=not player_src)
+            return gr.update(visible=True, value=(sr, data))
+
+        @gu.gui_runtime_error_handler
+        def select_clip(evt: gr.SelectData):
+            if not (evt.row_value[1] and evt.row_value[2]):
+                return gr.skip(), gr.skip()
+
+            start = time_to_seconds(evt.row_value[1])
+            end = time_to_seconds(evt.row_value[2])
+
+            return (start, end, evt.row_value[3]), gr.update(interactive=True)
+
+        @gu.gui_runtime_error_handler
+        def download_clip(audio_path, clip):
+            if not (audio_path and clip):
+                return
+
+            from birdnet_analyzer import audio
+
+            start, end, species = clip
+            name = f"{Path(audio_path).stem}_{start:g}-{end:g}s_{species}"
+            file_location = gu.save_file_dialog(
+                state_key="single-file-table",
+                default_filename=re.sub(r'[<>:"/\\|?*]', "_", name) + ".wav",
+                filetypes=("WAV (*.wav)",),
+            )
+
+            if file_location:
+                # The rate of the file: 48 kHz would cut off ultrasound.
+                data, rate = audio.open_audio_file(
+                    audio_path, sample_rate=None, offset=start, duration=end - start
+                )
+
+                if not file_location.lower().endswith(".wav"):
+                    file_location += ".wav"
+
+                audio.save_signal(data, file_location, rate)
 
         @gu.gui_runtime_error_handler
         def download_rtable(prediction_state):
@@ -767,13 +780,6 @@ def build_single_analysis_tab() -> None:
                     )
 
         @gu.gui_runtime_error_handler
-        def apply_auto_freq(player_src, auto_freq):
-            if not player_src:
-                return gr.skip()
-
-            return player_value(player_src, auto_freq_view=auto_freq)
-
-        @gu.gui_runtime_error_handler
         def apply_spectrogram_settings(player_src):
             if not player_src:
                 return gr.skip()
@@ -790,14 +796,10 @@ def build_single_analysis_tab() -> None:
             show_progress="hidden",
         )
 
-        detection_inputs = [
-            last_prediction_state,
-            player_src_state,
-            show_confidence_checkbox,
-        ]
+        detection_inputs = [last_prediction_state, player_src_state]
         output_dataframe.select(
             play_selected_detection,
-            inputs=[last_prediction_state, player_src_state, show_confidence_checkbox],
+            inputs=detection_inputs,
             outputs=player,
             show_progress="hidden",
         )
@@ -806,16 +808,9 @@ def build_single_analysis_tab() -> None:
             inputs=[audio_path_state, player_src_state],
             outputs=segment_audio,
         )
-        auto_freq_checkbox.change(
-            apply_auto_freq,
-            inputs=[player_src_state, auto_freq_checkbox],
-            outputs=player,
-            show_progress="hidden",
-        )
-        show_confidence_checkbox.change(
-            show_detections,
-            inputs=detection_inputs,
-            outputs=player,
+        output_dataframe.select(
+            select_clip,
+            outputs=[clip_state, clip_download_button],
             show_progress="hidden",
         )
         long_spectrogram_checkbox.change(
@@ -825,11 +820,9 @@ def build_single_analysis_tab() -> None:
                 audio_path_state,
                 long_recording_state,
                 last_prediction_state,
-                show_confidence_checkbox,
                 long_spectrogram_checkbox,
-                auto_freq_checkbox,
             ],
-            outputs=[player_src_state, player, audio_input],
+            outputs=[player_src_state, player, audio_input, segment_audio],
             show_progress="hidden",
         )
 
@@ -839,12 +832,19 @@ def build_single_analysis_tab() -> None:
                 gr.update(visible=False),
                 None,
                 gr.update(visible=False, value=None),
+                None,
+                gr.update(interactive=False),
             )
 
         result_outputs = [output_dataframe, action_row, last_prediction_state]
         analyzed = single_file_analyze.click(
             prepare_run_ui,
-            outputs=[*result_outputs, segment_audio],
+            outputs=[
+                *result_outputs,
+                segment_audio,
+                clip_state,
+                clip_download_button,
+            ],
             show_progress="hidden",
         ).then(run_single_file_analysis, inputs=inputs, outputs=result_outputs)
         for after_analysis in gu.after_either_outcome(analyzed):
@@ -855,6 +855,7 @@ def build_single_analysis_tab() -> None:
         kaleidoscope_download_button.click(
             download_kaleidoscope, inputs=last_prediction_state
         )
+        clip_download_button.click(download_clip, inputs=[audio_path_state, clip_state])
 
 
 if __name__ == "__main__":

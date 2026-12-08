@@ -39,6 +39,12 @@ audio.standard-player {
     background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
+#single-file-long-spectrogram {
+    border: none !important;
+    background: none;
+    padding: 0 !important;
+}
+
 #species-progress-placeholder {
     height: 5rem;
 }
