@@ -40,9 +40,13 @@ def test_the_speed_slider_reaches_the_extraction_as_a_factor(
     assert seen["audio_speed"] == speed
 
 
-@pytest.mark.parametrize(("limit_mode", "percent"), [("number", None), ("percent", 25)])
+@pytest.mark.parametrize(
+    ("limit_mode", "num_seq", "percent"),
+    [("number", 100, None), ("percent", None, 25)],
+    ids=["number", "percent with the number box empty"],
+)
 def test_the_percentage_reaches_the_extraction_only_when_chosen(
-    monkeypatch, tmp_path, limit_mode, percent
+    monkeypatch, tmp_path, limit_mode, num_seq, percent
 ):
     seen = {}
 
@@ -58,7 +62,7 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
         str(tmp_path),
         0.25,
         1.0,
-        100,
+        num_seq,
         0,
         3.0,
         1,
@@ -69,7 +73,7 @@ def test_the_percentage_reaches_the_extraction_only_when_chosen(
         progress=None,
     )
 
-    assert seen["max_segments"] == 100
+    assert seen["max_segments"] == num_seq
     assert seen["percent"] == percent
 
 
@@ -107,7 +111,7 @@ def test_a_limit_that_cant_be_used_is_reported(
             progress=None,
         )
 
-    assert raised.value.message == loc.localize(key)
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key]
 
 
 @pytest.mark.parametrize("picked", ["recordings", None], ids=["picked", "cancelled"])

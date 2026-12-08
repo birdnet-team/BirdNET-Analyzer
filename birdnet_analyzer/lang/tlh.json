@@ -573,6 +573,6 @@
     "validation-no-valid-frequency": "qeq 'eS patlh yIchoH",
     "validation-non-event-samples-required-in-binary-classification": "wa' buv qeqlu'chugh, buvvam ghajbe'bogh wab De' poQlu' je. buv pa' retlhDaq Noise, Other, Background pagh Silence pong ghajbogh pa' yIchel.",
     "validation-only-repeat-upsampling-for-multi-label": "multi-label qeqvaD qechmey ghun neH lo'laH",
-    "validation-percentage-in-balanced-mode": "balancemey Daq vatlhvI' lo'laHbe'. 'aqroS mI' pagh latlh mIw yIwIv.",
+    "validation-percentage-in-balanced-mode": "balancemey Daq vatlhvI' lo'laHbe'. nIvbogh mI' pagh latlh chut Segh yIwIv.",
     "validation-too-few-files-to-validate": "QelmeH wav puS law'. wa' SeghvaD cha' wav pagh latlh poQlu'. wa' Segh neH ghajchugh buvwI', cha' wanI'Ha' De' wav pagh latlh poQlu' je."
 }
