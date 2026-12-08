@@ -562,6 +562,7 @@
     "validation-no-directory-for-classifier-selected": "tu'law' Daq yIwIv.",
     "validation-no-directory-selected": "Daq yIwIv.",
     "validation-no-file-selected": "wav yIwIv.",
+    "validation-no-max-segments": "nIvbogh wavmey mI' yIngu'.",
     "validation-no-negative-samples-in-binary-classification": "\"-\" taghbogh pongmey ghajbogh pa'mey lo'laH cha' buv pagh latlh neH. wa' buv tu'lu'chugh, buvvam ghajbe'bogh wab De' Noise, Other, Background pagh Silence pa'Daq yIlan.",
     "validation-no-percentage": "tu'lu'mey vatlhvI' yIngu'.",
     "validation-no-readable-training-audio": "{0}Daq wab De' laDlaHbe'lu', vaj qeqmeH pagh tu'lu'. chaq QIH wavmey; wab chu'wI' poSmoHlaH'a' yI'ol.",

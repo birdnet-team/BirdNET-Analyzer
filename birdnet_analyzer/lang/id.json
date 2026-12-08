@@ -562,6 +562,7 @@
     "validation-no-directory-for-classifier-selected": "Silakan pilih direktori untuk klasifikator.",
     "validation-no-directory-selected": "Silakan pilih direktori.",
     "validation-no-file-selected": "Silakan pilih file.",
+    "validation-no-max-segments": "Masukkan jumlah maksimum segmen.",
     "validation-no-negative-samples-in-binary-classification": "Folder yang namanya diawali \"-\" hanya dapat digunakan dengan dua kelas atau lebih. Untuk satu kelas, letakkan rekaman tanpa kelas tersebut dalam folder bernama Noise, Other, Background, atau Silence.",
     "validation-no-percentage": "Masukkan persentase deteksi.",
     "validation-no-readable-training-audio": "Tidak ada rekaman di {0} yang dapat dibaca, sehingga tidak ada yang dapat dilatih. Berkas mungkin rusak; periksa apakah pemutar audio dapat membukanya.",
@@ -572,6 +573,6 @@
     "validation-no-valid-frequency": "Silakan masukkan frekuensi yang valid dalam",
     "validation-non-event-samples-required-in-binary-classification": "Pelatihan satu kelas juga memerlukan rekaman tanpa kelas tersebut. Tambahkan folder bernama Noise, Other, Background, atau Silence yang berisi rekaman seperti itu di samping folder kelas.",
     "validation-only-repeat-upsampling-for-multi-label": "Hanya peningkatan sampel mode ulang yang tersedia untuk pelatihan multi-label",
-    "validation-percentage-in-balanced-mode": "Persentase tidak dapat digunakan dalam mode pengumpulan seimbang. Pilih jumlah maksimum atau mode pengumpulan lain.",
+    "validation-percentage-in-balanced-mode": "Persentase tidak dapat digunakan dalam mode koleksi seimbang. Pilih jumlah maksimum atau mode koleksi lain.",
     "validation-too-few-files-to-validate": "Terlalu sedikit berkas untuk validasi. Setidaknya satu kelas memerlukan dua berkas atau lebih, dan pengklasifikasi untuk satu kelas juga memerlukan dua berkas non-event atau lebih."
 }

@@ -562,6 +562,7 @@
     "validation-no-directory-for-classifier-selected": "Please select a directory for the classifier.",
     "validation-no-directory-selected": "Please select a directory.",
     "validation-no-file-selected": "Please select a file.",
+    "validation-no-max-segments": "Please enter a maximum number of segments.",
     "validation-no-negative-samples-in-binary-classification": "Folders whose name starts with \"-\" can only be used with two or more classes. With a single class, put the recordings without it into a folder named Noise, Other, Background or Silence.",
     "validation-no-percentage": "Please enter a percentage of detections.",
     "validation-no-readable-training-audio": "None of the recordings in {0} could be read, so there is nothing to train on. The files may be damaged; check whether an audio player can open them.",

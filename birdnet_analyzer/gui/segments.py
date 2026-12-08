@@ -49,6 +49,8 @@ def _extract_segments(
             collection_mode != "balanced",
             loc.localize("validation-percentage-in-balanced-mode"),
         )
+    else:
+        gu.validate(num_seq, loc.localize("validation-no-max-segments"))
 
     if progress is not None:
         progress(

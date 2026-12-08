@@ -562,6 +562,7 @@
     "validation-no-directory-for-classifier-selected": "Bitte wählen Sie ein Verzeichnis für den Klassifikator.",
     "validation-no-directory-selected": "Bitte wählen Sie ein Verzeichnis.",
     "validation-no-file-selected": "Bitte wählen Sie eine Datei aus.",
+    "validation-no-max-segments": "Bitte geben Sie eine maximale Anzahl von Segmenten ein.",
     "validation-no-negative-samples-in-binary-classification": "Ordner, deren Name mit „-“ beginnt, können nur bei zwei oder mehr Klassen verwendet werden. Legen Sie bei einer einzelnen Klasse die Aufnahmen ohne diese Klasse in einen Ordner namens Noise, Other, Background oder Silence.",
     "validation-no-percentage": "Bitte geben Sie einen Prozentsatz der Erkennungen ein.",
     "validation-no-readable-training-audio": "Keine der Aufnahmen in {0} konnte gelesen werden, daher gibt es nichts zu trainieren. Die Dateien sind möglicherweise beschädigt; prüfen Sie, ob ein Audioplayer sie öffnen kann.",
