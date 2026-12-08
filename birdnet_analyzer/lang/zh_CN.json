@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "暂停",
     "multi-tab-result-dataframe-column-invalid-file-header": "无效的音频文件",
     "multi-tab-result-dataframe-column-success-header": "所有文件已分析完成！",
+    "multi-tab-resume-settings-changed-warning": "当前设置与中断的分析不同（{settings}），因此分析将从头开始。之前的进度会保留到此文件夹中的某次分析完成为止。如需使用，请暂停分析并恢复之前的设置。",
     "multi-tab-resume-status-text": "已分析 {completed} / {total} 个文件——分析将从中断处继续。",
     "multi-tab-samples-dataframe-column-duration-header": "长度",
     "multi-tab-samples-dataframe-column-subpath-header": "子路径",

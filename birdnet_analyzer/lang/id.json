@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "Jeda",
     "multi-tab-result-dataframe-column-invalid-file-header": "File audio tidak valid",
     "multi-tab-result-dataframe-column-success-header": "Semua file telah dianalisis!",
+    "multi-tab-resume-settings-changed-warning": "Pengaturan berbeda dari pengaturan analisis yang terhenti ({settings}), sehingga analisis dimulai dari awal. Kemajuan sebelumnya disimpan sampai sebuah analisis di folder ini selesai. Untuk menggunakannya, jeda analisis dan kembalikan pengaturan sebelumnya.",
     "multi-tab-resume-status-text": "{completed} dari {total} file telah dianalisis – analisis akan dilanjutkan dari titik terakhir.",
     "multi-tab-samples-dataframe-column-duration-header": "Panjang",
     "multi-tab-samples-dataframe-column-subpath-header": "Subjalur",

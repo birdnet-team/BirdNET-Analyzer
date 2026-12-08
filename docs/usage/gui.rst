@@ -218,11 +218,12 @@ the analysis runs.
 
 Continuing uses the settings that are set in the window at that moment, not the ones the
 interrupted run started with. Settings that affect the detections, such as the model, the
-minimum confidence and the species list, must therefore be left unchanged, or restored by
-loading the run's ``birdnet.analyze-params.csv``; if one of them differs, the saved
-progress is discarded and the analysis starts over. Output settings such as the result
-type or additional columns may be changed freely. See :ref:`resumable-analysis` for the
-details.
+minimum confidence and the species list, must therefore be left unchanged. If one of them
+differs, the analysis starts over and a message names the settings that differ and the
+values they had. The saved progress is kept until an analysis in the folder is finished: to
+continue with it, pause the analysis, set the earlier values and start it again. Output
+settings such as the result type or additional columns may be changed freely. See
+:ref:`resumable-analysis` for the details.
 
 .. _log-files:
 

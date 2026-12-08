@@ -540,6 +540,25 @@ def check_folder_writable(folder: str) -> None:
         os.remove(probe)
 
 
+def replace_file(source, target) -> None:
+    """``os.replace``, which waits a moment for a program that holds the file.
+
+    On Windows a virus scanner or a sync tool can have a file that was just
+    written open, and moving it then fails with a PermissionError.
+    """
+    import time
+
+    for wait_s in (0.05, 0.1, 0.2, 0.4, 0.8):
+        try:
+            os.replace(source, target)
+        except PermissionError:
+            time.sleep(wait_s)
+        else:
+            return
+
+    os.replace(source, target)
+
+
 def warn_about_location_minus_one(lat, lon) -> None:
     """Up to v2.4.0, latitude and longitude -1 meant that no location is set."""
     if lat == -1 and lon == -1:

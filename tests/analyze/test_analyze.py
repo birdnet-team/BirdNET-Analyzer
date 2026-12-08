@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 from typing import get_args
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import birdnet
 import numpy as np
@@ -839,13 +839,31 @@ def test_a_location_at_zero_is_kept_in_the_params_file(
 
 
 def _mock_result(mock_run_inference, detections, inputs=(), unprocessable=()):
-    result = mock_run_inference.return_value
-    result.to_dataframe.return_value = detections
-    result.inputs = np.array([str(f) for f in inputs], dtype=object)
-    result.get_unprocessed_files.return_value = {Path(f) for f in unprocessable}
-    result.model_path = "model.tflite"
-    result.model_fmin, result.model_fmax, result.model_sr = 0, 15000, 48000
-    result.segment_duration_s = result.hop_duration_s = 3.0
+    unprocessed = {Path(f) for f in unprocessable}
+
+    def result_of(files, rows):
+        result = Mock()
+        result.to_dataframe.return_value = rows
+        result.inputs = np.array([str(f) for f in files], dtype=object)
+        result.get_unprocessed_files.return_value = unprocessed
+        result.unprocessable_inputs = [
+            i for i, afile in enumerate(files) if Path(afile) in unprocessed
+        ]
+        result.model_path = "model.tflite"
+        result.model_fmin, result.model_fmax, result.model_sr = 0, 15000, 48000
+        result.segment_duration_s = result.hop_duration_s = 3.0
+
+        return result
+
+    def run_inference(path, on_file_complete=None, **_kwargs):
+        if on_file_complete is not None:
+            for afile in path:
+                rows = detections[detections["input"].map(Path) == Path(afile)]
+                on_file_complete(result_of([afile], rows.copy()))
+
+        return result_of(inputs, detections)
+
+    mock_run_inference.side_effect = run_inference
 
 
 @pytest.mark.parametrize(

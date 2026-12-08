@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "Пауза",
     "multi-tab-result-dataframe-column-invalid-file-header": "Недопустимые аудиофайлы",
     "multi-tab-result-dataframe-column-success-header": "Все файлы проанализированы!",
+    "multi-tab-resume-settings-changed-warning": "Настройки отличаются от настроек прерванного анализа ({settings}), поэтому анализ начинается сначала. Прежний прогресс сохраняется, пока в этой папке не будет завершён какой-либо анализ. Чтобы использовать его, приостановите анализ и восстановите прежние настройки.",
     "multi-tab-resume-status-text": "{completed} из {total} файлов уже проанализированы — анализ продолжится с места остановки.",
     "multi-tab-samples-dataframe-column-duration-header": "Длина",
     "multi-tab-samples-dataframe-column-subpath-header": "Подпуть",

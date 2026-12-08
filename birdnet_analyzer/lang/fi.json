@@ -287,6 +287,7 @@
     "multi-tab-pause-button-label": "Tauko",
     "multi-tab-result-dataframe-column-invalid-file-header": "Virheelliset äänitiedostot",
     "multi-tab-result-dataframe-column-success-header": "Kaikki tiedostot analysoitu!",
+    "multi-tab-resume-settings-changed-warning": "Asetukset poikkeavat keskeytetyn analyysin asetuksista ({settings}), joten analyysi alkaa alusta. Aiempi edistyminen säilyy, kunnes jokin analyysi tässä kansiossa valmistuu. Jos haluat käyttää sitä, keskeytä analyysi ja palauta aiemmat asetukset.",
     "multi-tab-resume-status-text": "{completed}/{total} tiedostoa on jo analysoitu – analyysi jatkuu siitä, mihin se jäi.",
     "multi-tab-samples-dataframe-column-duration-header": "Pituus",
     "multi-tab-samples-dataframe-column-subpath-header": "Alihakemisto",

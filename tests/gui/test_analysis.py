@@ -9,6 +9,7 @@ gr = pytest.importorskip("gradio")
 
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
 from birdnet_analyzer import model_utils  # noqa: E402
+from birdnet_analyzer.analyze.resume import JOURNAL_DIRNAME, ResumeJournal  # noqa: E402
 from birdnet_analyzer.gui import analysis as ga  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
@@ -150,6 +151,34 @@ def test_only_a_location_without_species_of_the_model_is_shown(
     ga.run_analysis(**SETTINGS)
 
     assert warned == [loc.localize(key) for key in shown]
+
+
+@pytest.mark.usefixtures("made_up_inputs")
+def test_an_analysis_that_cannot_continue_the_interrupted_one_shows_what_differs(
+    monkeypatch, tmp_path
+):
+    def start_with_other_settings(**kwargs):
+        then = {"audio_input": "a", "min_conf": 0.25, "lat": None}
+        now = {"audio_input": "b", "min_conf": 0.5, "lat": 50.8}
+        ResumeJournal.open(tmp_path, then, 1)
+        (tmp_path / JOURNAL_DIRNAME / "results" / "a.parquet").write_bytes(b"stored")
+        ResumeJournal.open(tmp_path, now, 1)
+
+    warned = []
+    monkeypatch.setattr(gr, "Warning", lambda message, **_: warned.append(message))
+    monkeypatch.setattr(
+        importlib.import_module("birdnet_analyzer.analyze"),
+        "analyze",
+        start_with_other_settings,
+    )
+
+    ga.run_analysis(**SETTINGS)
+
+    assert warned == [
+        loc.localize("multi-tab-resume-settings-changed-warning").format(
+            settings="a → b, Latitude, Minimum confidence: 0.25 → 0.5"
+        )
+    ]
 
 
 @pytest.fixture
