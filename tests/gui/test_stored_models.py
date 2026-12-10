@@ -162,7 +162,7 @@ def test_a_location_filter_says_when_its_model_is_not_downloaded(
 
     assert line.value == note(model_store.GEO_2_4)
     assert "46 MB" in line.value
-    assert for_model(gu.USE_BIRDNET_3_0, None)[-1]["value"] == note(model_store.GEO_3_0)
+    assert for_model(gu.USE_BIRDNET_3_0, None)[-1]["value"] == note(model_store.GEO_4_0)
     assert not for_model(gu.USE_PERCH, None)[-1]["visible"]
     assert len(for_model(gu.USE_PERCH, None)) == len(model["model_outputs"])
     assert [
@@ -195,7 +195,7 @@ def test_a_classifier_filters_by_location_with_the_geo_model_of_its_version(
     assert [
         refresh(gu.CUSTOM_CLASSIFIER, file)[-1]["value"]
         for file in ("2.4-based.tflite", "3.0-based.tflite")
-    ] == [note(model_store.GEO_2_4), note(model_store.GEO_3_0)]
+    ] == [note(model_store.GEO_2_4), note(model_store.GEO_4_0)]
     assert not refresh(gu.CUSTOM_CLASSIFIER, None)[-1]["visible"]
 
 

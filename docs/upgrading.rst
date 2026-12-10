@@ -209,7 +209,7 @@ Some settings moved or were removed
   finished analysis runs again from the start. :guilabel:`Threads` became :guilabel:`Workers`, which the
   program sets by itself unless you uncheck :guilabel:`Automatic worker count`.
 * :guilabel:`Species`: lists are sorted alphabetically; sorting by frequency is gone. Lists for a
-  location come from the BirdNET 3.0 location model and can include insects and other
+  location come from the BirdNET location model 4.0 and can include insects and other
   groups.
 * :guilabel:`Train`: learning rate, epochs, autotune and the other training settings are no longer
   in the tab. It trains with settings chosen for the base model. They remain available

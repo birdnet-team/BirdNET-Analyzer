@@ -105,8 +105,8 @@ def build_species_tab() -> None:
             map_plot,
         ) = gu.species_list_coordinates(state, show_map=True)
 
-        # The species list comes from the geo model (always v3.0), so offer its
-        # languages; an unsupported locale is coerced to English at load time anyway.
+        # The species list comes from the geo model, so offer its languages; an
+        # unsupported locale is coerced to English at load time anyway.
         locale = gu.locale(state, config.GEO_MODEL_LANGUAGES)
 
         start_btn = gr.Button(

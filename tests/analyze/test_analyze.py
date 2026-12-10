@@ -346,11 +346,11 @@ def test_analyze_defaults_to_birdnet_3_0_and_reconciles_geo_list(
 @pytest.mark.parametrize(
     ("arguments", "classifier_base", "geo_version"),
     [
-        ({}, None, None),
+        ({}, None, "4.0"),
         ({"birdnet": "2.4"}, None, "2.4"),
         ({"classifier": "cc.tflite"}, "2.4", "2.4"),
-        ({"birdnet": "2.4", "classifier": "cc.tflite"}, "3.0", None),
-        ({"birdnet": "2.4", "model": "perch"}, None, None),
+        ({"birdnet": "2.4", "classifier": "cc.tflite"}, "3.0", "4.0"),
+        ({"birdnet": "2.4", "model": "perch"}, None, "4.0"),
     ],
     ids=["3.0", "2.4", "classifier on 2.4", "classifier on 3.0", "perch"],
 )
