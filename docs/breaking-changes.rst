@@ -16,7 +16,7 @@ Default model is now BirdNET 3.0
 --------------------------------
 
 **What changed.** Analyses use the BirdNET 3.0 acoustic model by default, and
-location-based species lists use the 3.0 geolocation model. v2.4 was the
+location-based species lists use the geolocation model 4.0. v2.4 was the
 previous default for both.
 
 **Consequence.** Results are not directly comparable to v2.4 output: 3.0 is a different
@@ -39,7 +39,7 @@ default model.
 In the GUI, choose *BirdNET 2.4* under model selection. The 2.4 model remains fully
 supported, and a location (``--lat`` and ``--lon``) limits it, and a custom classifier
 trained on it, with the 2.4 geolocation model, which has the same species.
-``birdnet_analyzer.species`` writes its lists with the 3.0 geolocation model either way.
+``birdnet_analyzer.species`` writes its lists with the geolocation model 4.0 either way.
 
 
 Inference runs on ONNX, not TensorFlow, on the default path
@@ -279,7 +279,7 @@ Locations and species lists
   acoustic model (11,725 for BirdNET 3.0: 11,709 species and 16 sound classes), in the
   model's order. v2.4.0 wrote the few species the geo model predicted for latitude and
   longitude -1.
-* Lists for a location come from the 3.0 geolocation model and include species the
+* Lists for a location come from the geolocation model 4.0 and include species the
   acoustic model does not have, such as insects. They are sorted alphabetically; v2.4.0
   used the acoustic model's labels and sorted them by occurrence frequency.
 

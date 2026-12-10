@@ -1,28 +1,21 @@
 import os
-from typing import Literal, get_args
+from typing import Literal
 
 from birdnet.globals import (
-    ACOUSTIC_MODEL_VERSIONS,
-    GEO_MODEL_VERSIONS,
     MODEL_LANGUAGE_EN_US,
     MODEL_LANGUAGES,
     VALID_MODEL_LANGUAGES_V2_4,
     VALID_MODEL_LANGUAGES_V3_0,
 )
 
-
-def _newest_version(versions: tuple[str, ...]) -> str:
-    """Return the highest ``"<major>.<minor>"`` version from the given tuple."""
-    return max(versions, key=lambda v: tuple(int(part) for part in v.split(".")))
-
-
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
 RANDOM_SEED: int = 42
 
-# Default model versions, derived from what the installed birdnet ships so they track
-# the newest. The geo version is never the user's choice.
-DEFAULT_ACOUSTIC_MODEL_VERSION: str = _newest_version(get_args(ACOUSTIC_MODEL_VERSIONS))
-DEFAULT_GEO_MODEL_VERSION: str = _newest_version(get_args(GEO_MODEL_VERSIONS))
+# Named, not the newest the installed birdnet offers: a library release must not
+# make a model the default that this code does not handle.
+DEFAULT_ACOUSTIC_MODEL_VERSION: str = "3.0"
+# Never the user's choice.
+DEFAULT_GEO_MODEL_VERSION: str = "4.0"
 
 # Languages each acoustic version can label predictions in. v2.4 and v3.0 differ, so
 # the CLI/GUI offer the union; birdnet validates the (version, language) pair on load.
@@ -34,7 +27,7 @@ ALL_MODEL_LANGUAGES: list[str] = sorted(
     set(VALID_MODEL_LANGUAGES_V2_4) | set(VALID_MODEL_LANGUAGES_V3_0)
 )
 
-# Languages the newest geo model labels its species list in (v3.0 language set).
+# The geo 4.0 model takes the languages of the 3.0 models.
 GEO_MODEL_LANGUAGES: list[str] = list(VALID_MODEL_LANGUAGES_V3_0)
 
 SCORE_FUNCTIONS = Literal["cosine", "euclidean", "dot"]

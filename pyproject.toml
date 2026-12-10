@@ -49,7 +49,7 @@ dependencies = [
     "tqdm",
     "pandas",
     "matplotlib",
-    "birdnet>=1.6.0",
+    "birdnet>=1.7.0",
     "truststore",
 ]
 
