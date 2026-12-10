@@ -348,8 +348,8 @@ def test_run_inference_matches_english_names_in_another_label_language(
 @pytest.mark.parametrize(
     ("version", "language", "loaded"),
     [
-        (None, "de", ("geo", "3.0", "onnx", "de")),
-        (None, "it", ("geo", "3.0", "onnx", "en_us")),
+        (None, "de", ("geo", "4.0", "onnx", "de")),
+        (None, "it", ("geo", "4.0", "onnx", "en_us")),
         ("2.4", "it", ("geo", "2.4", "tf", "it")),
         ("2.4", "pt_pt", ("geo", "2.4", "tf", "en_us")),
     ],

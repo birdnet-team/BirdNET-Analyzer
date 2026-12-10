@@ -35,7 +35,7 @@ Which settings have to match
 The journal records a fingerprint of every setting that affects *which detections
 are produced*: the input directory, the model and its version, a custom classifier,
 minimum confidence, top-N, sensitivity, overlap, the bandpass frequencies, audio
-speed, latitude/longitude/week, a custom species list, the species filter threshold,
+speed, latitude/longitude/week and the location model, a custom species list, the species filter threshold,
 and the species-name language. For an analysis on a GPU, the device and the batch size
 count too, because they change the scores there (see :ref:`gpu-analysis`).
 

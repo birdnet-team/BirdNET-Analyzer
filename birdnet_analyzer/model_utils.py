@@ -594,6 +594,7 @@ def run_inference(
     device: str = "CPU",
     callback: Callable[[AcousticProgressStats], None] | None = None,
     on_file_complete: Callable[[AcousticFilePredictionResult], None] | None = None,
+    keep_result: bool = True,
 ) -> AcousticFilePredictionResult:
     english_species = None
 
@@ -674,6 +675,7 @@ def run_inference(
         max_n_files=len(input_files),
         device=device,
         on_file_complete=on_file_complete,
+        keep_result=keep_result,
     ) as session:
         _register_session(session)
         try:
@@ -692,31 +694,27 @@ def run_geomodel(
 ) -> birdnet.GeoPredictionResult:
     """Predict the species of a location with the geo model ``version``.
 
-    ``version`` defaults to the newest geo model. ``language`` only affects localized
+    ``version`` is "2.4" or, by default, "4.0". ``language`` only affects localized
     names, so scientific-name matchers can leave it default.
     """
     from birdnet_analyzer.config import DEFAULT_GEO_MODEL_VERSION
 
     version = version or DEFAULT_GEO_MODEL_VERSION
-    language = _language_for_version(language, version)
 
     if version == "2.4":
         # 2.4 has no ONNX build, so this prediction imports TensorFlow.
+        language = _language_for_version(language, "2.4")
         model = birdnet.load(
             "geo", "2.4", "tf", lang=cast("MODEL_LANGUAGES_V2_4", language)
         )
-    else:
-        # ONNX backend, not tf/pb: imports no TensorFlow (kept out of this
-        # main-process call), loads faster, same species. (v3.0 geo tf needs TF
-        # 2.18/2.19; we need >=2.20.) The assert makes a future version fail loudly
-        # here instead of silently mismatching, and lets the type checker prove the
-        # cast sound.
-        assert version == "3.0", (
-            f"run_geomodel has no backend/language handling for geo v{version}."
-        )
+    elif version == "4.0":
+        # ONNX keeps TensorFlow out of the calling process.
+        language = _language_for_version(language, "3.0")
         model = birdnet.load(
-            "geo", "3.0", "onnx", lang=cast("MODEL_LANGUAGES_V3_0", language)
+            "geo", "4.0", "onnx", lang=cast("MODEL_LANGUAGES_V3_0", language)
         )
+    else:
+        raise ValueError(f"Unsupported geo model version: {version}")
 
     return model.predict(lat, lon, week=week, min_confidence=threshold)
 

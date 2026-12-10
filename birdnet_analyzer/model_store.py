@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 ACOUSTIC_3_0 = "acoustic-3.0"
 ACOUSTIC_2_4 = "acoustic-2.4"
 PERCH = "perch"
-GEO_3_0 = "geo-3.0"
+GEO_4_0 = "geo-4.0"
 GEO_2_4 = "geo-2.4"
 TRAINING_3_0 = "training-3.0"
 TRAINING_2_4 = "training-2.4"
@@ -59,13 +59,18 @@ def _perch() -> tuple[bool, int]:
     )
 
 
-def _geo_3_0() -> tuple[bool, int]:
-    from birdnet.geo.models.v3_0.onnx import GeoOnnxDownloaderV3_0, models
+# The archive the species names of the geo 4.0 model are read from; the library
+# states the size of the file it keeps of it, not of the download.
+_TAXONOMY_4_0_DOWNLOAD_SIZE = 76_728_219
+
+
+def _geo_4_0() -> tuple[bool, int]:
+    from birdnet.geo.models.v4_0.onnx import GeoOnnxDownloaderV4_0, models
     from birdnet.globals import MODEL_PRECISION_FP32 as FP32
 
     return (
-        GeoOnnxDownloaderV3_0._check_geo_model_available(FP32),
-        models[FP32].dl_size,
+        GeoOnnxDownloaderV4_0._check_geo_model_available(FP32),
+        models[FP32].dl_size + _TAXONOMY_4_0_DOWNLOAD_SIZE,
     )
 
 
@@ -101,7 +106,7 @@ _PROBES: dict[str, Callable[[], tuple[bool, int]]] = {
     ACOUSTIC_3_0: _acoustic_3_0,
     ACOUSTIC_2_4: _acoustic_2_4,
     PERCH: _perch,
-    GEO_3_0: _geo_3_0,
+    GEO_4_0: _geo_4_0,
     GEO_2_4: _geo_2_4,
     TRAINING_3_0: _training_3_0,
     TRAINING_2_4: _training_2_4,
@@ -133,7 +138,7 @@ def acoustic_key(version: str) -> str:
 
 def geo_key(version: str) -> str:
     """The geo model a location filter uses with the acoustic model ``version``."""
-    return GEO_2_4 if version == "2.4" else GEO_3_0
+    return GEO_2_4 if version == "2.4" else GEO_4_0
 
 
 def training_keys(version: str) -> tuple[str, str]:
@@ -153,7 +158,7 @@ def missing_download_size(*keys: str) -> int:
     )
 
 
-_LIBRARY_FOLDERS = ("acoustic-models", "geo-models", "taxonomy-v3")
+_LIBRARY_FOLDERS = ("acoustic-models", "geo-models", "taxonomy-v3", "taxonomy-v4")
 
 
 def stored_size(directory: str) -> int:

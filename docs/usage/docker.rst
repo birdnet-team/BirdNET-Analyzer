@@ -30,7 +30,7 @@ The image runs the command line interface. Mount your audio data into the contai
 
 The other tools of the base package can be used the same way, e.g. ``-m birdnet_analyzer.species`` or ``-m birdnet_analyzer.segments``. The image does not contain the ``embeddings`` and ``train`` extras, so embedding extraction, search and the autotuning of a training do not run in it.
 
-The default BirdNET 3.0 acoustic and geolocation models are baked into the image, so
+The default acoustic model, BirdNET 3.0, and its geolocation model are baked into the image, so
 containers start analyzing immediately and run without network access:
 
 .. code-block:: bash

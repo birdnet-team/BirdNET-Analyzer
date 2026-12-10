@@ -51,7 +51,7 @@ def detection_rows(file):
 def make_fake_run_inference(crash_after=None, invalid_files=(), silent_files=()):
     calls = []
 
-    def fake_run_inference(path, on_file_complete=None, **kwargs):
+    def fake_run_inference(path, on_file_complete=None, keep_result=True, **kwargs):
         files = sorted(Path(p) for p in path) if not isinstance(path, str) else []
         calls.append(files)
         all_rows = []
@@ -70,7 +70,7 @@ def make_fake_run_inference(crash_after=None, invalid_files=(), silent_files=())
             if crash_after is not None and i + 1 >= crash_after:
                 raise RuntimeError("simulated crash")
 
-        return FakeResult(files, all_rows)
+        return FakeResult(files, all_rows if keep_result else [])
 
     return fake_run_inference, calls
 
@@ -546,11 +546,22 @@ _DEFAULT_PARAMS_OF_3_0_0 = {
 }
 
 
-def test_an_analysis_interrupted_under_3_0_0_continues(env):
+@pytest.mark.parametrize(
+    ("settings", "started_over"),
+    [
+        ({}, False),
+        ({"birdnet": "2.4", "lat": 42.5, "lon": -76.45}, False),
+        ({"lat": 42.5, "lon": -76.45}, True),
+    ],
+    ids=["no location", "location with BirdNET 2.4", "location with BirdNET 3.0"],
+)
+def test_a_3_0_0_journal_continues_unless_the_geo_model_changed(
+    env, settings, started_over
+):
     audio_input = os.path.normcase(os.path.normpath(os.path.abspath(env["input_dir"])))
     journal = ResumeJournal.open(
         env["output_dir"],
-        {**_DEFAULT_PARAMS_OF_3_0_0, "audio_input": audio_input},
+        {**_DEFAULT_PARAMS_OF_3_0_0, **settings, "audio_input": audio_input},
         n_files_total=4,
     )
 
@@ -559,10 +570,13 @@ def test_an_analysis_interrupted_under_3_0_0_continues(env):
 
     fake, calls = make_fake_run_inference()
 
-    with patch("birdnet_analyzer.model_utils.run_inference", fake):
-        run_analyze(env)
+    with (
+        patch("birdnet_analyzer.model_utils.run_geomodel"),
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+    ):
+        run_analyze(env, **settings)
 
-    assert set(calls[0]) == set(env["files"][2:])
+    assert set(calls[0]) == set(env["files"][0 if started_over else 2 :])
 
 
 def test_analyze_with_invalid_file_completes_and_cleans_up(env):
@@ -636,6 +650,7 @@ def test_single_file_input_does_not_create_journal(env):
 
     def fake_single(path, on_file_complete=None, **kwargs):
         assert on_file_complete is None
+        assert kwargs["keep_result"]
         return FakeResult([single], detection_rows(single))
 
     with patch("birdnet_analyzer.model_utils.run_inference", fake_single):
@@ -643,3 +658,13 @@ def test_single_file_input_does_not_create_journal(env):
 
     assert not (env["output_dir"] / JOURNAL_DIRNAME).exists()
     assert os.path.exists(env["output_dir"] / "BirdNET_CombinedTable.csv")
+
+
+def test_a_folder_analysis_returns_no_detections_beside_its_result_files(env):
+    fake, _ = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        predictions = run_analyze(env)
+
+    assert predictions.to_dataframe().empty
+    assert len(read_combined_csv(env)) == 8

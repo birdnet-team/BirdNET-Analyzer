@@ -116,9 +116,16 @@ the time of the year:
 One analysis uses one week or the whole year. For recordings that span several weeks,
 use :guilabel:`Year-round`, or analyze the periods separately.
 
-Such a list comes from the location model of BirdNET 3.0, which also predicts species
+Such a list comes from the BirdNET location model 4.0, which also predicts species
 the acoustic models do not have; the analysis skips those with a warning. :doc:`../models`
-names the model. With BirdNET 2.4 and with custom classifiers trained on it, a location
+names the model. Its scores follow how often a species is reported at a place: a common
+species scores near 1, a rare visitor near 0. The default threshold of 0.03 keeps rare
+visitors as well. The model's authors recommend 0.1 for a list of the species to expect,
+the score of a species reported on about 0.3 % of eBird checklists. BirdNET-Analyzer
+3.0.0 used the location model 3.0.4, whose lists are longer at most places, so filter the
+recordings of one project with one version.
+
+With BirdNET 2.4 and with custom classifiers trained on it, a location
 filter uses the location model of BirdNET 2.4, which the next section describes.
 
 The location model of BirdNET 2.4

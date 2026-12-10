@@ -176,8 +176,10 @@ def analyze(
         _return_only (bool, optional): Only return the predictions, without writing
             result files or a resume journal. Defaults to False.
     Returns:
-        The predictions, a birdnet ``AcousticFilePredictionResult``. A resumed run
-        returns those of the files it analyzed, or None if none were left.
+        The predictions, a birdnet ``AcousticFilePredictionResult``. For a folder it
+        names the files of the run and those that could not be read, but holds no
+        detections: these are in the result files. A resumed run returns that of
+        the files it analyzed, or None if none were left.
     Raises:
         ValueError: If only one of ``lat`` and ``lon`` is given, they are combined
             with ``slist``, ``classifier`` is a folder or combined with ``model``
@@ -233,6 +235,16 @@ def analyze(
     device = effective_device(device, model, birdnet, classifier)
     validate_min_conf(min_conf)
 
+    species_from_location = lat is not None and lon is not None
+    geo_version = None
+
+    if species_from_location:
+        # BirdNET 2.4 and the classifiers trained on it share their labels with the
+        # geo 2.4 model.
+        labels_version = classifier_version(classifier) if classifier else birdnet
+        own_geo_model = model == "birdnet" and labels_version == "2.4"
+        geo_version = "2.4" if own_geo_model else cfg.DEFAULT_GEO_MODEL_VERSION
+
     species_list_file = slist if isinstance(slist, (str, Path)) else ""
     rtypes: list[RESULT_TYPES] = [rtype] if isinstance(rtype, str) else rtype
     resume_params = _resume_fingerprint_params(
@@ -256,6 +268,7 @@ def analyze(
         locale=locale,
         device=device,
         batch_size=batch_size,
+        geo_model=geo_version,
     )
 
     if not output:
@@ -266,8 +279,6 @@ def analyze(
 
     if not _return_only and os.path.exists(audio_input):
         _check_output_folder(output)
-
-    species_from_location = lat is not None and lon is not None
 
     if species_from_location:
         from birdnet_analyzer.utils import warn_about_location_minus_one
@@ -280,19 +291,10 @@ def analyze(
                 "together."
             )
 
-        # The geo model uses its own taxonomy; run_inference reconciles it to the
-        # acoustic model by scientific name and, where the two differ, by English
-        # name, so the geo labels have to be English. BirdNET 2.4 shares its labels
-        # with the geo 2.4 model; the newest one has other names for about a hundred
-        # of its species.
-        labels_version = classifier_version(classifier) if classifier else birdnet
-        own_geo_model = model == "birdnet" and labels_version == "2.4"
+        # In English: where a model names a species differently, run_inference
+        # finds it by scientific name and then by English name.
         slist = run_geomodel(
-            lat,
-            lon,
-            week=week,
-            threshold=sf_thresh,
-            version="2.4" if own_geo_model else None,
+            lat, lon, week=week, threshold=sf_thresh, version=geo_version
         ).to_set()
 
     # For directory analyses, journal per-file results so an interrupted run can
@@ -349,6 +351,7 @@ def analyze(
             n_producers=n_producers,
             device=device,
             on_file_complete=journal.on_file_complete if journal else None,
+            keep_result=journal is None,
         )
 
     if _return_only:
@@ -525,8 +528,12 @@ def _resume_fingerprint_params(**params) -> dict:
     """
     if params["device"] == "CPU":
         # Only on a GPU do these change the scores. Leaving them out keeps CPU journals
-        # of 3.0.0 valid: test_an_analysis_interrupted_under_3_0_0_continues.
+        # of 3.0.0 valid: test_a_3_0_0_journal_continues_unless_the_geo_model_changed.
         del params["device"], params["batch_size"]
+
+    if params["geo_model"] in (None, "2.4"):
+        # 3.0.0 filtered these runs the same way, so its journals stay valid.
+        del params["geo_model"]
 
     slist = params["slist"]
 
