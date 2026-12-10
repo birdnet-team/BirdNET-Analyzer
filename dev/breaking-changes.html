@@ -164,7 +164,7 @@ a 1.x release find what else applies to them under <a class="reference internal"
 <section id="default-model-is-now-birdnet-3-0">
 <h2><a class="toc-backref" href="#id1" role="doc-backlink">Default model is now BirdNET 3.0</a><a class="headerlink" href="#default-model-is-now-birdnet-3-0" title="Link to this heading">#</a></h2>
 <p><strong>What changed.</strong> Analyses use the BirdNET 3.0 acoustic model by default, and
-location-based species lists use the 3.0 geolocation model. v2.4 was the
+location-based species lists use the geolocation model 4.0. v2.4 was the
 previous default for both.</p>
 <p><strong>Consequence.</strong> Results are not directly comparable to v2.4 output: 3.0 is a different
 model with different confidence scores, a larger species set (11,725 labels) and an
@@ -182,7 +182,7 @@ default model.</p>
 <p>In the GUI, choose <em>BirdNET 2.4</em> under model selection. The 2.4 model remains fully
 supported, and a location (<code class="docutils literal notranslate"><span class="pre">--lat</span></code> and <code class="docutils literal notranslate"><span class="pre">--lon</span></code>) limits it, and a custom classifier
 trained on it, with the 2.4 geolocation model, which has the same species.
-<code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.species</span></code> writes its lists with the 3.0 geolocation model either way.</p>
+<code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.species</span></code> writes its lists with the geolocation model 4.0 either way.</p>
 </section>
 <section id="inference-runs-on-onnx-not-tensorflow-on-the-default-path">
 <h2><a class="toc-backref" href="#id2" role="doc-backlink">Inference runs on ONNX, not TensorFlow, on the default path</a><a class="headerlink" href="#inference-runs-on-onnx-not-tensorflow-on-the-default-path" title="Link to this heading">#</a></h2>
@@ -384,7 +384,7 @@ Guinea, and <code class="docutils literal notranslate"><span class="pre">--week<
 acoustic model (11,725 for BirdNET 3.0: 11,709 species and 16 sound classes), in the
 model’s order. v2.4.0 wrote the few species the geo model predicted for latitude and
 longitude -1.</p></li>
-<li><p>Lists for a location come from the 3.0 geolocation model and include species the
+<li><p>Lists for a location come from the geolocation model 4.0 and include species the
 acoustic model does not have, such as insects. They are sorted alphabetically; v2.4.0
 used the acoustic model’s labels and sorted them by occurrence frequency.</p></li>
 </ul>

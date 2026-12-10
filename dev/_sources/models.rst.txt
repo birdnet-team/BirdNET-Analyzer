@@ -43,7 +43,7 @@ choice, see :doc:`best-practices/training`.
      - applies
      - does not apply
    * - Species by location
-     - BirdNET 3.0 location model
+     - BirdNET location model 4.0
      - species range model of BirdNET 2.4
      - not offered in the GUI
    * - Training a custom classifier
@@ -69,9 +69,9 @@ The default model. The BirdNET team publishes it as *BirdNET+ V3.0 Global 12K*;
   resampled
 * embedding size of 1280
 * runs on ONNX Runtime
-* location filters and species lists for a location come from the BirdNET 3.0 location
-  model (*BirdNET+ Geomodel V3.0.4*, 14,082 classes), which also predicts species the
-  acoustic model does not have
+* location filters and species lists for a location come from the BirdNET location model
+  4.0 (*BirdNET+ Geomodel V4.0*, 17,612 species), which has 11,655 of the 11,709 species
+  of the acoustic model and also predicts species the acoustic model does not have
 
 Where it comes from:
 
@@ -80,7 +80,7 @@ Where it comes from:
 * Architecture, training, code examples and benchmarks:
   `birdnet-V3.0-dev <https://github.com/birdnet-team/birdnet-V3.0-dev>`_
 * Location model: `geomodel <https://github.com/birdnet-team/geomodel>`_, release
-  `3.0.4 <https://github.com/birdnet-team/geomodel/releases/tag/v3.0.4>`_
+  `4.0 <https://github.com/birdnet-team/geomodel/releases/tag/v4.0>`_
 * Species names and their IDs:
   `BirdNET+ Taxonomy <https://github.com/birdnet-team/birdnet-taxonomy>`_
 
@@ -145,6 +145,9 @@ The BirdNET 3.0 models, the acoustic model and its location model, are licensed 
 `Apache License 2.0 <https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md>`_
 and come with an
 `acceptable use policy <https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md>`_.
+The location model's species names in languages other than English are adapted from the
+`BirdNET+ Taxonomy <https://birdnet.cornell.edu/taxonomy>`_ v0.6-Dec2026, which is licensed
+under `CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_.
 BirdNET 2.4 and the older BirdNET models are licensed under the
 `Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0) <https://creativecommons.org/licenses/by-nc-sa/4.0/>`_.
 Perch v2 has its own license, which its model page states.

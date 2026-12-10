@@ -184,7 +184,7 @@ choice, see <a class="reference internal" href="best-practices/training.html"><s
 <td><p>does not apply</p></td>
 </tr>
 <tr class="row-odd"><th class="stub"><p>Species by location</p></th>
-<td><p>BirdNET 3.0 location model</p></td>
+<td><p>BirdNET location model 4.0</p></td>
 <td><p>species range model of BirdNET 2.4</p></td>
 <td><p>not offered in the GUI</p></td>
 </tr>
@@ -212,9 +212,9 @@ selected model below the choice. In BirdNET 3.0, people are a species among the 
 resampled</p></li>
 <li><p>embedding size of 1280</p></li>
 <li><p>runs on ONNX Runtime</p></li>
-<li><p>location filters and species lists for a location come from the BirdNET 3.0 location
-model (<em>BirdNET+ Geomodel V3.0.4</em>, 14,082 classes), which also predicts species the
-acoustic model does not have</p></li>
+<li><p>location filters and species lists for a location come from the BirdNET location model
+4.0 (<em>BirdNET+ Geomodel V4.0</em>, 17,612 species), which has 11,655 of the 11,709 species
+of the acoustic model and also predicts species the acoustic model does not have</p></li>
 </ul>
 <p>Where it comes from:</p>
 <ul class="simple">
@@ -223,7 +223,7 @@ BirdNET-Analyzer uses version 3.0.1 of the files.</p></li>
 <li><p>Architecture, training, code examples and benchmarks:
 <a class="reference external" href="https://github.com/birdnet-team/birdnet-V3.0-dev">birdnet-V3.0-dev</a></p></li>
 <li><p>Location model: <a class="reference external" href="https://github.com/birdnet-team/geomodel">geomodel</a>, release
-<a class="reference external" href="https://github.com/birdnet-team/geomodel/releases/tag/v3.0.4">3.0.4</a></p></li>
+<a class="reference external" href="https://github.com/birdnet-team/geomodel/releases/tag/v4.0">4.0</a></p></li>
 <li><p>Species names and their IDs:
 <a class="reference external" href="https://github.com/birdnet-team/birdnet-taxonomy">BirdNET+ Taxonomy</a></p></li>
 </ul>
@@ -287,6 +287,9 @@ correct. The sensitivity setting does not apply</p></li>
 <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md">Apache License 2.0</a>
 and come with an
 <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md">acceptable use policy</a>.
+The location model’s species names in languages other than English are adapted from the
+<a class="reference external" href="https://birdnet.cornell.edu/taxonomy">BirdNET+ Taxonomy</a> v0.6-Dec2026, which is licensed
+under <a class="reference external" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
 BirdNET 2.4 and the older BirdNET models are licensed under the
 <a class="reference external" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)</a>.
 Perch v2 has its own license, which its model page states.</p>
