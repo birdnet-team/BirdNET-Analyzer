@@ -51,14 +51,17 @@ Analyze one recording
 Use the :guilabel:`Single analysis` tab to get to know your recordings and to try out settings
 on a few files before you analyze whole folders.
 
-1. Click :guilabel:`Select Audio File` and choose a recording. Tick :guilabel:`Generate
-   spectrogram` to see its spectrogram as well.
+1. Click :guilabel:`Select Audio File` and choose a recording. Tick
+   :guilabel:`Show spectrogram` to see it as a spectrogram that you can zoom and play.
 2. Change the settings if you need to, see `Settings of an analysis`_.
 3. Click :guilabel:`Analyze`. Each row of the table that appears is one detection: a species
    in one segment of the recording, 3 seconds long with the BirdNET models, with its
-   confidence score. Click ▶ in a row to listen to it.
+   confidence score. Click ▶ in a row to listen to it. Where the names of many detections
+   would not fit in the spectrogram, one strip stands for them: point at it for the list of
+   species, and click a species to hear it.
 4. Save the detections with the download buttons, as a Raven selection table, a CSV file
-   or a Kaleidoscope table.
+   or a Kaleidoscope table. :guilabel:`Download selected clip` saves the sound of the
+   detection you clicked in the table.
 
 The table shows at most the 50 detections with the highest scores; the downloaded files
 hold all of them.
