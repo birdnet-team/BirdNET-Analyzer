@@ -1,13 +1,17 @@
+import hashlib
 import os
+import re
+import tempfile
+import time
 from html import escape
 from pathlib import Path
 
 import gradio as gr
+from signavis.gradio import VIEWER_TOOLBAR, SignaVisPlayer, player_value
 
 import birdnet_analyzer.config as cfg
 import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
-from birdnet_analyzer import utils
 from birdnet_analyzer.analyze.core import (
     result_dataframe,
     save_as_csv,
@@ -16,7 +20,6 @@ from birdnet_analyzer.analyze.core import (
 )
 from birdnet_analyzer.gui.state import TabState
 
-MATPLOTLIB_FIGURE_NUM = "single-file-tab-spectrogram-plot"
 MAX_TABLE_ROWS = 50
 _HEADER_LABELS = {
     "HEADER_START_LBL": "single-tab-output-header-start",
@@ -40,6 +43,10 @@ def __getattr__(name: str) -> str:
 
 # What every embedded browser plays; WebKit before macOS 15.4 has no Ogg.
 BROWSER_PLAYABLE = (".wav", ".flac", ".mp3")
+# Decoded previews are PCM WAV, about 340 MB per hour of 48 kHz mono.
+PREVIEW_MAX_BYTES = 2 * 1024**3
+PREVIEW_MAX_AGE_DAYS = 7
+_PREVIEW_NAME = re.compile(r"[0-9a-f]{40}\.wav")
 
 
 def _unreadable(path: str) -> str:
@@ -48,8 +55,34 @@ def _unreadable(path: str) -> str:
     )
 
 
-def audio_preview(path: str):
-    """The player's value for a file: the file itself when the browser can play it."""
+def _prune_previews(preview_dir: Path, keep: Path):
+    """Removes previews unused for a week, then the least recently used ones
+    until the folder fits PREVIEW_MAX_BYTES."""
+    previews = []
+    for entry in os.scandir(preview_dir):
+        # Partial files of a conversion still running elsewhere have other names.
+        if _PREVIEW_NAME.fullmatch(entry.name) and entry.path != str(keep):
+            try:
+                stat = entry.stat()
+            except OSError:
+                continue
+            previews.append((stat.st_mtime, stat.st_size, Path(entry.path)))
+
+    total = sum(size for _, size, _ in previews) + keep.stat().st_size
+    expired = time.time() - PREVIEW_MAX_AGE_DAYS * 86400
+
+    for mtime, size, path in sorted(previews):
+        if mtime >= expired and total <= PREVIEW_MAX_BYTES:
+            break
+        try:
+            path.unlink()
+            total -= size
+        except OSError:
+            pass
+
+
+def audio_preview(path: str) -> str:
+    """A file the browser can play: the file itself, or a WAV decoded from it."""
     import soundfile as sf
 
     # An unreadable file fails here with its reason, not silently in the player.
@@ -61,15 +94,82 @@ def audio_preview(path: str):
     )
 
     if path.lower().endswith(BROWSER_PLAYABLE) and not uncommon_wav:
-        # Served from where it is; gradio would otherwise hash and copy it into its
-        # cache, seconds and a second copy on disk for a long recording.
-        gr.set_static_paths([path])
-
         return path
 
-    data, rate = sf.read(path, dtype="float32")
+    stat = os.stat(path)
+    key = f"{os.path.abspath(path)}|{stat.st_size}|{stat.st_mtime_ns}".encode()
+    preview_dir = Path(tempfile.gettempdir()) / "birdnet-analyzer-preview"
+    preview_dir.mkdir(exist_ok=True)
+    preview = preview_dir / f"{hashlib.sha1(key).hexdigest()}.wav"
 
-    return rate, data
+    if not preview.exists():
+        data, rate = sf.read(path, dtype="float32")
+        # Written under a unique name and moved into place when complete: a
+        # failed conversion leaves no partial preview behind, and another
+        # instance never reads one that is still being written.
+        fd, partial = tempfile.mkstemp(suffix=".wav", dir=preview_dir)
+        os.close(fd)
+        try:
+            sf.write(partial, data, rate, subtype="PCM_16")
+            os.replace(partial, preview)
+        except BaseException:
+            Path(partial).unlink(missing_ok=True)
+            raise
+    else:
+        os.utime(preview)
+
+    _prune_previews(preview_dir, preview)
+
+    return str(preview)
+
+
+def player_detections(detections) -> list[dict]:
+    """The detections of a result table as labels for the spectrogram player."""
+    labels = []
+
+    for i, row in enumerate(detections.itertuples(index=False)):
+        sci_name, _, common_name = row.species_name.partition("_")
+        labels.append(
+            {
+                "id": f"det-{i}",
+                "start": float(row.start_time),
+                "end": float(row.end_time),
+                "label": common_name or sci_name,
+                "scientificName": sci_name,
+                "commonName": common_name,
+                "confidence": round(float(row.confidence), 3),
+                "origin": "BirdNET",
+            }
+        )
+
+    return labels
+
+
+def time_to_seconds(time_str: str):
+    try:
+        hours, minutes, seconds = time_str.split(":")
+        return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+    except ValueError as e:
+        raise ValueError(
+            "Input must be in the format hh:mm:ss or hh:mm:ss.ssssss "
+            "with numeric values."
+        ) from e
+
+
+def detection_id(detections, start: float, end: float, sci_name: str) -> str | None:
+    """The player id of the detection a row of the results table shows."""
+    # The table shows the times to a tenth of a second, and at a small hop
+    # neighbouring detections are within that, so take the closest one.
+    best, best_distance = None, 0.2
+    for i, row in enumerate(detections.itertuples(index=False)):
+        if row.species_name.partition("_")[0] != sci_name:
+            continue
+        distance = abs(float(row.start_time) - start) + abs(float(row.end_time) - end)
+        if distance < best_distance:
+            best, best_distance = f"det-{i}", distance
+
+    return best
 
 
 @gu.gui_runtime_error_handler
@@ -159,6 +259,8 @@ def run_single_file_analysis(
             )
         )
 
+    # The player marks what the table lists: thousands of labels slow it down.
+    shown = table.reset_index(drop=True)
     n_rows = table.shape[0]
     start_lbl, end_lbl, sci_name_lbl, common_name_lbl, confidence_lbl = _header_labels()
 
@@ -201,6 +303,7 @@ def run_single_file_analysis(
         {
             "predictions": predictions,
             "table": detections,
+            "shown": shown,
             "fmin": fmin,
             "fmax": fmax,
             "overlap": overlap,
@@ -215,7 +318,7 @@ def run_single_file_analysis(
 def build_single_analysis_tab() -> None:
     state = TabState("single")
 
-    with gr.Tab(loc.localize("single-tab-title")):
+    with gr.Tab(loc.localize("single-tab-title")) as single_tab:
         gu.info_box(
             description=loc.localize("single-tab-info-text"),
             title=loc.localize("single-tab-info-title"),
@@ -236,33 +339,67 @@ def build_single_analysis_tab() -> None:
                 elem_classes="path-textbox",
             )
 
+        player = SignaVisPlayer(
+            visible=False,
+            elem_id="single-file-player",
+            # The detections are listed in the results table below, not in a second one.
+            label_table=False,
+            # How labels are drawn in the spectrogram. BirdNET detections cover the
+            # whole band, so strips along the top ("lanes"); "focus" is the default.
+            label_display="lanes",
+            show_confidence=True,
+            toolbar=[*VIEWER_TOOLBAR, "listen", "follow", "fit", "contrast"],
+            # Its shortcuts listen on the whole window and would take Space from
+            # a button focused anywhere, in other tabs too.
+            options={
+                "transportStyle": "hero",
+                # The label tracks below the spectrogram, one row per species.
+                "showLabelOverview": True,
+                # About eight rows; more of them scroll.
+                "labelTracksMaxHeight": 128,
+                # Names stay on the detections as long as they fit.
+                "labelDenseLanes": 999,
+                # Bat recordings: no dialog, the listening mode is in the toolbar.
+                "ultrasoundPrompt": False,
+                # The Auto button of the frequency zoom is a switch and remembered.
+                "autoFreqToggle": True,
+                "keyboardShortcuts": False,
+                # A quarter of the spectrogram data of "classic", same look.
+                "defaultPreset": "classicSmall",
+                # A detection clicked in the player plays, as a click in the table does.
+                "playOnLabelClick": True,
+                # The player's own UI in the GUI language (English if it has none).
+                "locale": loc.TARGET_LANGUAGE,
+            },
+        )
         audio_input = gr.Audio(
             type="filepath",
-            label=loc.localize("single-audio-label"),
             interactive=False,
             visible=False,
             buttons=[],
             editable=False,
-            # The browser's own player streams the file; the waveform player downloads
-            # and decodes all of it before it shows anything.
             waveform_options=gr.WaveformOptions(show_recording_waveform=False),
         )
-
-        with gr.Group(visible=False) as spectrogram_group:
-            spectrogram_output = gr.Plot(
-                label=loc.localize("review-tab-spectrogram-plot-label"),
-                show_label=False,
+        # The spectrogram player reads the whole recording; the browser's own player
+        # streams it, so the spectrogram is opt-in.
+        with gr.Row(elem_id="single-file-spectrogram"):
+            spectrogram_checkbox = state.persist(
+                "show_spectrogram",
+                gr.Checkbox,
+                label=loc.localize("single-tab-spectrogram-label"),
+                value=False,
+                scale=3,
             )
-        generate_spectrogram_cb = state.persist(
-            "generate_spectrogram_checkbox",
-            gr.Checkbox,
-            value=False,
-            label=loc.localize("single-tab-spectrogram-checkbox-label"),
-            info=loc.localize("single-tab-spectrogram-checkbox-info"),
-        )
+            memory_note = gr.Markdown()
+        memory_timer = gr.Timer(3, active=False)
         audio_path_state = gr.State()
-        spectrogram_request = gr.State()
+        preview_state = gr.State()
+        # The file in the spectrogram player, None while the recording is streamed.
+        player_src_state = gr.State()
         last_prediction_state = gr.State()
+        selection_state = gr.State()
+        # The row clicked in the table as (start, end, scientific name).
+        clip_state = gr.State()
         sample_settings, species_settings, model_settings = (
             gu.sample_species_model_settings(state, opened=False)
         )
@@ -273,8 +410,8 @@ def build_single_analysis_tab() -> None:
             interactive=False,
         )
 
-        with gr.Row(visible=False) as action_row:
-            with gr.Group(), gr.Column():
+        with gr.Row(visible=False) as action_row, gr.Column():
+            with gr.Row():
                 rtable_download_button = gr.Button(
                     loc.localize("single-tab-download-rtable-button-label")
                 )
@@ -283,6 +420,10 @@ def build_single_analysis_tab() -> None:
                 )
                 kaleidoscope_download_button = gr.Button(
                     loc.localize("single-tab-download-kaleidoscope-button-label")
+                )
+                clip_download_button = gr.Button(
+                    loc.localize("single-tab-download-clip-button-label"),
+                    interactive=False,
                 )
             segment_audio = gr.Audio(
                 autoplay=True,
@@ -303,88 +444,173 @@ def build_single_analysis_tab() -> None:
         )
 
         @gu.gui_runtime_error_handler
-        def select_and_load_audio_file():
+        def select_and_load_audio_file(show_spectrogram):
             """Use webview dialog to select audio file and load it."""
             file_path = gu.select_file(
                 filetypes=("Audio files (*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif)",),
                 state_key="single_file_audio",
             )
 
+            # The last value is the selection request: None tells the
+            # steps chained below that the dialog was cancelled.
             if not file_path:
-                return gr.skip(), gr.skip(), gr.skip(), gr.skip(), None
+                return (*(gr.skip(),) * 13, None)
 
             import soundfile as sf
 
+            # An unreadable file is reported when it is picked, not in the player.
             try:
-                preview = audio_preview(file_path)
+                sf.info(file_path)
             except sf.SoundFileError as e:
                 raise gr.Error(_unreadable(file_path)) from e
 
+            # The player shows up right away: decoding an mp3/ogg into a
+            # preview below can take a while for long recordings.
             return (
                 file_path,
                 file_path,
+                None,
+                None,
                 gr.update(
-                    visible=True,
-                    value=preview,
-                    label=os.path.basename(file_path),
+                    visible=show_spectrogram,
+                    value=player_value(None),
                 ),
-                gr.update(interactive=True),
+                gr.update(visible=False, value=None),
+                gr.Timer(active=True),
+                None,
+                # The results of the last recording go with its predictions.
+                gr.update(visible=False, value=None),
+                gr.update(visible=False),
+                gr.update(visible=False, value=None),
+                None,
+                gr.update(interactive=False),
                 file_path,
             )
 
-        def spectrogram_updates(audio_path, generate_spectrogram):
-            if not (audio_path and generate_spectrogram):
-                return gr.update(visible=False), None
+        @gu.gui_runtime_error_handler
+        def lock_analyze(selection):
+            if not selection:
+                return gr.skip()
 
-            try:
-                figure = utils.spectrogram_from_file(
-                    audio_path,
-                    fig_size=(20, 4),
-                    fig_num=MATPLOTLIB_FIGURE_NUM,
-                    **gu.spectrogram_settings(),
+            return gr.update(interactive=False)
+
+        @gu.gui_runtime_error_handler
+        def unlock_analyze(selection):
+            return gr.update(interactive=True) if selection else gr.skip()
+
+        def open_preview(
+            preview,
+            name,
+            show_spectrogram,
+            detections,
+        ):
+            """The values of player_src_state, player and audio_input."""
+            if not show_spectrogram:
+                gr.set_static_paths([preview])
+
+                return (
+                    None,
+                    gr.update(visible=False, value=player_value(None)),
+                    gr.update(visible=True, value=preview, label=name),
                 )
-            except Exception as e:
-                raise gr.Error(
-                    loc.localize("single-tab-generate-spectrogram-error")
-                ) from e
 
-            return gr.update(visible=True), gr.update(visible=True, value=figure)
+            return (
+                preview,
+                gr.update(
+                    visible=True,
+                    value=player_value(
+                        preview,
+                        detections=detections,
+                        spectrogram=gu.player_spectrogram_settings(),
+                    ),
+                ),
+                gr.update(visible=False, value=None),
+            )
 
         @gu.gui_runtime_error_handler
-        def try_generate_spectrogram(audio_path, generate_spectrogram):
-            return spectrogram_updates(audio_path, generate_spectrogram)
+        def load_player(file_path, show_spectrogram):
+            if not file_path:
+                return (gr.skip(),) * 4
+
+            preview = audio_preview(file_path)
+
+            return (
+                preview,
+                *open_preview(
+                    preview,
+                    os.path.basename(file_path),
+                    show_spectrogram,
+                    detections=[],
+                ),
+            )
 
         @gu.gui_runtime_error_handler
-        def draw_spectrogram_for_selection(file_path, generate_spectrogram):
-            # None: the dialog was cancelled and the shown spectrogram stays.
-            if file_path is None:
-                return gr.skip(), gr.skip()
+        def switch_player(
+            preview,
+            file_path,
+            prediction_state,
+            show_spectrogram,
+        ):
+            if not preview:
+                return (gr.skip(),) * 4
 
-            return spectrogram_updates(file_path, generate_spectrogram)
+            opened = open_preview(
+                preview,
+                os.path.basename(file_path),
+                show_spectrogram,
+                player_detections(prediction_state["shown"])
+                if prediction_state
+                else [],
+            )
 
-        generate_spectrogram_cb.change(
-            try_generate_spectrogram,
-            inputs=[audio_path_state, generate_spectrogram_cb],
-            outputs=[spectrogram_group, spectrogram_output],
-            show_progress_on=generate_spectrogram_cb,
+            return *opened, gr.update(visible=False, value=None)
+
+        loaded = (
+            select_file_button.click(
+                select_and_load_audio_file,
+                inputs=spectrogram_checkbox,
+                outputs=[
+                    audio_path_state,
+                    selected_file_label,
+                    preview_state,
+                    player_src_state,
+                    player,
+                    audio_input,
+                    memory_timer,
+                    last_prediction_state,
+                    output_dataframe,
+                    action_row,
+                    segment_audio,
+                    clip_state,
+                    clip_download_button,
+                    selection_state,
+                ],
+            )
+            .then(
+                lock_analyze,
+                inputs=selection_state,
+                outputs=single_file_analyze,
+                show_progress="hidden",
+            )
+            .then(
+                load_player,
+                inputs=[selection_state, spectrogram_checkbox],
+                outputs=[
+                    preview_state,
+                    player_src_state,
+                    player,
+                    audio_input,
+                ],
+                show_progress_on=[player, audio_input],
+            )
         )
-
-        # The player first; the spectrogram follows and may fail on its own.
-        select_file_button.click(
-            select_and_load_audio_file,
-            outputs=[
-                audio_path_state,
-                selected_file_label,
-                audio_input,
-                single_file_analyze,
-                spectrogram_request,
-            ],
-        ).then(
-            draw_spectrogram_for_selection,
-            inputs=[spectrogram_request, generate_spectrogram_cb],
-            outputs=[spectrogram_group, spectrogram_output],
-            show_progress_on=generate_spectrogram_cb,
-        )
+        for after_load in gu.after_either_outcome(loaded):
+            after_load(
+                unlock_analyze,
+                inputs=selection_state,
+                outputs=single_file_analyze,
+                show_progress="hidden",
+            )
 
         inputs = [
             audio_path_state,
@@ -409,32 +635,88 @@ def build_single_analysis_tab() -> None:
             model_settings["locale_dropdown"],
         ]
 
-        def time_to_seconds(time_str: str):
-            try:
-                hours, minutes, seconds = time_str.split(":")
-                return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+        @gu.gui_runtime_error_handler
+        def show_detections(prediction_state, player_src):
+            if not player_src:
+                return gr.skip()
 
-            except ValueError as e:
-                raise ValueError(
-                    "Input must be in the format hh:mm:ss or hh:mm:ss.ssssss "
-                    "with numeric values."
-                ) from e
+            return player_value(
+                player_src,
+                detections=player_detections(prediction_state["shown"])
+                if prediction_state
+                else [],
+            )
 
         @gu.gui_runtime_error_handler
-        def get_selected_audio(evt: gr.SelectData, audio_path):
+        def play_selected_detection(evt: gr.SelectData, prediction_state, player_src):
+            if not (prediction_state and player_src and evt.row_value[1]):
+                return gr.skip()
+
+            start = time_to_seconds(evt.row_value[1])
+            end = time_to_seconds(evt.row_value[2])
+            shown = prediction_state["shown"]
+
+            # The play column plays the detection, any other cell shows it.
+            return player_value(
+                player_src,
+                select=(start, end),
+                play=evt.index[1] == 0,
+                select_id=detection_id(shown, start, end, evt.row_value[3]),
+            )
+
+        @gu.gui_runtime_error_handler
+        def get_selected_audio(evt: gr.SelectData, audio_path, player_src):
             from birdnet_analyzer import audio
 
-            if evt.index[1] == 0 and evt.row_value[1] and evt.row_value[2]:
-                start = time_to_seconds(evt.row_value[1])
-                end = time_to_seconds(evt.row_value[2])
+            # The spectrogram player plays the detection itself.
+            if player_src or not (
+                evt.index[1] == 0 and evt.row_value[1] and evt.row_value[2]
+            ):
+                return gr.skip()
 
-                data, sr = audio.open_audio_file(
-                    audio_path, offset=start, duration=end - start
+            start = time_to_seconds(evt.row_value[1])
+            end = time_to_seconds(evt.row_value[2])
+            data, sr = audio.open_audio_file(
+                audio_path, offset=start, duration=end - start
+            )
+
+            return gr.update(visible=True, value=(sr, data))
+
+        @gu.gui_runtime_error_handler
+        def select_clip(evt: gr.SelectData):
+            if not (evt.row_value[1] and evt.row_value[2]):
+                return gr.skip(), gr.skip()
+
+            start = time_to_seconds(evt.row_value[1])
+            end = time_to_seconds(evt.row_value[2])
+
+            return (start, end, evt.row_value[3]), gr.update(interactive=True)
+
+        @gu.gui_runtime_error_handler
+        def download_clip(audio_path, clip):
+            if not (audio_path and clip):
+                return
+
+            from birdnet_analyzer import audio
+
+            start, end, species = clip
+            name = f"{Path(audio_path).stem}_{start:g}-{end:g}s_{species}"
+            file_location = gu.save_file_dialog(
+                state_key="single-file-table",
+                default_filename=re.sub(r'[<>:"/\\|?*]', "_", name) + ".wav",
+                filetypes=("WAV (*.wav)",),
+            )
+
+            if file_location:
+                # The rate of the file: 48 kHz would cut off ultrasound.
+                data, rate = audio.open_audio_file(
+                    audio_path, sample_rate=None, offset=start, duration=end - start
                 )
 
-                return gr.update(visible=True, value=(sr, data))
+                if not file_location.lower().endswith(".wav"):
+                    file_location += ".wav"
 
-            return gr.update()
+                audio.save_signal(data, file_location, rate)
 
         @gu.gui_runtime_error_handler
         def download_rtable(prediction_state):
@@ -486,27 +768,94 @@ def build_single_analysis_tab() -> None:
                         Path(file_location),
                     )
 
+        @gu.gui_runtime_error_handler
+        def apply_spectrogram_settings(player_src):
+            if not player_src:
+                return gr.skip()
+
+            return player_value(
+                player_src, spectrogram=gu.player_spectrogram_settings()
+            )
+
+        @gu.gui_runtime_error_handler
+        def memory_text():
+            used = gu.window_memory()
+
+            if used is None:
+                return ""
+
+            return loc.localize("single-tab-memory-note").format(
+                size=gu.format_bytes(used)
+            )
+
+        memory_timer.tick(memory_text, outputs=memory_note, show_progress="hidden")
+        # The settings tab is the only place they change.
+        single_tab.select(
+            apply_spectrogram_settings,
+            inputs=player_src_state,
+            outputs=player,
+            show_progress="hidden",
+        )
+
+        detection_inputs = [last_prediction_state, player_src_state]
         output_dataframe.select(
-            get_selected_audio, inputs=audio_path_state, outputs=segment_audio
+            play_selected_detection,
+            inputs=detection_inputs,
+            outputs=player,
+            show_progress="hidden",
+        )
+        output_dataframe.select(
+            get_selected_audio,
+            inputs=[audio_path_state, player_src_state],
+            outputs=segment_audio,
+        )
+        output_dataframe.select(
+            select_clip,
+            outputs=[clip_state, clip_download_button],
+            show_progress="hidden",
+        )
+        spectrogram_checkbox.change(
+            switch_player,
+            inputs=[
+                preview_state,
+                audio_path_state,
+                last_prediction_state,
+                spectrogram_checkbox,
+            ],
+            outputs=[player_src_state, player, audio_input, segment_audio],
+            show_progress="hidden",
         )
 
         def prepare_run_ui():
-            return gr.update(visible=True, value=None), gr.update(visible=False), None
+            return (
+                gr.update(visible=True, value=None),
+                gr.update(visible=False),
+                None,
+                gr.update(visible=False, value=None),
+                None,
+                gr.update(interactive=False),
+            )
 
-        single_file_analyze.click(
+        result_outputs = [output_dataframe, action_row, last_prediction_state]
+        analyzed = single_file_analyze.click(
             prepare_run_ui,
-            outputs=[output_dataframe, action_row, last_prediction_state],
+            outputs=[
+                *result_outputs,
+                segment_audio,
+                clip_state,
+                clip_download_button,
+            ],
             show_progress="hidden",
-        ).then(
-            run_single_file_analysis,
-            inputs=inputs,
-            outputs=[output_dataframe, action_row, last_prediction_state],
-        ).then(**model_settings["refresh_download_note"])
+        ).then(run_single_file_analysis, inputs=inputs, outputs=result_outputs)
+        for after_analysis in gu.after_either_outcome(analyzed):
+            after_analysis(show_detections, inputs=detection_inputs, outputs=player)
+        analyzed.then(**model_settings["refresh_download_note"])
         rtable_download_button.click(download_rtable, inputs=last_prediction_state)
         csv_download_button.click(download_csv, inputs=last_prediction_state)
         kaleidoscope_download_button.click(
             download_kaleidoscope, inputs=last_prediction_state
         )
+        clip_download_button.click(download_clip, inputs=[audio_path_state, clip_state])
 
 
 if __name__ == "__main__":

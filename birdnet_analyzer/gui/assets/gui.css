@@ -35,6 +35,26 @@ audio.standard-player {
     text-align: center;
 }
 
+#single-file-output .virtual-row.at-playhead [role=gridcell] {
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+#single-file-spectrogram {
+    align-items: center;
+}
+
+#single-file-spectrogram .form,
+#single-file-spectrogram .block {
+    border: none !important;
+    background: none;
+    padding: 0 !important;
+}
+
+#single-file-spectrogram .prose {
+    color: var(--body-text-color-subdued);
+    text-align: right;
+}
+
 #species-progress-placeholder {
     height: 5rem;
 }
