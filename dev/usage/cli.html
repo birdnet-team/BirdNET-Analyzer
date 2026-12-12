@@ -554,7 +554,9 @@ This way, it might be easier to review results instead of loading hundreds of re
                                  <span class="p">[</span><span class="o">--</span><span class="n">min_conf</span> <span class="n">MIN_CONF</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">-</span><span class="n">r</span> <span class="n">RESULTS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">max_segments</span> <span class="n">MAX_SEGMENTS</span> <span class="o">|</span>
-                                 <span class="o">--</span><span class="n">percent</span> <span class="n">PERCENT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">seg_length</span> <span class="n">SEG_LENGTH</span><span class="p">]</span>
+                                 <span class="o">--</span><span class="n">percent</span> <span class="n">PERCENT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">slist</span> <span class="n">SLIST</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">species_min_conf</span> <span class="n">FILE</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">seg_length</span> <span class="n">SEG_LENGTH</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">max_conf</span> <span class="n">MAX_CONF</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">collection_mode</span> <span class="p">{</span><span class="n">random</span><span class="p">,</span><span class="n">confidence</span><span class="p">,</span><span class="n">balanced</span><span class="p">}]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">n_bins</span> <span class="n">N_BINS</span><span class="p">]</span>
@@ -602,6 +604,12 @@ This way, it might be easier to review results instead of loading hundreds of re
 </dd>
 <dt><kbd>--percent</kbd></dt>
 <dd><p>Percentage of each species’ detections to extract instead of --max_segments, rounded up so every species keeps at least one. Not available in the balanced collection mode. Values in [1, 100].</p>
+</dd>
+<dt><kbd>--slist</kbd></dt>
+<dd><p>Extract segments only of the species in this species list: a file with one species per line, or a folder holding “species_list.txt”. A species is named by its “Scientific name_Common name” label as in the species lists of the analysis, by its scientific name or by its common name.</p>
+</dd>
+<dt><kbd>--species_min_conf</kbd></dt>
+<dd><p>A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. ‘Turdus merula,0.7’. For each species it names, as --slist names them, its minimum confidence replaces --min_conf. Values in [0, 1), below --max_conf.</p>
 </dd>
 <dt><kbd>--seg_length</kbd></dt>
 <dd><p>Minimum length of extracted segments in seconds. If a segment is shorter than this value, it will be padded with audio from the source file.</p>

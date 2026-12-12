@@ -146,7 +146,7 @@
   <section id="segment-collection-modes">
 <h1>Segment collection modes<a class="headerlink" href="#segment-collection-modes" title="Link to this heading">#</a></h1>
 <p>This page describes the different segment collection modes available for the segment-extraction feature in the BirdNET-Analyzer.
-In general the segments feature collects all detections from the provided result files according to the specified confidence range.
+In general the segments feature collects all detections from the provided result files according to the specified confidence range, which for a species with a <a class="reference internal" href="../best-practices/segment-review.html#segment-review-species-min-conf"><span class="std std-ref">minimum confidence of its own</span></a> starts at that minimum.
 Then segments are selected for each species up to the specified maximum number segments.
 If there are more detections than the maximum for a species, the segment collection mode gives you control over which segments are selected.
 The goal of this is to get a more representative set of segments to use in the review feature or to get only high confidence segments to use as training data.</p>
@@ -161,8 +161,8 @@ Therefore it will mirror the distribution of the confidence values in the detect
 </section>
 <section id="balanced">
 <h2>Balanced<a class="headerlink" href="#balanced" title="Link to this heading">#</a></h2>
-<p>This mode will select segments equally distributed across the specified confidence range.
-In more detail, we divide the confidence range into a specified number of bins (10 by default) and sort the detections into them.
+<p>This mode will select segments equally distributed across the confidence range of each species.
+In more detail, we divide that confidence range into a specified number of bins (10 by default) and sort the detections into them.
 Then the total number of segments is divided by the number of bins to get the maximum number of segments per bin.
 Finally for each bin we randomly select up to the maximum number of segments.
 Due to rounding and the distribution of confidence values, the total number of segments might be less than the specified maximum even if there are more segments available.

@@ -156,10 +156,12 @@ This tool is available in the graphical user interface (GUI) under the “segmen
 <h2>Setting Parameters<a class="headerlink" href="#setting-parameters" title="Link to this heading">#</a></h2>
 <p>The GUI and command line tool allow you to set various parameters to customize the segment extraction process:</p>
 <ul>
+<li><p><strong>Species</strong> (<code class="docutils literal notranslate"><span class="pre">slist</span></code>): Extract segments only of the chosen species, or of all species if you choose none. In the GUI, choose them from the species of the selected results; on the command line, give a species list file with one species per line, as for the analysis. A species is named as described in <a class="reference internal" href="#naming-a-species">Naming a species</a>.</p></li>
 <li><p><strong>Minimum Confidence</strong> (<code class="docutils literal notranslate"><span class="pre">min_conf</span></code>): Set a minimum confidence value for predictions to be considered.</p></li>
+<li><p><strong>Minimum Confidence per Species</strong> (<code class="docutils literal notranslate"><span class="pre">species_min_conf</span></code>): A file with a minimum confidence for single species, which replaces the minimum confidence for the species it lists, see <a class="reference internal" href="#minimum-confidence-per-species">Minimum confidence per species</a>.</p></li>
 <li><p><strong>Maximum Confidence</strong> (<code class="docutils literal notranslate"><span class="pre">max_conf</span></code>): Set a maximum confidence value for predictions to be considered.</p></li>
 <li><p><strong>Maximum Number of Segments</strong> (<code class="docutils literal notranslate"><span class="pre">max_segments</span></code>): Specify how many segments per species should be extracted.</p></li>
-<li><p><strong>Percentage of Detections</strong> (<code class="docutils literal notranslate"><span class="pre">percent</span></code>): Instead of a fixed number, extract a percentage of each species’ detections within the confidence range, rounded up so every species keeps at least one. For example, 25 extracts 3 segments of a species with 10 detections. Not available in the balanced collection mode.</p></li>
+<li><p><strong>Percentage of Detections</strong> (<code class="docutils literal notranslate"><span class="pre">percent</span></code>): Instead of a fixed number, extract a percentage of each species’ detections within its confidence range, rounded up so every species keeps at least one. For example, 25 extracts 3 segments of a species with 10 detections. Not available in the balanced collection mode.</p></li>
 <li><p><strong>Audio Speed</strong> (<code class="docutils literal notranslate"><span class="pre">audio_speed</span></code>): Adjust the playback speed. Extracted segments will be saved with the adjusted speed (e.g., to listen to ultrasonic calls).</p></li>
 <li><p><strong>Segment Length</strong> (<code class="docutils literal notranslate"><span class="pre">seg_length</span></code>): Define how long the extracted audio segments should be. If you set to more than 3 seconds, each segment will be padded with audio from the source recording. For example, for 5-second segment length, 1 second of audio before and after each extracted segment will be included. For 7 seconds, 2 seconds will be included, and so on. The first and last segment of each audio file might be shorter than the specified length.</p></li>
 <li><p><strong>Segment Collection Mode</strong> (<code class="docutils literal notranslate"><span class="pre">collection_mode</span></code>): Choose how segments are selected. Following options are available:</p>
@@ -173,6 +175,26 @@ This tool is available in the graphical user interface (GUI) under the “segmen
 </div></blockquote>
 </li>
 </ul>
+</section>
+<section id="minimum-confidence-per-species">
+<span id="segment-review-species-min-conf"></span><h2>Minimum confidence per species<a class="headerlink" href="#minimum-confidence-per-species" title="Link to this heading">#</a></h2>
+<p>The file is UTF-8 text (in a spreadsheet program, save it as “CSV UTF-8”) and holds one species on each line: the species, a comma, semicolon or tab, and its minimum confidence, a number from 0 to below 1 with a decimal point or a decimal comma. A species in double quotes may contain the separator. Blank lines are skipped. A line without a minimum confidence, a header line too, is refused with its number, and so is a species that the file names twice with different minimums. For example:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Turdus merula,0.7
+Erithacus rubecula_European Robin;0,55
+Rotkehlchen,0.6
+</pre></div>
+</div>
+<p>A species of the file gets its own minimum confidence instead of the general one; the maximum confidence stays the same for all and has to be above each minimum. The percentage and the bins of the balanced collection mode count the detections of a species from its own minimum on.</p>
+</section>
+<section id="naming-a-species">
+<h2>Naming a species<a class="headerlink" href="#naming-a-species" title="Link to this heading">#</a></h2>
+<p>A species list or the file of minimum confidences names a species by its <code class="docutils literal notranslate"><span class="pre">Scientific</span> <span class="pre">name_Common</span> <span class="pre">name</span></code> label, as in the species lists of the analysis, by its scientific name or by its common name, regardless of case. An entry names the species whose name or label it is in the results. Failing that, it names the species with its scientific name and, failing that, those with its common name, so a label written in English also finds the species in results written in German. The segments tool takes the names of a species from all result files it reads:</p>
+<ul class="simple">
+<li><p>CSV files and Audacity labels hold the scientific name, and so do Raven selection tables written since version 3.0 and the Kaleidoscope tables of version 2.x. There a scientific name matches whatever the language of the analysis.</p></li>
+<li><p>Raven selection tables of version 2.x hold the common name and the eBird species code, by which the scientific name is found. In tables of version 2.0 and earlier, a few species have codes that have changed since; name these by their common name.</p></li>
+<li><p>Kaleidoscope tables written since version 3.0 hold only the common name, in the language of the analysis. Name a species there by that common name, unless the same results also hold another table type that gives its scientific name.</p></li>
+</ul>
+<p>A species that matches no species of the results is listed in a warning: it gets no segments, or its minimum confidence is not used. If none of the species of a list or of the file matches, nothing is extracted and an error lists them, and so does a species of the results that the file names twice with different minimums. A species you named that has no detections in its confidence range is listed as well.</p>
 </section>
 <section id="extracting-segments">
 <h2>Extracting Segments<a class="headerlink" href="#extracting-segments" title="Link to this heading">#</a></h2>
@@ -224,7 +246,7 @@ The “Undo” button allows you to revert the last action if needed.</p>
 <li><p><strong>Review all segments of the species.</strong> The tab plays them from the highest confidence down, so a review that stops early has only covered the high-scoring segments. As soon as a species has positive and negative segments, the <span class="guilabel">Regression</span> plot shows how the share of correct detections rises with the confidence: the curve is a logistic regression through your answers.</p></li>
 <li><p><strong>Read the threshold from the plot.</strong> Its legend marks the confidence at which a detection of this species is correct with a probability of 85, 90, 95 or 99 %, for example <code class="docutils literal notranslate"><span class="pre">p=0.90</span> <span class="pre">threshold&gt;=0.62</span></code>: a detection with a confidence of 0.62 is expected to be correct with a probability of 90 %, and one with a higher confidence more often. A probability that is not reached at any confidence has no entry.</p></li>
 </ol>
-<p>Use the value you choose as <span class="guilabel">Minimum confidence</span> when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results.</p>
+<p>Use the value you choose as <span class="guilabel">Minimum confidence</span> when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results. The thresholds of several species can go into a file of <a class="reference internal" href="#minimum-confidence-per-species">Minimum confidence per species</a>, with which the segments tool extracts a sample of the detections above each species’ own threshold.</p>
 <p>A threshold holds for one species, one model, one set of analysis settings and recordings like the ones you reviewed. Determine it again for another species, after a change of the model or of a setting that changes the scores, such as <span class="guilabel">Sensitivity</span> and <span class="guilabel">Merge consecutive detections</span>, and for recordings from other places and recorders.</p>
 <p><a class="reference external" href="https://doi.org/10.1007/s10336-024-02144-5">Wood and Kahl (2024)</a> describe the method and what to consider when you apply it. For R, <a class="reference internal" href="../birdnetr.html"><span class="doc">BirdNET in R</span></a> names packages that support the same workflow.</p>
 </section>
@@ -279,6 +301,8 @@ The “Undo” button allows you to revert the last action if needed.</p>
 <li><a class="reference internal" href="#prepare-audio-and-result-files">Prepare Audio and Result Files</a></li>
 <li><a class="reference internal" href="#using-the-segments-tool-in-the-gui-or-command-line">Using the “Segments” Tool in the GUI or Command Line</a></li>
 <li><a class="reference internal" href="#setting-parameters">Setting Parameters</a></li>
+<li><a class="reference internal" href="#minimum-confidence-per-species">Minimum confidence per species</a></li>
+<li><a class="reference internal" href="#naming-a-species">Naming a species</a></li>
 <li><a class="reference internal" href="#extracting-segments">Extracting Segments</a></li>
 <li><a class="reference internal" href="#using-the-review-tab-in-the-gui">Using the Review Tab in the GUI</a></li>
 <li><a class="reference internal" href="#finding-a-threshold">Finding a threshold</a></li>
