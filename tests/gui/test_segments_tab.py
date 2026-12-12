@@ -146,6 +146,183 @@ def test_a_value_the_extraction_cant_use_is_reported(monkeypatch, tmp_path, show
     )
 
 
+@pytest.mark.parametrize(
+    ("shown", "slist", "species_min_conf"),
+    [
+        (
+            {"species": ["Rotkardinal"], "per_species": True},
+            ["Rotkardinal"],
+            {"Cardinalis cardinalis": 0.5},
+        ),
+        ({"species": [], "per_species": False}, None, None),
+    ],
+    ids=["chosen", "none chosen, file not ticked"],
+)
+def test_the_chosen_species_and_their_minimums_reach_the_extraction(
+    monkeypatch, tmp_path, shown, slist, species_min_conf
+):
+    seen = {}
+    min_conf_file = tmp_path / "minimums.csv"
+    min_conf_file.write_text("Cardinalis cardinalis;0,5\n", encoding="utf-8")
+
+    def fake_segments(*args, **kwargs):
+        seen.update(kwargs)
+        return [(str(tmp_path / "a.wav"), True)]
+
+    monkeypatch.setattr(gui_segments, "segments", fake_segments)
+
+    gui_segments._extract_segments(
+        str(tmp_path),
+        str(tmp_path),
+        str(tmp_path),
+        *{**_SHOWN, "min_conf_file": str(min_conf_file), **shown}.values(),
+        progress=None,
+    )
+
+    assert (seen["slist"], seen["species_min_conf"]) == (slist, species_min_conf)
+
+
+@pytest.mark.parametrize(
+    ("content", "max_conf", "key"),
+    [
+        (None, 1.0, "segments-tab-species-min-conf-no-file-error"),
+        ("Turdus merula 0.7\n", 1.0, "segments-tab-species-min-conf-line-error"),
+        ("\n", 1.0, "segments-tab-species-min-conf-empty-error"),
+        ("Turdus merula,0.7\n", 0.6, "segments-tab-species-min-conf-above-max-error"),
+    ],
+    ids=["no file", "no separator", "no species", "minimum not below the maximum"],
+)
+def test_a_file_of_minimums_the_extraction_cant_use_is_reported(
+    monkeypatch, tmp_path, content, max_conf, key
+):
+    monkeypatch.setattr(
+        gui_segments, "segments", lambda *a, **k: pytest.fail("extraction ran")
+    )
+    min_conf_file = None
+
+    if content is not None:
+        min_conf_file = tmp_path / "minimums.csv"
+        min_conf_file.write_text(content, encoding="utf-8")
+
+    shown = {"max_conf": max_conf, "per_species": True, "min_conf_file": min_conf_file}
+
+    with pytest.raises(gr.Error) as raised:
+        gui_segments._extract_segments(
+            str(tmp_path),
+            str(tmp_path),
+            str(tmp_path),
+            *{**_SHOWN, **shown}.values(),
+            progress=None,
+        )
+
+    assert raised.value.message == loc.LANGUAGE_LOOKUP[key].format(
+        line=1, text="Turdus merula 0.7", species="Turdus merula", min_conf="0.7"
+    )
+
+
+def _unfound(source):
+    from birdnet_analyzer.segments import utils as segments_utils
+
+    segments_utils.logger.warning(
+        "", extra={segments_utils.UNFOUND_SPECIES: (source, ["Amsel", "Star"])}
+    )
+
+
+def _without_segments():
+    from birdnet_analyzer.segments import utils as segments_utils
+
+    segments_utils.logger.warning(
+        "", extra={segments_utils.SPECIES_WITHOUT_SEGMENTS: [("Amsel", 0.7)]}
+    )
+
+
+def _none_found():
+    from birdnet_analyzer.segments import utils as segments_utils
+
+    raise segments_utils.SpeciesNotFound("species_min_conf", ["Amsel", "Star"])
+
+
+@pytest.mark.parametrize(
+    ("extraction", "key", "species"),
+    [
+        (lambda: _unfound("slist"), "segments-tab-species-not-in-results", None),
+        (
+            lambda: _unfound("species_min_conf"),
+            "segments-tab-species-min-conf-not-in-results",
+            None,
+        ),
+        (
+            _without_segments,
+            "segments-tab-species-without-segments-warning",
+            "Amsel (0.7-1)",
+        ),
+        (_none_found, "segments-tab-species-min-conf-not-in-results", None),
+    ],
+    ids=["chosen", "minimum", "no detections", "none of the minimums"],
+)
+def test_what_the_extraction_reports_about_named_species_is_shown_in_the_gui_language(
+    monkeypatch, tmp_path, extraction, key, species
+):
+    shown = []
+    monkeypatch.setattr(gr, "Warning", lambda message, **_: shown.append(message))
+
+    def fake_segments(*args, **kwargs):
+        extraction()
+        return [(str(tmp_path / "a.wav"), True)]
+
+    monkeypatch.setattr(gui_segments, "segments", fake_segments)
+
+    try:
+        gui_segments._extract_segments(
+            str(tmp_path),
+            str(tmp_path),
+            str(tmp_path),
+            *_SHOWN.values(),
+            progress=None,
+        )
+    except gr.Error as e:
+        shown.append(e.message)
+
+    assert shown == [loc.localize(key).format(species=species or "Amsel, Star")]
+
+
+def test_the_species_of_the_results_are_listed_with_what_the_file_names_there(
+    tmp_path,
+):
+    results = tmp_path / "results"
+    results.mkdir()
+    audio = tmp_path / "rec.wav"
+    (results / "BirdNET_SelectionTable.txt").write_text(
+        "Selection\tBegin Time (s)\tEnd Time (s)\tCommon Name\tScientific Name\t"
+        "Confidence\tFile Offset (s)\tBegin Path\n"
+        f"1\t0\t3\tRotkardinal\tCardinalis cardinalis\t0.5\t0\t{audio}\n"
+        f"2\t3\t6\tBlauhäher\tCyanocitta cristata\t0.5\t3\t{audio}\n",
+        encoding="utf-8",
+    )
+    min_conf_file = tmp_path / "minimums.csv"
+    min_conf_file.write_text(
+        "Cardinalis cardinalis,0.5\nTurdus merula,0.7\n", encoding="utf-8"
+    )
+
+    species, _, table = gui_segments._list_species(
+        str(tmp_path), str(results), ["Rotkardinal", "Amsel"], str(min_conf_file)
+    )
+
+    assert species["choices"] == [
+        ("Blauhäher (Cyanocitta cristata)", "Blauhäher"),
+        ("Rotkardinal (Cardinalis cardinalis)", "Rotkardinal"),
+    ]
+    assert species["value"] == ["Rotkardinal"]
+    assert table["value"] == [
+        ["Cardinalis cardinalis", "0.5", "Rotkardinal"],
+        [
+            "Turdus merula",
+            "0.7",
+            loc.localize("segments-tab-species-min-conf-not-found"),
+        ],
+    ]
+
+
 def _extract_through_gradio(monkeypatch, tmp_path, shown):
     from gradio.state_holder import SessionState
 
