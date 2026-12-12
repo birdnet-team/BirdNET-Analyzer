@@ -43,11 +43,17 @@ The database will be created in the selected folder, which then contains two fil
     - 'hoplite.sqlite'
     - 'usearch.index'
 
+Each recording is added as soon as its embeddings are computed, and the database is saved from time to time and when the extraction ends or is stopped.
+An extraction that stops therefore keeps the recordings it has finished; after a crash or a power cut, those since the last save are missing.
+Running it again analyses every recording once more but adds only the segments the database does not hold yet.
+
+Searching or exporting a database while an extraction adds to it can stop the extraction with an error (seen on Windows). Run it again afterwards.
+
 2.1. File output
 ^^^^^^^^^^^^^^^^^^^
 
 If you want to process the embeddings as a file, check **Enable file output**. After the extraction, all embeddings of the database are then also written to a CSV file, ``embeddings.csv`` in the database folder unless you select another file.
-Each row holds the path of the audio file relative to the folder that holds the input directory, the start and end of the segment in seconds and the embedding.
+Each row holds the path of the audio file relative to the folder that holds the input directory, the start and end of the segment in seconds and the embedding; the rows are sorted by path and start.
 
 3. Searching your database
 -------------------------------------------------

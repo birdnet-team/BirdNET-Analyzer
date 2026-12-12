@@ -1,6 +1,7 @@
 import inspect
 import os
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -30,7 +31,7 @@ def embeddings_calls(monkeypatch, made_up_inputs):
     return calls
 
 
-def _run(db_directory, fmin=200, fmax=9000):
+def _run(db_directory, fmin=200, fmax=9000, progress=None):
     return gui_embeddings.run_embeddings(
         input_path="recordings",
         db_directory=db_directory,
@@ -43,8 +44,18 @@ def _run(db_directory, fmin=200, fmax=9000):
         fmin=fmin,
         fmax=fmax,
         file_output=None,
-        progress=None,
+        progress=progress,
     )
+
+
+def test_the_progress_bar_follows_the_segments_of_the_run(embeddings_calls, tmp_path):
+    shown = []
+
+    _run(str(tmp_path / "new_db"), progress=lambda *a, **k: shown.append(a[0]))
+    [(_, kwargs)] = embeddings_calls
+    kwargs["on_update"](SimpleNamespace(processed_segments=3, total_segments=12))
+
+    assert shown == [(3, 12)]
 
 
 def test_a_new_database_is_built_with_the_tabs_settings(embeddings_calls, tmp_path):
@@ -64,6 +75,7 @@ def test_a_new_database_is_built_with_the_tabs_settings(embeddings_calls, tmp_pa
                 "fmin": 200,
                 "fmax": 9000,
                 "file_output": None,
+                "on_update": None,
             },
         )
     ]
