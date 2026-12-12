@@ -8,7 +8,6 @@ selected classes or recordings.
 """
 
 import argparse
-import json
 import logging
 import os
 import typing
@@ -236,23 +235,6 @@ def _columns(kind: str, path: str, given: dict | None) -> dict[str, str | None]:
     return {**detected, **(given or {})}
 
 
-def _columns_arg(value: str) -> dict[str, str | None]:
-    """argparse type for ``--columns_*``: a JSON object of column names."""
-    try:
-        columns = json.loads(value)
-    except json.JSONDecodeError as e:
-        raise argparse.ArgumentTypeError(f"not valid JSON: {e}") from e
-
-    if not isinstance(columns, dict) or not all(
-        column is None or isinstance(column, str) for column in columns.values()
-    ):
-        raise argparse.ArgumentTypeError(
-            'must be a JSON object of column names, such as {"Class": "Species"}'
-        )
-
-    return columns
-
-
 def _threshold_arg(value: str) -> float:
     """argparse type for ``--threshold``: a float strictly between 0 and 1.
 
@@ -274,7 +256,7 @@ def _threshold_arg(value: str) -> float:
 
 def evaluation_parser():
     """Build the argument parser for the evaluation CLI."""
-    from birdnet_analyzer.cli import verbosity_args
+    from birdnet_analyzer.cli import columns_arg, verbosity_args
 
     parser = argparse.ArgumentParser(
         description="Evaluate BirdNET predictions against annotations",
@@ -310,14 +292,14 @@ def evaluation_parser():
     )
     parser.add_argument(
         "--columns_annotations",
-        type=_columns_arg,
+        type=columns_arg,
         help='JSON object naming the annotation tables\' column for "Start Time", '
         '"End Time", "Class", "Recording" and "Duration"; the fields it leaves out '
         "are detected from the tables' headers, null means no column",
     )
     parser.add_argument(
         "--columns_predictions",
-        type=_columns_arg,
+        type=columns_arg,
         help='JSON object naming the prediction tables\' column for "Start Time", '
         '"End Time", "Class", "Confidence", "Recording" and "Duration"; the fields it '
         "leaves out are detected from the tables' headers, null means no column",

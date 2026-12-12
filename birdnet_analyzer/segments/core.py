@@ -10,6 +10,53 @@ def _extract_segments_wrapper(entry, output, seg_length, audio_speed):
     cut_segments(entry[0], output, seg_length, entry[1], audio_speed=audio_speed)
 
 
+def _cut_training_segments_wrapper(entry, output):
+    from birdnet_analyzer.segments.annotations import cut_training_segments
+
+    cut_training_segments(entry[0], output, *entry[1:])
+
+
+def _cut_all(cut, jobs, threads, on_update) -> list[tuple[str, bool]]:
+    """Runs ``cut`` on each job, whose first item is the path of its recording."""
+    import concurrent.futures
+
+    from birdnet_analyzer.segments.utils import CutError, report
+
+    result_list: list[tuple[str, bool]] = []
+
+    if threads < 2:
+        for i, job in enumerate(jobs, start=1):
+            if on_update is not None:
+                on_update((i, len(jobs)))
+
+            try:
+                cut(job)
+            except CutError as error:
+                report(error)
+                result_list.append((job[0], False))
+            else:
+                result_list.append((job[0], True))
+
+        return result_list
+
+    with concurrent.futures.ProcessPoolExecutor(max_workers=threads) as executor:
+        futures = {executor.submit(cut, job): job[0] for job in jobs}
+
+        for i, f in enumerate(concurrent.futures.as_completed(futures), start=1):
+            if on_update is not None:
+                on_update((i, len(jobs)))
+
+            try:
+                f.result()
+            except CutError as error:
+                report(error)
+                result_list.append((futures[f], False))
+            else:
+                result_list.append((futures[f], True))
+
+    return result_list
+
+
 def _read_slist(slist: str | os.PathLike | Collection[str]) -> list[str]:
     if not isinstance(slist, str | os.PathLike):
         return list(slist)
@@ -235,3 +282,109 @@ def segments(
                     result_list.append((futures[f], True))
 
     return result_list
+
+
+def training_segments(
+    audio_input: str,
+    annotations: str,
+    output: str,
+    *,
+    columns: Mapping[str, str | None] | None = None,
+    audio_speed: float = 1.0,
+    non_event_segments: int = 0,
+    threads: int = 1,
+    on_update: Callable[[tuple[int, int]], None] | None = None,
+) -> list[tuple[str, bool]]:
+    """
+    Cuts training data for a custom classifier out of annotated recordings.
+
+    The annotations of a recording that overlap or are less than one segment apart
+    form a stretch. A segment is as long as a training sample, 3 seconds at the audio
+    speed: 3 seconds of the recording at speed 1, 0.3 seconds at speed 0.1. The fewest
+    segments that cover a stretch are laid end to end, centred on it and cut off at
+    the start and the end of the recording. A segment gets the class of each
+    annotation it holds half of, or a sixth of its own length of (0.5 seconds at
+    speed 1). Each segment with a class is saved in the folder of its classes, sorted
+    and separated by commas, as the training reads multi-label data, named after its
+    recording and its start and end in seconds. The files are mono and keep the
+    sample rate of the recording, so the training applies the audio speed, which has
+    to be the same there.
+
+    Args:
+        audio_input (str): The folder of the recordings, searched recursively. A
+            recording's annotations are matched to the audio file of its name,
+            ignoring case.
+        annotations (str): An annotation table, or a folder searched recursively for
+            them (.txt, .csv): Raven selection tables or other tables with a begin,
+            an end and a class column, read as the evaluation reads annotations. A
+            row belongs to the recording its recording column names, such as Raven's
+            "Begin File", or else to the one its table is named after. A table
+            without rows marks a recording without calls.
+        output (str): The folder of the training data. It must not hold class
+            folders with audio files.
+        columns (Mapping[str, str | None] | None, optional): The column of
+            "Start Time", "End Time", "Class" and "Recording", for those that are not
+            detected from the tables' headers. Defaults to None.
+        audio_speed (float, optional): The audio speed the classifier is trained
+            with. Defaults to 1.0.
+        non_event_segments (int, optional): The most segments without annotations
+            to save in the folder "Noise" as non-event data, picked at random from
+            all those that overlap no annotation and no other segment. Only right if
+            every call in the recordings is annotated. Defaults to 0.
+        threads (int, optional): Number of CPU threads to cut with. Defaults to 1.
+        on_update (Callable[[tuple[int, int]], None] | None, optional): Called with
+            ``(i, n_files)`` as the recordings are cut. Defaults to None.
+
+    Raises:
+        ValueError: If audio_speed is not above 0 or non_event_segments is not a
+            whole number of at least 0.
+        birdnet_analyzer.segments.annotations.AnnotationColumnError: If the tables
+            have no column for the begin, the end or the class.
+        birdnet_analyzer.segments.annotations.TrainingDataExistsError: If the output
+            folder already holds class folders with audio files.
+        birdnet_analyzer.evaluation.errors.EvaluationInputError: If there are no
+            tables, or a time in them is not a number.
+
+    Returns:
+        list[tuple[str, bool]]: Each recording with segments, and whether they were
+        saved.
+    """
+    if not audio_speed > 0:
+        raise ValueError(f"The audio speed must be above 0, not {audio_speed:g}.")
+
+    if isinstance(non_event_segments, bool) or non_event_segments != int(
+        non_event_segments
+    ):
+        raise ValueError(
+            "The number of non-event segments must be a whole number, not "
+            f"{non_event_segments}."
+        )
+
+    if non_event_segments < 0:
+        raise ValueError(
+            "The number of non-event segments must be at least 0, not "
+            f"{non_event_segments}."
+        )
+
+    import functools
+
+    from birdnet_analyzer.segments.annotations import plan
+
+    planned = plan(
+        audio_input,
+        annotations,
+        output,
+        columns=columns,
+        audio_speed=audio_speed,
+        non_event_segments=int(non_event_segments),
+    )
+
+    return [(path, False) for path in planned.unreadable] + _cut_all(
+        functools.partial(_cut_training_segments_wrapper, output=output),
+        [
+            (path, planned.names[path], segments)
+            for path, segments in planned.segments.items()
+        ],
+        threads,
+        on_update,
+    )

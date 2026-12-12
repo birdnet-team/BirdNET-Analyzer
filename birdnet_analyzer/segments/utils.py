@@ -842,15 +842,16 @@ _LEAD_IN_S = 1.0
 
 
 class _Recording:
-    """Reads parts of a recording at ``sample_rate``, sped up by ``speed``.
+    """Reads parts of a recording at ``sample_rate``, or at its own rate if that is
+    None, sped up by ``speed``.
 
     The memory in use does not grow with the length of the recording.
     """
 
-    def __init__(self, path: str, sample_rate: int, speed: float):
-        self._sample_rate = sample_rate
+    def __init__(self, path: str, sample_rate: int | None, speed: float):
         self._speed = speed
         self._file = audio.open_recording(path)
+        self.sample_rate = sample_rate or self._file.samplerate
 
     def read(self, start: float, end: float) -> np.ndarray:
         """The signal between two times of the recording, in seconds."""
@@ -864,7 +865,7 @@ class _Recording:
             always_2d=True,
         )[lead_in:].mean(axis=1)
 
-        return audio.resample(sig, int(rate * self._speed), self._sample_rate)
+        return audio.resample(sig, int(rate * self._speed), self.sample_rate)
 
     def close(self) -> None:
         self._file.close()

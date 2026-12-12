@@ -138,6 +138,41 @@ def _classes(labels: pd.Series) -> tuple[str, ...]:
     return tuple(sorted(label for label in labels.unique() if pd.notna(label)))
 
 
+def shift_sequence_times(table: pd.DataFrame, columns: Sequence[str | None]) -> None:
+    """Makes the times of a file-sequence table count from each recording's start.
+
+    BirdNET's combined table and a Raven file sequence count ``Begin Time (s)`` from
+    the start of the first file; ``File Offset (s)`` is the time in the file.
+
+    Args:
+        table: The table, changed in place.
+        columns: The columns of the times to shift.
+    """
+    if not {"Begin Time (s)", "File Offset (s)"} <= set(table.columns):
+        return
+
+    shift = (
+        (
+            pd.to_numeric(table["Begin Time (s)"], errors="coerce")
+            - pd.to_numeric(table["File Offset (s)"], errors="coerce")
+        )
+        .fillna(0)
+        .to_numpy()
+    )
+    shifted = shift != 0
+
+    if not shifted.any():
+        return
+
+    for column in columns:
+        if column != "File Offset (s)" and column in table.columns:
+            times = table[column].to_numpy(dtype=float, copy=True)
+            # Rounded so the times equal those in the per-recording tables, not
+            # just up to the float error of the subtraction.
+            times[shifted] = np.round(times[shifted] - shift[shifted], 9)
+            table[column] = times
+
+
 class DataProcessor:
     """
     Processor for handling and transforming sample data with annotations and
@@ -531,7 +566,13 @@ class DataProcessor:
     def _prepared(self, table: pd.DataFrame, prediction: bool) -> pd.DataFrame:
         """A side's rows with per-recording times and mapped, cleaned class labels."""
         table = table.copy()
-        self._shift_sequence_times(table, prediction)
+        shift_sequence_times(
+            table,
+            [
+                self.get_column_name(field, prediction=prediction)
+                for field in ("Start Time", "End Time")
+            ],
+        )
 
         column = self.get_column_name("Class", prediction=prediction)
         mapping = self.class_mapping or {}
@@ -540,37 +581,6 @@ class DataProcessor:
         table[column] = table[column].map(_normalized_label)
 
         return table
-
-    def _shift_sequence_times(self, table: pd.DataFrame, prediction: bool) -> None:
-        """Makes the times of a file-sequence table count from each recording's start.
-
-        BirdNET's combined table and a Raven file sequence count ``Begin Time (s)``
-        from the start of the first file; ``File Offset (s)`` is the time in the file.
-        """
-        if not {"Begin Time (s)", "File Offset (s)"} <= set(table.columns):
-            return
-
-        shift = (
-            (
-                pd.to_numeric(table["Begin Time (s)"], errors="coerce")
-                - pd.to_numeric(table["File Offset (s)"], errors="coerce")
-            )
-            .fillna(0)
-            .to_numpy()
-        )
-        shifted = shift != 0
-
-        if not shifted.any():
-            return
-
-        for field in ("Start Time", "End Time"):
-            column = self.get_column_name(field, prediction=prediction)
-            if column != "File Offset (s)" and column in table.columns:
-                times = table[column].to_numpy(dtype=float, copy=True)
-                # Rounded so the times equal those in the per-recording tables, not
-                # just up to the float error of the subtraction.
-                times[shifted] = np.round(times[shifted] - shift[shifted], 9)
-                table[column] = times
 
     def _recordings_of(
         self, side: str, table: pd.DataFrame

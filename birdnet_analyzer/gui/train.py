@@ -1,6 +1,7 @@
 import contextlib
 import multiprocessing
 import os
+from functools import partial
 from html import escape
 from pathlib import Path
 
@@ -94,6 +95,223 @@ def _refusal_note(error) -> dict:
     reason = _explained(error) or escape(str(error), quote=False)
 
     return gr.update(value=f"**{prefix}** {reason}", visible=True)
+
+
+def _training_data_shown(folder: str, test_dir: str | None) -> tuple:
+    """The refusal note and class tables of a training data folder."""
+    recordings = folders.recordings_per_folder(folder)
+    test_table = gr.skip()
+
+    if test_dir:
+        # The test folder can be gone since it was picked.
+        with contextlib.suppress(OSError):
+            test_table = _shown(folders.classes_of_test_data(test_dir, folder))
+
+    return (
+        _refusal_note(folders.training_refusal(folder, recordings)),
+        _shown(folders.training_classes(recordings)),
+        test_table,
+    )
+
+
+_LISTED = 10
+
+
+def _listing(names) -> str:
+    names = [str(name) for name in names]
+    shown = ", ".join(names[:_LISTED])
+
+    if len(names) > _LISTED:
+        shown += " " + loc.localize("eval-tab-names-more").format(
+            n=len(names) - _LISTED
+        )
+
+    return escape(shown, quote=False)
+
+
+def _annotation_warnings() -> dict:
+    from birdnet_analyzer.segments import annotations
+
+    def text(key, **values):
+        return loc.localize(f"training-tab-annotations-{key}-warning").format(**values)
+
+    return {
+        annotations.SKIPPED_TABLES: lambda files: text(
+            "skipped-tables", files=_listing(files)
+        ),
+        annotations.RESULTS_AS_ANNOTATIONS: lambda column: text(
+            "results", column=escape(column, quote=False)
+        ),
+        annotations.RECORDINGS_WITHOUT_AUDIO: lambda recordings: text(
+            "without-audio", recordings=_listing(recordings)
+        ),
+        annotations.DROPPED_ANNOTATIONS: lambda dropped: text(
+            f"dropped-{dropped[0].replace('_', '-')}", count=dropped[1]
+        ),
+        annotations.RENAMED_CLASSES: lambda renamed: text(
+            "renamed",
+            classes=_listing(f"{name} -> {label}" for name, label in renamed),
+        ),
+    }
+
+
+def _annotation_error(error) -> str | None:
+    """The text of an extraction error in the language of the GUI, if it has one."""
+    from birdnet_analyzer.evaluation.errors import EvaluationInputError
+    from birdnet_analyzer.segments.annotations import (
+        AnnotationColumnError,
+        TrainingDataExistsError,
+    )
+
+    if isinstance(error, AnnotationColumnError):
+        key = "class-column" if error.field == "Class" else "time-columns"
+
+        return loc.localize(f"training-tab-annotations-no-{key}-error").format(
+            columns=_listing(error.available) or "-"
+        )
+
+    if isinstance(error, TrainingDataExistsError):
+        return loc.localize("training-tab-annotations-output-not-empty-error").format(
+            path=escape(error.output, quote=False), count=error.count
+        )
+
+    if isinstance(error, EvaluationInputError):
+        if error.code == "no-tables":
+            return loc.localize("eval-tab-status-no-annotation-tables")
+
+        if error.code == "not-a-number":
+            return loc.localize("eval-tab-error-not-a-number").format(
+                **{
+                    field: escape(str(error.details[field]), quote=False)
+                    for field in ("file", "row", "column", "value")
+                }
+            )
+
+    return None
+
+
+@gu.gui_runtime_error_handler
+def _folder_picked(state_key):
+    folder = gu.select_folder(state_key=state_key)
+
+    return (folder, folder) if folder else (gr.skip(), gr.skip())
+
+
+@gu.gui_runtime_error_handler
+def select_annotation_tables():
+    """The chosen folder of annotation tables, with its columns to choose the class
+    column from."""
+    from birdnet_analyzer.evaluation.preprocessing.utils import (
+        detect_columns,
+        table_columns,
+    )
+
+    folder = gu.select_folder(state_key="train-annotations-dir")
+
+    if not folder:
+        return gr.skip(), gr.skip(), gr.skip()
+
+    columns = table_columns(folder)
+
+    return (
+        folder,
+        folder,
+        gr.update(
+            choices=columns, value=detect_columns("annotation", columns)["Class"]
+        ),
+    )
+
+
+@gu.gui_runtime_error_handler
+def extract_training_data(
+    audio_dir,
+    tables_dir,
+    class_column,
+    output_dir,
+    non_event_segments,
+    audio_speed,
+    threads,
+    test_dir,
+    cache_mode,
+    progress=gr.Progress(),
+):
+    """Cuts training data out of annotated recordings and makes it the training data.
+
+    Returns:
+        The training data folder for its state and textbox, the refusal note and the
+        class tables.
+    """
+    from contextlib import ExitStack
+
+    from birdnet_analyzer.segments import annotations
+    from birdnet_analyzer.segments.core import training_segments
+
+    gu.validate(audio_dir, loc.localize("validation-no-audio-directory-selected"))
+    gu.validate(
+        tables_dir, loc.localize("training-tab-annotations-no-tables-directory-error")
+    )
+    gu.validate(output_dir, loc.localize("training-tab-annotations-no-output-error"))
+
+    for path in (audio_dir, tables_dir):
+        gu.validate_exists(path)
+
+    gu.validate(
+        non_event_segments is not None
+        and non_event_segments >= 0
+        and non_event_segments == int(non_event_segments),
+        loc.localize("training-tab-annotations-non-event-error"),
+    )
+
+    def on_update(info):
+        if progress is not None:
+            progress(
+                info[0],
+                total=info[1],
+                desc=f"{loc.localize('progress-extracting-segments')} ...",
+            )
+
+    with ExitStack() as stack:
+        for attribute, text in _annotation_warnings().items():
+            stack.enter_context(gu.warnings_shown(annotations.logger, attribute, text))
+
+        try:
+            result = training_segments(
+                audio_dir,
+                tables_dir,
+                output_dir,
+                columns={"Class": class_column} if class_column else None,
+                audio_speed=gu.slider_to_value(audio_speed),
+                non_event_segments=int(non_event_segments),
+                threads=max(1, int(threads or 1)),
+                on_update=on_update,
+            )
+        except ValueError as e:
+            text = _annotation_error(e)
+
+            if text is None:
+                raise
+
+            raise gr.Error(text) from None
+
+    if not result:
+        raise gr.Error(loc.localize("training-tab-annotations-nothing-extracted-error"))
+
+    failed = [path for path, done in result if not done]
+
+    if failed:
+        gr.Warning(
+            loc.localize("training-tab-annotations-failed-warning").format(
+                files=_listing(os.path.relpath(path, audio_dir) for path in failed)
+            ),
+            duration=None,
+        )
+
+    refusal, table, test_table = _training_data_shown(output_dir, test_dir)
+
+    if cache_mode == "load":
+        refusal, table = (gr.update(visible=False),) * 2
+
+    return output_dir, output_dir, refusal, table, test_table
 
 
 @gu.gui_runtime_error_handler
@@ -284,6 +502,83 @@ def build_train_tab() -> None:
             params_button_label=loc.localize("presets-load-train-params-button-label"),
         )
 
+        with gr.Accordion(
+            loc.localize("training-tab-annotations-accordion-label"), open=False
+        ):
+            gr.Markdown(loc.localize("training-tab-annotations-info"))
+            annotated_audio_state = gr.State()
+            annotation_tables_state = gr.State()
+            annotation_output_state = gr.State()
+            picked_folders = []
+
+            for button_key, placeholder_key, folder_state, picker in (
+                (
+                    "segments-tab-select-audio-input-directory-button-label",
+                    "segments-tab-select-audio-input-directory-textbox-placeholder",
+                    annotated_audio_state,
+                    "train-annotated-audio-dir",
+                ),
+                (
+                    "eval-tab-annotation-selection-button-label",
+                    "eval-tab-annotation-selection-textbox-placeholder",
+                    annotation_tables_state,
+                    None,
+                ),
+                (
+                    "segments-tab-output-selection-button-label",
+                    "training-tab-annotations-output-textbox-placeholder",
+                    annotation_output_state,
+                    "train-annotations-output-dir",
+                ),
+            ):
+                with gr.Group(), gr.Row(equal_height=True):
+                    button = gr.Button(loc.localize(button_key), variant="primary")
+                    textbox = gu.PathTextbox(
+                        show_label=False,
+                        interactive=False,
+                        placeholder=loc.localize(placeholder_key),
+                        scale=3,
+                        max_lines=1,
+                        rtl=True,
+                        elem_classes="path-textbox",
+                    )
+                picked_folders.append((button, textbox, folder_state, picker))
+
+            # Not persisted: the choices belong to the annotation folder, which is not.
+            class_column_dropdown = gr.Dropdown(
+                choices=[],
+                value=None,
+                label=loc.localize("training-tab-annotations-class-column-label"),
+                info=loc.localize("training-tab-annotations-class-column-info"),
+                interactive=True,
+            )
+            # No minimum: gradio would refuse other values in English.
+            non_event_number = state.persist(
+                "non_event_segments_number",
+                gr.Number,
+                value=0,
+                label=loc.localize("training-tab-annotations-non-event-label"),
+                info=loc.localize("training-tab-annotations-non-event-info"),
+            )
+            extract_button = gr.Button(
+                loc.localize("training-tab-annotations-extract-button-label"),
+                variant="primary",
+            )
+
+        for button, textbox, folder_state, picker in picked_folders:
+            if picker is None:
+                button.click(
+                    select_annotation_tables,
+                    outputs=[folder_state, textbox, class_column_dropdown],
+                    show_progress="hidden",
+                )
+            else:
+                button.click(
+                    partial(_folder_picked, state_key=picker),
+                    outputs=[folder_state, textbox],
+                    show_progress="hidden",
+                )
+
         with gr.Group(), gr.Row(equal_height=True):
             select_directory_btn = gr.Button(
                 loc.localize("training-tab-input-selection-button-label"),
@@ -332,21 +627,7 @@ def build_train_tab() -> None:
             if not folder:
                 return gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.skip()
 
-            recordings = folders.recordings_per_folder(folder)
-            test_table = gr.skip()
-
-            if test_dir:
-                # The test folder can be gone since it was picked.
-                with contextlib.suppress(OSError):
-                    test_table = _shown(folders.classes_of_test_data(test_dir, folder))
-
-            return (
-                folder,
-                folder,
-                _refusal_note(folders.training_refusal(folder, recordings)),
-                _shown(folders.training_classes(recordings)),
-                test_table,
-            )
+            return folder, folder, *_training_data_shown(folder, test_dir)
 
         @gu.gui_runtime_error_handler
         def select_test_data(data_dir):
@@ -874,6 +1155,28 @@ def build_train_tab() -> None:
             ],
             outputs=[train_history_plot, metrics_table],
         ).then(**refresh_download_note)
+
+        extract_button.click(
+            extract_training_data,
+            inputs=[
+                annotated_audio_state,
+                annotation_tables_state,
+                class_column_dropdown,
+                annotation_output_state,
+                non_event_number,
+                audio_speed_slider,
+                threads_number,
+                test_data_dir_state,
+                cache_mode,
+            ],
+            outputs=[
+                input_directory_state,
+                selected_input_textbox,
+                refusal_note,
+                directory_input,
+                test_directory_input,
+            ],
+        )
 
         preset_controls.wire(state)
 
