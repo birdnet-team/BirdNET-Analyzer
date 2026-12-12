@@ -591,3 +591,112 @@ def test_a_failing_folder_listing_is_logged_and_shown(
         handler(train.build_train_tab, "select_training_data")(None)
 
     assert len(logged) == 1
+
+
+def _annotated(tmp_path, rows, class_column="Species", name="rec"):
+    import soundfile as sf
+
+    (tmp_path / "audio").mkdir(exist_ok=True)
+    (tmp_path / "tables").mkdir(exist_ok=True)
+    sf.write(tmp_path / "audio" / "rec.wav", np.zeros(32000 * 30), 32000)
+    lines = [f"Begin Time (s)\tEnd Time (s)\t{class_column}"]
+    lines += [f"{begin}\t{end}\t{label}" for begin, end, label in rows]
+    (tmp_path / "tables" / f"{name}.Table.1.selections.txt").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+def _extract(tmp_path, **overrides):
+    arguments = {
+        "audio_dir": str(tmp_path / "audio"),
+        "tables_dir": str(tmp_path / "tables"),
+        "class_column": None,
+        "output_dir": str(tmp_path / "train"),
+        "non_event_segments": 0,
+        "audio_speed": 1,
+        "threads": 1,
+        "test_dir": None,
+        "cache_mode": "none",
+        "progress": None,
+    }
+
+    return train.extract_training_data(**{**arguments, **overrides})
+
+
+def test_training_data_extracted_in_the_tab_becomes_the_training_data(appdir, tmp_path):
+    _annotated(tmp_path, [(1, 2, "A"), (8, 9, "A"), (15, 16, "B"), (22, 23, "B")])
+
+    folder, shown, refusal, table, _ = _extract(tmp_path, non_event_segments=2)
+
+    background = loc.localize("training-tab-classes-note-background")
+    assert folder == shown == str(tmp_path / "train")
+    assert refusal["value"] == ""
+    assert table["value"] == [["A", 2, ""], ["B", 2, ""], ["Noise", 2, background]]
+
+
+@pytest.mark.parametrize(
+    ("rows", "class_column", "name", "key", "fields"),
+    [
+        (
+            [(1, 2, "A"), (8, 9, "A")],
+            "Species",
+            "ghost",
+            "training-tab-annotations-without-audio-warning",
+            {"recordings": "ghost"},
+        ),
+        (
+            [(1, 2, ""), (8, 9, "A"), (15, 16, "A")],
+            "Species",
+            "rec",
+            "training-tab-annotations-dropped-class-warning",
+            {"count": 1},
+        ),
+        (
+            [(1, 2, "A")],
+            "Notes",
+            "rec",
+            "training-tab-annotations-no-class-column-error",
+            {"columns": "Begin Time (s), End Time (s), Notes"},
+        ),
+    ],
+    ids=["no audio", "no class", "no class column"],
+)
+def test_what_the_extraction_leaves_out_is_shown_in_the_gui_language(
+    appdir, monkeypatch, tmp_path, rows, class_column, name, key, fields
+):
+    shown = []
+    monkeypatch.setattr(gr, "Warning", lambda message, **_: shown.append(message))
+    _annotated(tmp_path, rows, class_column, name)
+
+    try:
+        _extract(tmp_path)
+    except gr.Error as e:
+        shown.append(e.message)
+
+    assert loc.localize(key).format(**fields) in shown
+
+
+def test_picked_annotation_tables_offer_their_columns_with_the_class_column_chosen(
+    appdir, monkeypatch, tmp_path
+):
+    _annotated(tmp_path, [(1, 2, "A")], class_column="Species\tCall type")
+    monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path / "tables"))
+
+    folder, shown, columns = train.select_annotation_tables()
+
+    assert folder == shown == str(tmp_path / "tables")
+    assert columns == gr.update(
+        choices=["Begin Time (s)", "End Time (s)", "Species", "Call type"],
+        value="Species",
+    )
+
+
+def test_the_extraction_cuts_at_the_audio_speed_and_threads_of_the_tab(appdir):
+    with gr.Blocks() as demo:
+        train.build_train_tab()
+
+    (event,) = (e for e in demo.fns.values() if e.fn is train.extract_training_data)
+    speed = _persisted(gr.Slider, "training-tab-audio-speed-slider-label")
+    threads = _persisted(gr.Number, "training-tab-threads-number-label")
+
+    assert event.inputs[5:7] == [speed, threads]

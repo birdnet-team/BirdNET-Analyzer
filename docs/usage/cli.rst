@@ -108,6 +108,13 @@ birdnet_analyzer.segments
    After the analysis, run ``birdnet_analyzer.segments`` to extract short audio segments for species detections to verify results.
    This way, it might be easier to review results instead of loading hundreds of result files manually.
 
+   With ``--annotations``, it cuts training data for a custom classifier out of annotated recordings instead, as described in :ref:`training-annotations`:
+
+   .. code:: bash
+
+      python -m birdnet_analyzer.segments recordings/ --annotations selection_tables/ -o train_data/ --non_event_segments 200
+      python -m birdnet_analyzer.train train_data/ -o checkpoints/custom/Custom_Classifier.tflite
+
 .. _cli-species:
 
 birdnet_analyzer.species
