@@ -1,5 +1,6 @@
 import logging
 import os
+import unicodedata
 from collections import Counter
 from unittest.mock import patch
 
@@ -778,6 +779,7 @@ _IN_GERMAN = {"Rotkardinal", "Wanderdrossel"}
     ("table", "slist", "cut"),
     [
         (_raven_3_0, _BY_LABEL_AND_NAME, _IN_GERMAN),
+        (_raven_3_0, [unicodedata.normalize("NFD", "Blauhäher")], {"Blauhäher"}),
         (_raven_2_4, _BY_LABEL_AND_NAME, _IN_GERMAN),
         (_csv, _BY_LABEL_AND_NAME, _IN_GERMAN),
         (
@@ -791,6 +793,7 @@ _IN_GERMAN = {"Rotkardinal", "Wanderdrossel"}
     ],
     ids=[
         "raven 3.0",
+        "raven 3.0, umlaut written decomposed",
         "raven 2.4",
         "csv",
         "kaleidoscope 2.x",
@@ -836,8 +839,8 @@ def test_a_minimum_named_by_the_scientific_name_also_holds_in_tables_without_it(
 
     result = parse_files(
         [
-            {"audio": raven_audio, "result": str(raven)},
             {"audio": kaleidoscope_audio, "result": str(kaleidoscope)},
+            {"audio": raven_audio, "result": str(raven)},
         ],
         species_min_conf={"Cardinalis cardinalis": 0.8},
     )
