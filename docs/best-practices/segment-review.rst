@@ -50,7 +50,7 @@ The GUI and command line tool allow you to set various parameters to customize t
 Minimum confidence per species
 ------------------------------
 
-The file holds one species on each line: the species, a comma, semicolon or tab, and its minimum confidence, a number from 0 to below 1 with a decimal point or a decimal comma. A species in double quotes may contain the separator. Blank lines are skipped. A line without a minimum confidence, a header line too, is refused with its number, and so is a species that the file names twice with different minimums. For example:
+The file is UTF-8 text (in a spreadsheet program, save it as "CSV UTF-8") and holds one species on each line: the species, a comma, semicolon or tab, and its minimum confidence, a number from 0 to below 1 with a decimal point or a decimal comma. A species in double quotes may contain the separator. Blank lines are skipped. A line without a minimum confidence, a header line too, is refused with its number, and so is a species that the file names twice with different minimums. For example:
 
 .. code-block:: text
 
@@ -63,13 +63,13 @@ A species of the file gets its own minimum confidence instead of the general one
 Naming a species
 ----------------
 
-A species list or the file of minimum confidences names a species by its ``Scientific name_Common name`` label, as in the species lists of the analysis, by its scientific name or by its common name, regardless of case. The segments tool compares these names with the names in the result files:
+A species list or the file of minimum confidences names a species by its ``Scientific name_Common name`` label, as in the species lists of the analysis, by its scientific name or by its common name, regardless of case. An entry names the species whose name or label it is in the results. Failing that, it names the species with its scientific name and, failing that, those with its common name, so a label written in English also finds the species in results written in German. The segments tool takes the names of a species from all result files it reads:
 
 * CSV files and Audacity labels hold the scientific name, and so do Raven selection tables written since version 3.0 and the Kaleidoscope tables of version 2.x. There a scientific name matches whatever the language of the analysis.
-* Raven selection tables of version 2.x hold the common name and the eBird species code, by which the scientific name is found.
-* Kaleidoscope tables written since version 3.0 hold only the common name, in the language of the analysis. Name a species there by that common name.
+* Raven selection tables of version 2.x hold the common name and the eBird species code, by which the scientific name is found. In tables of version 2.0 and earlier, a few species have codes that have changed since; name these by their common name.
+* Kaleidoscope tables written since version 3.0 hold only the common name, in the language of the analysis. Name a species there by that common name, unless the same results also hold another table type that gives its scientific name.
 
-A species that matches no species of the results is listed in a warning: it gets no segments, or its minimum confidence is not used. If none of the species of a list or of the file matches, nothing is extracted and an error lists them. A species you named that has no detections in its confidence range is listed as well.
+A species that matches no species of the results is listed in a warning: it gets no segments, or its minimum confidence is not used. If none of the species of a list or of the file matches, nothing is extracted and an error lists them, and so does a species of the results that the file names twice with different minimums. A species you named that has no detections in its confidence range is listed as well.
 
 Extracting Segments
 -------------------

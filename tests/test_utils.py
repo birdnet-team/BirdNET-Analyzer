@@ -187,14 +187,15 @@ def test_minimum_confidences_are_read_as_editors_and_spreadsheets_write_them(
         ("species,min_conf\nTurdus merula,0.7\n", 1),
         ("Turdus merula,1\n", 1),
         ("Turdus merula,0.7\n\nturdus merula;0.8\n", 3),
+        ("Turdus merula,0.7\nGrauhäubchenmeise;0,6\n".encode("cp1252"), 2),
     ],
-    ids=["no separator", "a header", "not below 1", "a species twice"],
+    ids=["no separator", "a header", "not below 1", "a species twice", "not UTF-8"],
 )
 def test_a_line_of_minimum_confidences_that_cannot_be_used_is_named(
     tmp_path, text, line
 ):
     path = tmp_path / "minimums.csv"
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
 
     with pytest.raises(utils.SpeciesFileError) as raised:
         utils.read_species_min_conf(path)

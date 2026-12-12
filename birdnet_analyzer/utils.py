@@ -446,26 +446,43 @@ class SpeciesFileError(ValueError):
         self.line = line
 
 
+class SpeciesFileEncodingError(SpeciesFileError):
+    """A file of minimum confidences per species that is not UTF-8 text."""
+
+
 def read_species_min_conf(path: str | Path) -> dict[str, float]:
     """Reads a file that holds a species and its minimum confidence on each line.
 
     A line is the species, a comma, semicolon or tab, and the minimum confidence,
     a number from 0 to below 1 with a decimal point or comma, e.g.
     ``Turdus merula_Eurasian Blackbird,0.7``. A species in double quotes is taken
-    without them. Blank lines are skipped.
+    without them. Blank lines are skipped. The file is UTF-8 text.
 
     Returns:
         The minimum confidence by species, in the order of the file.
 
     Raises:
+        SpeciesFileEncodingError: If the file is not UTF-8 text.
         SpeciesFileError: If a line is not of this form, its number is outside
             [0, 1), or it names a species again with another minimum confidence.
     """
+    import unicodedata
+
+    data = Path(path).read_bytes()
+
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        number = data[: e.start].count(b"\n") + 1
+        line = data.split(b"\n")[number - 1].decode("utf-8", errors="replace")
+
+        raise SpeciesFileEncodingError(
+            path, number, line.strip(), "is not UTF-8 text"
+        ) from e
+
     seen: dict[str, tuple[str, float, int]] = {}
 
-    for number, line in enumerate(
-        Path(path).read_text(encoding="utf-8-sig").splitlines(), start=1
-    ):
+    for number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
 
@@ -492,7 +509,8 @@ def read_species_min_conf(path: str | Path) -> dict[str, float]:
             )
 
         _, earlier, earlier_number = seen.setdefault(
-            species.casefold(), (species, min_conf, number)
+            unicodedata.normalize("NFC", species).casefold(),
+            (species, min_conf, number),
         )
 
         if earlier != min_conf:

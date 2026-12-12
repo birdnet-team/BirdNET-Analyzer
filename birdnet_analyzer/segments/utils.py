@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from contextlib import closing
 from functools import cache
@@ -20,8 +21,6 @@ from birdnet_analyzer import audio, utils
 RNG = np.random.default_rng(cfg.RANDOM_SEED)
 logger = logging.getLogger(__name__)
 
-# The log record attributes that hold the species a species list or the minimum
-# confidences named but the results do not hold, and those that got no segments.
 UNFOUND_SPECIES = "unfound_species"
 SPECIES_WITHOUT_SEGMENTS = "species_without_segments"
 
@@ -350,10 +349,8 @@ def _share(n: int, percent: float) -> int:
     return math.ceil(round(n * percent / 100, 9))
 
 
-def _names(name: str) -> set[str]:
-    return {
-        part.strip().casefold() for part in (name, *name.split("_", 1)) if part.strip()
-    }
+def _key(name: str) -> str:
+    return unicodedata.normalize("NFC", name).strip().casefold()
 
 
 _SOURCES = {
@@ -378,13 +375,29 @@ class SpeciesNotFound(ValueError):
         self.entries = entries
 
 
+class SpeciesConflict(ValueError):
+    """Minimum confidences that name one species of the results with different
+    values."""
+
+    def __init__(self, entries: list[str], species: str):
+        super().__init__(
+            f"{' and '.join(entries)} name the same species, {species}, with "
+            "different minimum confidences."
+        )
+        self.entries = entries
+        self.species = species
+
+
 class SpeciesSelection:
     """The species whose segments are cut, and the minimum confidence of each.
 
-    A species list or the minimum confidences name a species by its "Scientific
-    name_Common name" label, its scientific name or its common name. Such an entry
-    takes every detection that a result file gives one of these names, whatever
-    their case.
+    It decides once it has seen every species of the results, under the name its
+    segments are saved under and the other names the result files give it.
+
+    An entry of a species list or of the minimum confidences names the species that
+    has it as its name or as its "Scientific name_Common name" label. Failing that, it
+    names the species with its scientific name, and failing that those with its
+    common name. Names are compared regardless of case.
 
     Args:
         min_conf: The minimum confidence of a species the minimum confidences do not
@@ -395,10 +408,12 @@ class SpeciesSelection:
             species they name.
 
     Attributes:
-        found: For "slist" and "species_min_conf", the species of the results each
-            entry named so far.
-        named: The species so far that ``slist`` or ``species_min_conf`` named, with
-            their minimum confidence.
+        floor: The lowest minimum confidence of any species.
+        found: For "slist" and "species_min_conf", the species each entry named.
+        named: The species that are cut and that ``slist`` or ``species_min_conf``
+            named, with their minimum confidence.
+        conflicts: The species that are cut and that entries of
+            ``species_min_conf`` with different values named, with these entries.
     """
 
     def __init__(
@@ -410,76 +425,104 @@ class SpeciesSelection:
     ):
         self.min_conf = min_conf
         self.max_conf = max_conf
-        self._entries = {
-            "slist": {entry: _names(entry) for entry in slist or ()},
-            "species_min_conf": {
-                entry: _names(entry) for entry in species_min_conf or {}
-            },
-        }
-        self._chooses = slist is not None
+        self._slist = slist
         self._min_confs = species_min_conf or {}
-        self._decided: dict[tuple, float | None] = {}
-        self.found: dict[str, dict[str, set[str]]] = {
-            source: defaultdict(set) for source in self._entries
-        }
+        self.floor = min([min_conf, *self._min_confs.values()])
+        self._seen: set[tuple] = set()
+        self._other_names: dict[str, set[str]] = defaultdict(set)
+        self._minimums: dict[str, float | None] = {}
+        self.found: dict[str, dict[str, set[str]]] = {}
         self.named: dict[str, float] = {}
+        self.conflicts: list[tuple[str, list[str]]] = []
 
-    def minimum(self, species: str, names: tuple[str, ...] = ()) -> float | None:
-        """The minimum confidence of a species, or None if it is not chosen.
+    def see(self, species: str, names: tuple[str, ...] = ()) -> None:
+        """Takes note of a species of the results.
 
         Args:
             species: The name its segments are saved under.
             names: Other names a result file gives it.
         """
-        key = (species, names)
+        if (species, names) not in self._seen:
+            self._seen.add((species, names))
+            self._other_names[species].update(name for name in names if name)
 
-        if key not in self._decided:
-            self._decided[key] = self._decide(species, names)
-
-        return self._decided[key]
-
-    def _decide(self, species: str, names: tuple[str, ...]) -> float | None:
-        called = _names(species).union(*map(_names, names))
-        matched = {
-            source: [entry for entry, named in entries.items() if named & called]
-            for source, entries in self._entries.items()
+    def decide(self) -> None:
+        """Decides for every species seen whether it is cut, and from which
+        confidence on."""
+        names = {
+            species: {_key(species), *map(_key, others)}
+            for species, others in self._other_names.items()
+        }
+        labels = {
+            species: {f"{a}_{b}" for a in keys for b in keys if a != b}
+            for species, keys in names.items()
         }
 
-        for source, entries in matched.items():
-            for entry in entries:
-                self.found[source][entry].add(species)
+        def named_by(entry: str) -> set[str]:
+            key = _key(entry)
+            exact = {s for s in names if key == _key(s) or key in labels[s]}
 
-        min_confs = {self._min_confs[entry] for entry in matched["species_min_conf"]}
+            if exact:
+                return exact
 
-        if len(min_confs) > 1:
-            raise ValueError(
-                f"{' and '.join(matched['species_min_conf'])} name the same species, "
-                f"{species}, with different minimum confidences."
+            scientific, _, common = key.partition("_")
+
+            for part in filter(None, (scientific.strip(), common.strip())):
+                parts = {s for s, keys in names.items() if part in keys}
+
+                if parts:
+                    return parts
+
+            return set()
+
+        self.found = {
+            source: {entry: named_by(entry) for entry in entries}
+            for source, entries in (
+                ("slist", self._slist or ()),
+                ("species_min_conf", self._min_confs),
             )
+        }
+        chosen = set().union(*self.found["slist"].values())
+        own: dict[str, dict[str, float]] = defaultdict(dict)
 
-        if self._chooses and not matched["slist"]:
-            return None
+        for entry, species_named in self.found["species_min_conf"].items():
+            for species in species_named:
+                own[species][entry] = self._min_confs[entry]
 
-        minimum = min_confs.pop() if min_confs else self.min_conf
+        for species in names:
+            if self._slist is not None and species not in chosen:
+                self._minimums[species] = None
+                continue
 
-        if matched["slist"] or matched["species_min_conf"]:
-            self.named[species] = min(minimum, self.named.get(species, minimum))
+            values = set(own[species].values())
+            self._minimums[species] = min(values, default=self.min_conf)
 
-        return minimum
+            if len(values) > 1:
+                self.conflicts.append((species, list(own[species])))
 
-    def lowest(self, species: str) -> float:
-        """The minimum confidence of a species that is cut."""
-        return self.named.get(species, self.min_conf)
+            if species in chosen or values:
+                self.named[species] = self._minimums[species]
 
-    def report_unfound(self) -> None:
+    def minimum(self, species: str) -> float | None:
+        """The minimum confidence of a species seen, or None if it is not cut."""
+        return self._minimums[species]
+
+    def check(self) -> None:
         """Logs the entries that named no species of the results.
 
         Raises:
-            SpeciesNotFound: If none of a species list's or of the minimum
-                confidences' entries named one.
+            SpeciesConflict: If minimum confidences with different values name one
+                species that is cut.
+            SpeciesNotFound: If none of the entries of a species list or of the
+                minimum confidences named a species.
         """
-        for source, entries in self._entries.items():
-            unfound = [entry for entry in entries if not self.found[source][entry]]
+        if self.conflicts:
+            species, entries = self.conflicts[0]
+
+            raise SpeciesConflict(entries, species)
+
+        for source, entries in self.found.items():
+            unfound = [entry for entry, species in entries.items() if not species]
 
             if not unfound:
                 continue
@@ -561,6 +604,8 @@ def parse_files(
         ('audio' and 'result').
         SpeciesNotFound: If no species of slist or species_min_conf is in the
             results.
+        SpeciesConflict: If entries of species_min_conf with different values name
+            one species that is retained.
     Example:
         flist = [
             {"audio": "path/to/audio1.wav", "result": "path/to/result1.csv"},
@@ -588,7 +633,22 @@ def parse_files(
         for s in found:
             species_segments[s["species"]].append(s)
 
-    selection.report_unfound()
+    selection.decide()
+    selection.check()
+
+    for species in list(species_segments):
+        minimum = selection.minimum(species)
+        kept = [
+            s
+            for s in species_segments[species]
+            if minimum is not None and s["confidence"] >= minimum
+        ]
+
+        if kept:
+            species_segments[species] = kept
+        else:
+            del species_segments[species]
+
     n_detections = {s: len(segs) for s, segs in species_segments.items()}
 
     for s in species_segments:
@@ -605,7 +665,7 @@ def parse_files(
             species_segments[s].sort(key=lambda x: x["confidence"], reverse=True)
             species_segments[s] = species_segments[s][:limit]
         elif collection_mode == "balanced":
-            bin_edges = np.linspace(selection.lowest(s), max_conf, num=n_bins + 1)
+            bin_edges = np.linspace(selection.minimum(s), max_conf, num=n_bins + 1)
             max_segments_per_bin = max_segments // n_bins
             segments_by_bin: list[list] = [[] for _ in range(n_bins)]
 
@@ -734,7 +794,8 @@ def relocate_audio(
 def _find_segments(
     afile: str | None, rfile: str, selection: SpeciesSelection | None = None
 ) -> list[dict] | None:
-    """Extracts the segments of a result file that a selection takes.
+    """Extracts the segments of a result file that a selection may take, the
+    detections from its lowest minimum confidence on, and shows it their species.
 
     Args:
         afile: Path to the audio file, or None for a combined result file.
@@ -767,9 +828,9 @@ def _find_segments(
         if s["species"].lower() == "nocall" or not s["audio"]:
             continue
 
-        minimum = selection.minimum(s["species"], names)
+        selection.see(s["species"], names)
 
-        if minimum is not None and minimum <= s["confidence"] <= selection.max_conf:
+        if selection.floor <= s["confidence"] <= selection.max_conf:
             found.append(s)
 
     return found

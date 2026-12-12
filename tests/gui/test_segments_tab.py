@@ -189,8 +189,19 @@ def test_the_chosen_species_and_their_minimums_reach_the_extraction(
         ("Turdus merula 0.7\n", 1.0, "segments-tab-species-min-conf-line-error"),
         ("\n", 1.0, "segments-tab-species-min-conf-empty-error"),
         ("Turdus merula,0.7\n", 0.6, "segments-tab-species-min-conf-above-max-error"),
+        (
+            "Grauhäubchenmeise;0,6\n".encode("cp1252"),
+            1.0,
+            "segments-tab-species-min-conf-encoding-error",
+        ),
     ],
-    ids=["no file", "no separator", "no species", "minimum not below the maximum"],
+    ids=[
+        "no file",
+        "no separator",
+        "no species",
+        "minimum not below the maximum",
+        "saved by a spreadsheet in Windows-1252",
+    ],
 )
 def test_a_file_of_minimums_the_extraction_cant_use_is_reported(
     monkeypatch, tmp_path, content, max_conf, key
@@ -202,7 +213,9 @@ def test_a_file_of_minimums_the_extraction_cant_use_is_reported(
 
     if content is not None:
         min_conf_file = tmp_path / "minimums.csv"
-        min_conf_file.write_text(content, encoding="utf-8")
+        min_conf_file.write_bytes(
+            content if isinstance(content, bytes) else content.encode("utf-8")
+        )
 
     shown = {"max_conf": max_conf, "per_species": True, "min_conf_file": min_conf_file}
 
@@ -242,26 +255,50 @@ def _none_found():
     raise segments_utils.SpeciesNotFound("species_min_conf", ["Amsel", "Star"])
 
 
+def _conflict():
+    from birdnet_analyzer.segments import utils as segments_utils
+
+    raise segments_utils.SpeciesConflict(["Amsel", "Turdus merula"], "Amsel")
+
+
+_AMSEL_STAR = {"species": "Amsel, Star"}
+
+
 @pytest.mark.parametrize(
-    ("extraction", "key", "species"),
+    ("extraction", "key", "fields"),
     [
-        (lambda: _unfound("slist"), "segments-tab-species-not-in-results", None),
+        (lambda: _unfound("slist"), "segments-tab-species-not-in-results", _AMSEL_STAR),
         (
             lambda: _unfound("species_min_conf"),
             "segments-tab-species-min-conf-not-in-results",
-            None,
+            _AMSEL_STAR,
         ),
         (
             _without_segments,
             "segments-tab-species-without-segments-warning",
-            "Amsel (0.7-1)",
+            {"species": "Amsel (0.7-1)"},
         ),
-        (_none_found, "segments-tab-species-min-conf-not-in-results", None),
+        (
+            _none_found,
+            "segments-tab-species-min-conf-none-in-results-error",
+            _AMSEL_STAR,
+        ),
+        (
+            _conflict,
+            "segments-tab-species-min-conf-conflict-error",
+            {"entries": "Amsel, Turdus merula", "species": "Amsel"},
+        ),
     ],
-    ids=["chosen", "minimum", "no detections", "none of the minimums"],
+    ids=[
+        "chosen",
+        "minimum",
+        "no detections",
+        "none of the minimums",
+        "two minimums for one species",
+    ],
 )
 def test_what_the_extraction_reports_about_named_species_is_shown_in_the_gui_language(
-    monkeypatch, tmp_path, extraction, key, species
+    monkeypatch, tmp_path, extraction, key, fields
 ):
     shown = []
     monkeypatch.setattr(gr, "Warning", lambda message, **_: shown.append(message))
@@ -283,7 +320,7 @@ def test_what_the_extraction_reports_about_named_species_is_shown_in_the_gui_lan
     except gr.Error as e:
         shown.append(e.message)
 
-    assert shown == [loc.localize(key).format(species=species or "Amsel, Star")]
+    assert shown == [loc.localize(key).format(**fields)]
 
 
 def test_the_species_of_the_results_are_listed_with_what_the_file_names_there(
@@ -296,7 +333,8 @@ def test_the_species_of_the_results_are_listed_with_what_the_file_names_there(
         "Selection\tBegin Time (s)\tEnd Time (s)\tCommon Name\tScientific Name\t"
         "Confidence\tFile Offset (s)\tBegin Path\n"
         f"1\t0\t3\tRotkardinal\tCardinalis cardinalis\t0.5\t0\t{audio}\n"
-        f"2\t3\t6\tBlauhäher\tCyanocitta cristata\t0.5\t3\t{audio}\n",
+        f"2\t3\t6\tBlauhäher\tCyanocitta cristata\t0.5\t3\t{audio}\n"
+        f"3\t6\t9\tnocall\tnocall\t1.0\t6\t{audio}\n",
         encoding="utf-8",
     )
     min_conf_file = tmp_path / "minimums.csv"
@@ -304,9 +342,10 @@ def test_the_species_of_the_results_are_listed_with_what_the_file_names_there(
         "Cardinalis cardinalis,0.5\nTurdus merula,0.7\n", encoding="utf-8"
     )
 
-    species, _, table = gui_segments._list_species(
-        str(tmp_path), str(results), ["Rotkardinal", "Amsel"], str(min_conf_file)
+    species, found = gui_segments._list_species(
+        str(tmp_path), str(results), ["Rotkardinal", "Amsel"]
     )
+    table = gui_segments._show_min_confs(str(min_conf_file), found)
 
     assert species["choices"] == [
         ("Blauhäher (Cyanocitta cristata)", "Blauhäher"),

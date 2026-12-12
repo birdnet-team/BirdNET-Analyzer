@@ -1,5 +1,4 @@
 import os
-from contextlib import suppress
 from functools import partial
 from html import escape
 
@@ -18,10 +17,18 @@ def _listing(names) -> str:
 
 
 def _read_min_confs(file: str) -> dict[str, float]:
-    from birdnet_analyzer.utils import SpeciesFileError, read_species_min_conf
+    from birdnet_analyzer.utils import (
+        SpeciesFileEncodingError,
+        SpeciesFileError,
+        read_species_min_conf,
+    )
 
     try:
         min_confs = read_species_min_conf(file)
+    except SpeciesFileEncodingError:
+        raise gr.Error(
+            loc.localize("segments-tab-species-min-conf-encoding-error")
+        ) from None
     except SpeciesFileError as e:
         raise gr.Error(
             loc.localize("segments-tab-species-min-conf-line-error").format(
@@ -43,21 +50,31 @@ def _species_choices(found: dict[str, set[str]]) -> list[tuple[str, str]]:
     return [(label(species), species) for species in sorted(found, key=str.casefold)]
 
 
-def _min_conf_rows(
-    min_confs: dict[str, float], found: dict[str, set[str]] | None
-) -> list[list[str]]:
-    """The species of the file, their minimum confidence and, if the species of the
-    results are known, which of them each names."""
+def _matched(min_confs: dict[str, float], found: dict[str, set[str]] | None):
     from birdnet_analyzer.segments.utils import SpeciesSelection
 
     selection = SpeciesSelection(species_min_conf=min_confs)
 
     for species, names in (found or {}).items():
-        # Two entries naming a species with different values, which the extraction
-        # refuses.
-        with suppress(ValueError):
-            selection.minimum(species, tuple(sorted(names)))
+        selection.see(species, tuple(sorted(names)))
 
+    selection.decide()
+
+    return selection
+
+
+def _conflict_text(entries: list[str], species: str) -> str:
+    return loc.localize("segments-tab-species-min-conf-conflict-error").format(
+        entries=_listing(entries), species=escape(species, quote=False)
+    )
+
+
+def _min_conf_rows(
+    min_confs: dict[str, float], found: dict[str, set[str]] | None
+) -> list[list[str]]:
+    """The species of the file, their minimum confidence and, if the species of the
+    results are known, which of them each names."""
+    selection = _matched(min_confs, found)
     rows = []
 
     for entry, min_conf in min_confs.items():
@@ -75,15 +92,20 @@ def _min_conf_rows(
     return rows
 
 
-def _min_conf_table(file: str | None, found: dict[str, set[str]] | None):
-    if not file:
-        return gr.update(value=[], visible=False)
+@gu.gui_runtime_error_handler
+def _show_min_confs(file: str | None, found: dict[str, set[str]] | None):
+    """Shows the species of the file with what they name in the results, or nothing
+    for a file the extraction would refuse."""
+    try:
+        rows = _min_conf_rows(_read_min_confs(file), found) if file else []
+    except (gr.Error, OSError):
+        rows = []
 
-    return gr.update(value=_min_conf_rows(_read_min_confs(file), found), visible=True)
+    return gr.update(value=rows, visible=bool(rows))
 
 
 @gu.gui_runtime_error_handler
-def _list_species(audio_dir, result_dir, chosen, min_conf_file):
+def _list_species(audio_dir, result_dir, chosen):
     """Lists the species of the results the extraction would read, keeping the
     chosen ones that are among them."""
     from birdnet_analyzer.segments.utils import species_in_results
@@ -91,18 +113,12 @@ def _list_species(audio_dir, result_dir, chosen, min_conf_file):
     results = result_dir or audio_dir
     found = species_in_results(audio_dir or "", results) if results else {}
 
-    try:
-        table = _min_conf_table(min_conf_file, found)
-    except (gr.Error, OSError):  # the extraction reports what is wrong with the file
-        table = gr.update()
-
     return (
         gr.update(
             choices=_species_choices(found),
             value=[species for species in chosen or [] if species in found],
         ),
         found,
-        table,
     )
 
 
@@ -110,13 +126,15 @@ def _no_species_listed():
     return gr.update(choices=[], value=[]), None
 
 
-def _unfound_text(unfound: tuple[str, list[str]]) -> str:
+def _unfound_text(unfound: tuple[str, list[str]], stops=False) -> str:
     source, entries = unfound
-    key = (
-        "segments-tab-species-not-in-results"
-        if source == "slist"
-        else "segments-tab-species-min-conf-not-in-results"
-    )
+
+    if source == "slist":
+        key = "segments-tab-species-not-in-results"
+    elif stops:
+        key = "segments-tab-species-min-conf-none-in-results-error"
+    else:
+        key = "segments-tab-species-min-conf-not-in-results"
 
     return loc.localize(key).format(species=_listing(entries))
 
@@ -262,7 +280,9 @@ def _extract_segments(
                 on_update=on_update if progress else None,
             )
         except segments_utils.SpeciesNotFound as e:
-            raise gr.Error(_unfound_text((e.source, e.entries))) from None
+            raise gr.Error(_unfound_text((e.source, e.entries), stops=True)) from None
+        except segments_utils.SpeciesConflict as e:
+            raise gr.Error(_conflict_text(e.entries, e.species)) from None
 
     if not segments_list:
         gu.validate_exists(audio_dir)
@@ -421,13 +441,7 @@ def build_segments_tab() -> None:
                 info=loc.localize("segments-tab-species-min-conf-checkbox-info"),
             )
             min_conf_file = state.get_file(SPECIES_MIN_CONF_FILE_KEY)
-
-            try:
-                min_conf_rows = min_conf_file and _min_conf_rows(
-                    _read_min_confs(min_conf_file), None
-                )
-            except (gr.Error, OSError):  # the extraction reports it
-                min_conf_rows = None
+            min_conf_rows = _show_min_confs(min_conf_file, None)
 
             with gr.Column(visible=per_species_checkbox.value) as min_conf_column:
                 with gr.Row(equal_height=True):
@@ -447,7 +461,7 @@ def build_segments_tab() -> None:
                         elem_classes="path-textbox",
                     )
                 min_conf_table = gr.List(
-                    value=min_conf_rows or [],
+                    value=min_conf_rows["value"],
                     headers=[
                         loc.localize("species-list-header"),
                         loc.localize("segments-tab-min-confidence-slider-label"),
@@ -456,7 +470,7 @@ def build_segments_tab() -> None:
                     max_height=200,
                     show_label=False,
                     buttons=[],
-                    visible=bool(min_conf_rows),
+                    visible=min_conf_rows["visible"],
                 )
 
             min_conf_file_state = gr.State(min_conf_file)
@@ -602,15 +616,26 @@ def build_segments_tab() -> None:
                     audio_directory_state,
                     result_directory_state,
                     species_dropdown,
-                    min_conf_file_state,
                 ],
-                outputs=[species_dropdown, results_species_state, min_conf_table],
+                outputs=[species_dropdown, results_species_state],
                 concurrency_id="segments-species",
             ).failure(
                 _no_species_listed,
                 outputs=[species_dropdown, results_species_state],
                 show_progress="hidden",
             )
+
+        # Inputs are read when an event is sent, so only a run sent after both the
+        # file and the listing have changed shows them together.
+        show_min_confs = {
+            "fn": _show_min_confs,
+            "inputs": [min_conf_file_state, results_species_state],
+            "outputs": min_conf_table,
+            "trigger_mode": "always_last",
+            "concurrency_id": "segments-min-conf-table",
+            "show_progress": "hidden",
+        }
+        results_species_state.change(**show_min_confs)
 
         per_species_checkbox.change(
             lambda per_species: gr.update(visible=per_species),
@@ -627,20 +652,26 @@ def build_segments_tab() -> None:
             )
 
             if not file:
-                return gr.skip(), gr.skip(), gr.skip()
+                return gr.skip(), gr.skip()
 
-            # Raises for a file the extraction could not use, before it is taken.
-            table = _min_conf_table(file, found)
+            # Refuses a file the extraction could not use, before it is taken.
+            conflicts = _matched(_read_min_confs(file), found).conflicts
+
+            if conflicts:
+                species, entries = conflicts[0]
+
+                raise gr.Error(_conflict_text(entries, species))
+
             state.remember({SPECIES_MIN_CONF_FILE_KEY: file})
 
-            return file, file, table
+            return file, file
 
         min_conf_file_btn.click(
             on_min_conf_file_click,
             inputs=results_species_state,
-            outputs=[min_conf_file_state, min_conf_file_tb, min_conf_table],
+            outputs=[min_conf_file_state, min_conf_file_tb],
             show_progress="hidden",
-        )
+        ).success(**show_min_confs)
 
         def on_limit_change(limit_mode):
             return (

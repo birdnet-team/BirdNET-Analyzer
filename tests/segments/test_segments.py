@@ -192,6 +192,14 @@ def test_the_cli_rejects_a_limit_the_balanced_mode_cant_use(
         ({"percent": 100.5}, "confidence", "above 0 and at most 100"),
         ({"percent": 25}, "balanced", "balanced mode"),
         ({"max_segments": 9, "n_bins": 10}, "balanced", "leaves every bin empty"),
+        ({"slist": []}, "random", "names no species"),
+        ({"species_min_conf": {}}, "random", "name no species"),
+        ({"species_min_conf": {"Amsel": 1.2}}, "random", r"outside \[0, 1\)"),
+        (
+            {"species_min_conf": {"Amsel": 0.9}, "max_conf": 0.9},
+            "random",
+            "not below the maximum",
+        ),
     ],
 )
 def test_segments_rejects_a_limit_it_cant_use(tmp_path, limit, mode, message):
@@ -656,8 +664,14 @@ def test_a_percentage_that_gives_a_whole_number_is_not_rounded_up(tmp_path):
         (None, {"Robin": 2, "Jay": 2}),
         ({"robin": 0.05}, {"Robin": 5, "Jay": 2}),
         ({"Robin": 0.6}, {"Jay": 2}),
+        ({"Robin": 0.5}, {"Robin": 2, "Jay": 2}),
     ],
-    ids=["minimum of all species", "lower minimum of the species", "higher one"],
+    ids=[
+        "minimum of all species",
+        "lower minimum of the species",
+        "higher one",
+        "one equal to a detection's confidence",
+    ],
 )
 def test_a_percentage_counts_the_detections_from_the_minimum_of_their_species_on(
     tmp_path, species_min_conf, expected
@@ -797,6 +811,65 @@ def test_only_the_chosen_species_are_cut_by_any_name_their_table_gives_them(
     assert set(_per_species(result)) == cut
 
 
+def test_a_minimum_named_by_the_scientific_name_also_holds_in_tables_without_it(
+    tmp_path,
+):
+    raven_audio, kaleidoscope_audio = str(tmp_path / "a.wav"), str(tmp_path / "b.wav")
+    raven = tmp_path / "a.BirdNET.selection.table.txt"
+    raven.write_text(
+        "\n".join(
+            [
+                RAVEN_HEADER,
+                _raven_row(1, 0, 3, *_CARDINAL[1::-1], "x", 0.9, raven_audio),
+                _raven_row(2, 3, 6, *_CARDINAL[1::-1], "x", 0.5, raven_audio),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    kaleidoscope = tmp_path / "b.BirdNET.results.kaleidoscope.csv"
+    kaleidoscope.write_text(
+        "INDIR,FOLDER,IN FILE,OFFSET,DURATION,TOP1MATCH,TOP1DIST\n"
+        f"{tmp_path},.,b.wav,0,3,Rotkardinal,0.85\n"
+        f"{tmp_path},.,b.wav,3,3,Rotkardinal,0.36\n",
+        encoding="utf-8",
+    )
+
+    result = parse_files(
+        [
+            {"audio": raven_audio, "result": str(raven)},
+            {"audio": kaleidoscope_audio, "result": str(kaleidoscope)},
+        ],
+        species_min_conf={"Cardinalis cardinalis": 0.8},
+    )
+
+    assert sorted(s["confidence"] for _, segs in result for s in segs) == [0.85, 0.9]
+
+
+def test_a_label_names_its_own_class_among_classes_of_one_species(tmp_path):
+    audio = str(tmp_path / "rec.wav")
+    rfile = tmp_path / "rec.BirdNET.results.csv"
+    rfile.write_text(
+        "Start (s),End (s),Scientific name,Common name,Confidence,File\n"
+        f"0,3,Strix aluco,male call,0.9,{audio}\n"
+        f"3,6,Strix aluco,female call,0.9,{audio}\n"
+        f"6,9,Strix aluco,female call,0.5,{audio}\n",
+        encoding="utf-8",
+    )
+    flist = [{"audio": audio, "result": str(rfile)}]
+
+    chosen = parse_files(flist, slist=["Strix aluco_male call"])
+    own_minimums = parse_files(
+        flist,
+        species_min_conf={
+            "Strix aluco_male call": 0.95,
+            "Strix aluco_female call": 0.6,
+        },
+    )
+
+    assert _per_species(chosen) == {"male call": 1}
+    assert _per_species(own_minimums) == {"female call": 1}
+
+
 @pytest.mark.parametrize(
     ("options", "attribute", "reported"),
     [
@@ -833,17 +906,27 @@ def test_a_named_species_that_gets_no_segments_is_reported(
 
 
 @pytest.mark.parametrize(
-    "options",
-    [{"slist": ["Amsel"]}, {"species_min_conf": {"Amsel": 0.5, "Star": 0.6}}],
-    ids=["species list", "minimum confidences"],
+    ("options", "error"),
+    [
+        ({"slist": ["Amsel"]}, segments_utils.SpeciesNotFound),
+        (
+            {"species_min_conf": {"Amsel": 0.5, "Star": 0.6}},
+            segments_utils.SpeciesNotFound,
+        ),
+        (
+            {"species_min_conf": {"Robin": 0.5, "ROBIN": 0.6}},
+            segments_utils.SpeciesConflict,
+        ),
+    ],
+    ids=["species list", "minimum confidences", "two minimums for one species"],
 )
-def test_names_that_match_no_species_of_the_results_stop_the_extraction(
-    tmp_path, options
+def test_names_that_match_no_species_or_one_species_twice_stop_the_extraction(
+    tmp_path, options, error
 ):
     _species_table(tmp_path, [("Robin", 0.9)])
     (tmp_path / "rec.wav").touch()
 
-    with pytest.raises(segments_utils.SpeciesNotFound) as raised:
+    with pytest.raises(error) as raised:
         segments(str(tmp_path), str(tmp_path / "out"), **options)
 
     assert raised.value.entries == list(next(iter(options.values())))
