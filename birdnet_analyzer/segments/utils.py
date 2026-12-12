@@ -8,8 +8,10 @@ import logging
 import math
 import os
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from contextlib import closing
+from functools import cache
 
 import numpy as np
 
@@ -18,6 +20,9 @@ from birdnet_analyzer import audio, utils
 
 RNG = np.random.default_rng(cfg.RANDOM_SEED)
 logger = logging.getLogger(__name__)
+
+UNFOUND_SPECIES = "unfound_species"
+SPECIES_WITHOUT_SEGMENTS = "species_without_segments"
 
 _RESULT_INFIX = re.compile(r"\.BirdNET\.", re.IGNORECASE)
 
@@ -90,9 +95,14 @@ def _split_csv_line(line: str) -> list[str]:
     return next(csv.reader([line]))
 
 
-def _parse_kaleidoscope_line(
-    line: str, header_mapping: dict
-) -> tuple[str, float, float, str, float]:
+_Line = tuple[str, float, float, str, float, tuple[str, ...]]
+
+
+def _column(d: list[str], header_mapping: dict, column: str) -> tuple[str, ...]:
+    return (d[header_mapping[column]],) if column in header_mapping else ()
+
+
+def _parse_kaleidoscope_line(line: str, header_mapping: dict) -> _Line:
     columns = (
         cfg.KALEIDOSCOPE_COLUMNS
         if set(cfg.KALEIDOSCOPE_COLUMNS) <= header_mapping.keys()
@@ -109,16 +119,43 @@ def _parse_kaleidoscope_line(
     )
     start = float(offset)
 
-    return afile, start, start + float(duration), species, float(confidence)
+    return (
+        afile,
+        start,
+        start + float(duration),
+        species,
+        float(confidence),
+        _column(d, header_mapping, "common_name"),
+    )
 
 
 def _native_path(path: str) -> str:
     return path.replace("/", os.sep).replace("\\", os.sep)
 
 
-def _parse_table_line(
-    line: str, header_mapping: dict, combined: bool
-) -> tuple[str, float, float, str, float]:
+@cache
+def _labels_by_code() -> dict[str, str]:
+    return {
+        code: label
+        for code, label in utils.load_codes().items()
+        if "_" in label and "_" not in code
+    }
+
+
+def _raven_names(d: list[str], header_mapping: dict) -> tuple[str, ...]:
+    if "Scientific Name" in header_mapping:
+        return (d[header_mapping["Scientific Name"]],)
+
+    # Tables before 3.0 name a species in one language only, and by its code.
+    if "Species Code" in header_mapping:
+        code = d[header_mapping["Species Code"]]
+
+        return (_labels_by_code().get(code, code).partition("_")[0],)
+
+    return ()
+
+
+def _parse_table_line(line: str, header_mapping: dict, combined: bool) -> _Line:
     d = line.split("\t")
     start = float(d[header_mapping["Begin Time (s)"]])
     end = float(d[header_mapping["End Time (s)"]])
@@ -135,12 +172,11 @@ def _parse_table_line(
         end,
         d[header_mapping["Common Name"]],
         float(d[header_mapping["Confidence"]]),
+        _raven_names(d, header_mapping),
     )
 
 
-def _parse_csv_line(
-    line: str, header_mapping: dict, combined: bool
-) -> tuple[str, float, float, str, float]:
+def _parse_csv_line(line: str, header_mapping: dict, combined: bool) -> _Line:
     d = _split_csv_line(line)
     afile = _native_path(d[header_mapping["File"]]) if combined else ""
 
@@ -150,12 +186,11 @@ def _parse_csv_line(
         float(d[header_mapping["End (s)"]]),
         d[header_mapping["Common name"]],
         float(d[header_mapping["Confidence"]]),
+        _column(d, header_mapping, "Scientific name"),
     )
 
 
-def _parse_r_line(
-    line: str, header_mapping: dict, combined: bool
-) -> tuple[str, float, float, str, float]:
+def _parse_r_line(line: str, header_mapping: dict, combined: bool) -> _Line:
     d = _split_csv_line(line)
     afile = _native_path(d[header_mapping["filepath"]]) if combined else ""
 
@@ -165,17 +200,17 @@ def _parse_r_line(
         float(d[header_mapping["end"]]),
         d[header_mapping["common_name"]],
         float(d[header_mapping["confidence"]]),
+        _column(d, header_mapping, "scientific_name"),
     )
 
 
-def _parse_audacity_line(
-    line: str, header_mapping: dict, combined: bool
-) -> tuple[str, float, float, str, float]:
+def _parse_audacity_line(line: str, header_mapping: dict, combined: bool) -> _Line:
     d = line.split("\t")
     # "Scientific_Common" as written since 3.0, "Scientific, Common" before.
     separator = "_" if "_" in d[2] else ", "
+    *scientific, common = d[2].split(separator, 1)
 
-    return "", float(d[0]), float(d[1]), d[2].split(separator, 1)[-1], float(d[-1])
+    return "", float(d[0]), float(d[1]), common, float(d[-1]), tuple(scientific)
 
 
 _LINE_PARSERS = {
@@ -193,7 +228,8 @@ def _read_detections(rfile: str, afile: str | None = None) -> list[dict] | None:
     """Reads the detections of a result file, one dict per data row.
 
     Without ``afile``, ``rfile`` is a combined table whose rows name their audio
-    files.
+    files. Besides the species as the folder of its segments is named, a row's
+    "names" hold the other names the file gives it, such as its scientific name.
 
     Returns:
         The detections, or None for an empty per-file result: the Audacity labels of
@@ -226,7 +262,9 @@ def _read_detections(rfile: str, afile: str | None = None) -> list[dict] | None:
     detections = []
 
     for line in rows:
-        path, start, end, species, confidence = parse(line, header_mapping, combined)
+        path, start, end, species, confidence, names = parse(
+            line, header_mapping, combined
+        )
         detections.append(
             {
                 "audio": path if combined else afile,
@@ -234,6 +272,7 @@ def _read_detections(rfile: str, afile: str | None = None) -> list[dict] | None:
                 "end": end,
                 "species": species,
                 "confidence": confidence,
+                "names": names,
             }
         )
 
@@ -310,6 +349,218 @@ def _share(n: int, percent: float) -> int:
     return math.ceil(round(n * percent / 100, 9))
 
 
+def _key(name: str) -> str:
+    return unicodedata.normalize("NFC", name).strip().casefold()
+
+
+_SOURCES = {
+    "slist": "the species list",
+    "species_min_conf": "the minimum confidences per species",
+}
+
+
+class SpeciesNotFound(ValueError):
+    """No species that a species list or the minimum confidences name is in the
+    results."""
+
+    def __init__(self, source: str, entries: list[str]):
+        listing = "\n  ".join(entries)
+        super().__init__(
+            f"None of the species in {_SOURCES[source]} are in the results:\n  "
+            f"{listing}\nName a species as the result files do: by its scientific "
+            "name if they hold one, or by its common name in the language of the "
+            "analysis."
+        )
+        self.source = source
+        self.entries = entries
+
+
+class SpeciesConflict(ValueError):
+    """Minimum confidences that name one species of the results with different
+    values."""
+
+    def __init__(self, entries: list[str], species: str):
+        super().__init__(
+            f"{' and '.join(entries)} name the same species, {species}, with "
+            "different minimum confidences."
+        )
+        self.entries = entries
+        self.species = species
+
+
+class SpeciesSelection:
+    """The species whose segments are cut, and the minimum confidence of each.
+
+    It decides once it has seen every species of the results, under the name its
+    segments are saved under and the other names the result files give it.
+
+    An entry of a species list or of the minimum confidences names the species that
+    has it as its name or as its "Scientific name_Common name" label. Failing that, it
+    names the species with its scientific name, and failing that those with its
+    common name. Names are compared regardless of case.
+
+    Args:
+        min_conf: The minimum confidence of a species the minimum confidences do not
+            name.
+        max_conf: The maximum confidence of every species.
+        slist: The species to cut segments of, or None for all.
+        species_min_conf: Minimum confidences that replace ``min_conf`` for the
+            species they name.
+
+    Attributes:
+        floor: The lowest minimum confidence of any species.
+        found: For "slist" and "species_min_conf", the species each entry named.
+        named: The species that are cut and that ``slist`` or ``species_min_conf``
+            named, with their minimum confidence.
+        conflicts: The species that are cut and that entries of
+            ``species_min_conf`` with different values named, with these entries.
+    """
+
+    def __init__(
+        self,
+        min_conf: float = 0.25,
+        max_conf: float = 1.0,
+        slist: list[str] | None = None,
+        species_min_conf: dict[str, float] | None = None,
+    ):
+        self.min_conf = min_conf
+        self.max_conf = max_conf
+        self._slist = slist
+        self._min_confs = species_min_conf or {}
+        self.floor = min([min_conf, *self._min_confs.values()])
+        self._seen: set[tuple] = set()
+        self._other_names: dict[str, set[str]] = defaultdict(set)
+        self._minimums: dict[str, float | None] = {}
+        self.found: dict[str, dict[str, set[str]]] = {}
+        self.named: dict[str, float] = {}
+        self.conflicts: list[tuple[str, list[str]]] = []
+
+    def see(self, species: str, names: tuple[str, ...] = ()) -> None:
+        """Takes note of a species of the results.
+
+        Args:
+            species: The name its segments are saved under.
+            names: Other names a result file gives it.
+        """
+        if (species, names) not in self._seen:
+            self._seen.add((species, names))
+            self._other_names[species].update(name for name in names if name)
+
+    def decide(self) -> None:
+        """Decides for every species seen whether it is cut, and from which
+        confidence on."""
+        names = {
+            species: {_key(species), *map(_key, others)}
+            for species, others in self._other_names.items()
+        }
+        labels = {
+            species: {f"{a}_{b}" for a in keys for b in keys if a != b}
+            for species, keys in names.items()
+        }
+
+        def named_by(entry: str) -> set[str]:
+            key = _key(entry)
+            exact = {s for s in names if key == _key(s) or key in labels[s]}
+
+            if exact:
+                return exact
+
+            scientific, _, common = key.partition("_")
+
+            for part in filter(None, (scientific.strip(), common.strip())):
+                parts = {s for s, keys in names.items() if part in keys}
+
+                if parts:
+                    return parts
+
+            return set()
+
+        self.found = {
+            source: {entry: named_by(entry) for entry in entries}
+            for source, entries in (
+                ("slist", self._slist or ()),
+                ("species_min_conf", self._min_confs),
+            )
+        }
+        chosen = set().union(*self.found["slist"].values())
+        own: dict[str, dict[str, float]] = defaultdict(dict)
+
+        for entry, species_named in self.found["species_min_conf"].items():
+            for species in species_named:
+                own[species][entry] = self._min_confs[entry]
+
+        for species in names:
+            if self._slist is not None and species not in chosen:
+                self._minimums[species] = None
+                continue
+
+            values = set(own[species].values())
+            self._minimums[species] = min(values, default=self.min_conf)
+
+            if len(values) > 1:
+                self.conflicts.append((species, list(own[species])))
+
+            if species in chosen or values:
+                self.named[species] = self._minimums[species]
+
+    def minimum(self, species: str) -> float | None:
+        """The minimum confidence of a species seen, or None if it is not cut."""
+        return self._minimums[species]
+
+    def check(self) -> None:
+        """Logs the entries that named no species of the results.
+
+        Raises:
+            SpeciesConflict: If minimum confidences with different values name one
+                species that is cut.
+            SpeciesNotFound: If none of the entries of a species list or of the
+                minimum confidences named a species.
+        """
+        if self.conflicts:
+            species, entries = self.conflicts[0]
+
+            raise SpeciesConflict(entries, species)
+
+        for source, entries in self.found.items():
+            unfound = [entry for entry, species in entries.items() if not species]
+
+            if not unfound:
+                continue
+
+            if len(unfound) == len(entries):
+                raise SpeciesNotFound(source, unfound)
+
+            consequence = (
+                "they get no segments"
+                if source == "slist"
+                else "their minimum confidence is not used"
+            )
+            listing = "\n  ".join(unfound)
+            logger.warning(
+                f"These species of {_SOURCES[source]} are not in the results, so "
+                f"{consequence} ({len(unfound)} of {len(entries)}):\n  {listing}",
+                extra={UNFOUND_SPECIES: (source, unfound)},
+            )
+
+
+def species_in_results(audio_dir: str, results_dir: str) -> dict[str, set[str]]:
+    """The species of the results that `segments` reads, with their other names.
+
+    Returns:
+        The other names by the name the segments of a species are saved under.
+    """
+    found: dict[str, set[str]] = defaultdict(set)
+
+    for entry in parse_folders(audio_dir, results_dir):
+        afile = None if entry.get("isCombinedFile") else entry["audio"]
+
+        for s in _read_detections(entry["result"], afile) or ():
+            if s["audio"] and s["species"].lower() != "nocall":
+                found[s["species"]].update(name for name in s["names"] if name)
+
+    return found
+
+
 def parse_files(
     flist: list[dict],
     max_segments=100,
@@ -318,6 +569,8 @@ def parse_files(
     min_conf=0.25,
     max_conf=1.0,
     percent=None,
+    slist: list[str] | None = None,
+    species_min_conf: dict[str, float] | None = None,
 ) -> list[tuple[str, list]]:
     """
     Parses a list of files to extract and organize bird call segments by species.
@@ -340,10 +593,19 @@ def parse_files(
         percent (float | None, optional): Percentage of each species' detections
             to retain instead of max_segments, rounded up so every species keeps at
             least one. Not used in the balanced mode. Defaults to None.
+        slist (list[str] | None, optional): The species to retain, see
+            `SpeciesSelection`. Defaults to None, all species.
+        species_min_conf (dict[str, float] | None, optional): Minimum confidences
+            that replace min_conf for the species they name, see
+            `SpeciesSelection`. Defaults to None.
 
     Raises:
         KeyError: If the dictionaries in flist do not contain the required keys
         ('audio' and 'result').
+        SpeciesNotFound: If no species of slist or species_min_conf is in the
+            results.
+        SpeciesConflict: If entries of species_min_conf with different values name
+            one species that is retained.
     Example:
         flist = [
             {"audio": "path/to/audio1.wav", "result": "path/to/result1.csv"},
@@ -352,6 +614,7 @@ def parse_files(
         segments = parse_files(flist, max_segments=50)
     """
     species_segments: dict[str, list] = defaultdict(list)
+    selection = SpeciesSelection(min_conf, max_conf, slist, species_min_conf)
 
     if len(flist) == 1 and flist[0].get("isCombinedFile", False):
         files = [(None, flist[0]["result"])]
@@ -361,7 +624,7 @@ def parse_files(
     n_empty = 0
 
     for afile, rfile in files:
-        found = _find_segments(afile, rfile, min_conf=min_conf, max_conf=max_conf)
+        found = _find_segments(afile, rfile, selection)
 
         if found is None:
             n_empty += 1
@@ -369,6 +632,24 @@ def parse_files(
 
         for s in found:
             species_segments[s["species"]].append(s)
+
+    selection.decide()
+    selection.check()
+
+    for species in list(species_segments):
+        minimum = selection.minimum(species)
+        kept = [
+            s
+            for s in species_segments[species]
+            if minimum is not None and s["confidence"] >= minimum
+        ]
+
+        if kept:
+            species_segments[species] = kept
+        else:
+            del species_segments[species]
+
+    n_detections = {s: len(segs) for s, segs in species_segments.items()}
 
     for s in species_segments:
         limit = (
@@ -384,7 +665,7 @@ def parse_files(
             species_segments[s].sort(key=lambda x: x["confidence"], reverse=True)
             species_segments[s] = species_segments[s][:limit]
         elif collection_mode == "balanced":
-            bin_edges = np.linspace(min_conf, max_conf, num=n_bins + 1)
+            bin_edges = np.linspace(selection.minimum(s), max_conf, num=n_bins + 1)
             max_segments_per_bin = max_segments // n_bins
             segments_by_bin: list[list] = [[] for _ in range(n_bins)]
 
@@ -419,9 +700,36 @@ def parse_files(
     if n_empty:
         logger.info(f"Found {n_empty} empty result files, which hold no detections.")
 
+    _report_named(selection, n_detections, species_segments)
     logger.info(f"Found {seg_cnt} segments in {len(segments)} audio files.")
 
     return [tuple(e) for e in segments.items()]
+
+
+def _report_named(
+    selection: SpeciesSelection, n_detections: dict, species_segments: dict
+) -> None:
+    without = []
+
+    for species, minimum in sorted(selection.named.items()):
+        if species in n_detections:
+            logger.info(
+                f"{species}: detections between {minimum:g} and "
+                f"{selection.max_conf:g}: {n_detections[species]}, segments: "
+                f"{len(species_segments[species])}"
+            )
+        else:
+            without.append((species, minimum))
+
+    if without:
+        listing = "\n  ".join(
+            f"{species}: no detections between {minimum:g} and {selection.max_conf:g}"
+            for species, minimum in without
+        )
+        logger.warning(
+            f"These species get no segments:\n  {listing}",
+            extra={SPECIES_WITHOUT_SEGMENTS: without},
+        )
 
 
 def _trailing_parts(path: str) -> list[str]:
@@ -484,13 +792,16 @@ def relocate_audio(
 
 
 def _find_segments(
-    afile: str | None, rfile: str, min_conf: float = 0.25, max_conf: float = 1.0
+    afile: str | None, rfile: str, selection: SpeciesSelection | None = None
 ) -> list[dict] | None:
-    """Extracts the segments of a result file within the confidence range.
+    """Extracts the segments of a result file that a selection may take, the
+    detections from its lowest minimum confidence on, and shows it their species.
 
     Args:
         afile: Path to the audio file, or None for a combined result file.
         rfile: Path to the result file.
+        selection: The species and their confidence range. Defaults to all species
+            from 0.25 to 1.
 
     Returns:
         A list of dicts in the form of
@@ -508,13 +819,21 @@ def _find_segments(
     if detections is None:
         return None
 
-    return [
-        s
-        for s in detections
-        if min_conf <= s["confidence"] <= max_conf
-        and s["species"].lower() != "nocall"
-        and s["audio"]
-    ]
+    selection = selection or SpeciesSelection()
+    found = []
+
+    for s in detections:
+        names = s.pop("names")
+
+        if s["species"].lower() == "nocall" or not s["audio"]:
+            continue
+
+        selection.see(s["species"], names)
+
+        if selection.floor <= s["confidence"] <= selection.max_conf:
+            found.append(s)
+
+    return found
 
 
 # Right after a seek an mp3 decodes wrong: 63 of 2000 parts did, for up to 65 ms

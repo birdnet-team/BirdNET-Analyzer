@@ -29,9 +29,17 @@ def main():
             os.stat(path)
 
     if not segments(**vars(args)):
+        detections = (
+            "detections of the species in --slist" if args.slist else "detections"
+        )
+        minimum = (
+            "--min_conf (or a species' own in --species_min_conf)"
+            if args.species_min_conf
+            else "--min_conf"
+        )
         raise ValueError(
             "No segments were extracted: no recording in the audio folder has a "
-            "result file with detections between --min_conf and --max_conf. "
+            f"result file with {detections} between {minimum} and --max_conf. "
             "Segments are read from the Raven selection tables, csv and Kaleidoscope "
             "results of an analysis, one combined file or one file per recording, "
             "and from Audacity labels with one file per recording; parquet results "

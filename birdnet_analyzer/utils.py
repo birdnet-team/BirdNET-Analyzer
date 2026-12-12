@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 import sys
 import warnings
 from contextlib import suppress
@@ -429,6 +430,99 @@ def read_lines(
         cleaned_lines.append(line.strip() if trim else line)
 
     return cleaned_lines
+
+
+_SPECIES_MIN_CONF_LINE = re.compile(
+    r"(?P<species>.+?)\s*[,;\t]\s*(?P<min_conf>[0-9]*[.,]?[0-9]+)\s*"
+)
+
+
+class SpeciesFileError(ValueError):
+    """A line of a file of minimum confidences per species that cannot be used."""
+
+    def __init__(self, path, number: int, line: str, reason: str):
+        super().__init__(f"Line {number} of {path} {reason}: {line}")
+        self.number = number
+        self.line = line
+
+
+class SpeciesFileEncodingError(SpeciesFileError):
+    """A file of minimum confidences per species that is not UTF-8 text."""
+
+
+def read_species_min_conf(path: str | Path) -> dict[str, float]:
+    """Reads a file that holds a species and its minimum confidence on each line.
+
+    A line is the species, a comma, semicolon or tab, and the minimum confidence,
+    a number from 0 to below 1 with a decimal point or comma, e.g.
+    ``Turdus merula_Eurasian Blackbird,0.7``. A species in double quotes is taken
+    without them. Blank lines are skipped. The file is UTF-8 text.
+
+    Returns:
+        The minimum confidence by species, in the order of the file.
+
+    Raises:
+        SpeciesFileEncodingError: If the file is not UTF-8 text.
+        SpeciesFileError: If a line is not of this form, its number is outside
+            [0, 1), or it names a species again with another minimum confidence.
+    """
+    import unicodedata
+
+    data = Path(path).read_bytes()
+
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        number = data[: e.start].count(b"\n") + 1
+        line = data.split(b"\n")[number - 1].decode("utf-8", errors="replace")
+
+        raise SpeciesFileEncodingError(
+            path, number, line.strip(), "is not UTF-8 text"
+        ) from e
+
+    seen: dict[str, tuple[str, float, int]] = {}
+
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+
+        match = _SPECIES_MIN_CONF_LINE.fullmatch(line.strip())
+        species = match and match["species"]
+
+        if species and len(species) > 1 and species[0] == species[-1] == '"':
+            species = species[1:-1].replace('""', '"').strip()
+
+        if not species:
+            raise SpeciesFileError(
+                path,
+                number,
+                line,
+                "is not a species followed by a comma, semicolon or tab and its "
+                "minimum confidence",
+            )
+
+        min_conf = float(match["min_conf"].replace(",", "."))
+
+        if not 0 <= min_conf < 1:
+            raise SpeciesFileError(
+                path, number, line, "has a minimum confidence outside [0, 1)"
+            )
+
+        _, earlier, earlier_number = seen.setdefault(
+            unicodedata.normalize("NFC", species).casefold(),
+            (species, min_conf, number),
+        )
+
+        if earlier != min_conf:
+            raise SpeciesFileError(
+                path,
+                number,
+                line,
+                f"names the species of line {earlier_number} with another minimum "
+                "confidence",
+            )
+
+    return {species: min_conf for species, min_conf, _ in seen.values()}
 
 
 # The shipped BirdNET models drop this suffix to name their label file, e.g.

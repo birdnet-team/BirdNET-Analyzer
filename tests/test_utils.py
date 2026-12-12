@@ -158,6 +158,51 @@ def test_a_long_recording_is_drawn_at_pixel_resolution_keeping_peaks():
     assert mesh.max(axis=0).argmax() == pytest.approx(mesh.shape[1] / 2, abs=2)
 
 
+def test_minimum_confidences_are_read_as_editors_and_spreadsheets_write_them(
+    tmp_path,
+):
+    path = tmp_path / "minimums.csv"
+    path.write_text(
+        "Turdus merula,0.7\n"
+        "\n"
+        "Erithacus rubecula_European Robin;0,55\n"
+        "Amsel\t.6\n"
+        '"Cetacea_Whales, Dolphins and Porpoises" , 0.5\n'
+        "turdus merula, 0.7\n",
+        encoding="utf-8-sig",
+    )
+
+    assert utils.read_species_min_conf(path) == {
+        "Turdus merula": 0.7,
+        "Erithacus rubecula_European Robin": 0.55,
+        "Amsel": 0.6,
+        "Cetacea_Whales, Dolphins and Porpoises": 0.5,
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ("Turdus merula,0.7\nErithacus rubecula 0.6\n", 2),
+        ("species,min_conf\nTurdus merula,0.7\n", 1),
+        ("Turdus merula,1\n", 1),
+        ("Turdus merula,0.7\n\nturdus merula;0.8\n", 3),
+        ("Turdus merula,0.7\nGrauhäubchenmeise;0,6\n".encode("cp1252"), 2),
+    ],
+    ids=["no separator", "a header", "not below 1", "a species twice", "not UTF-8"],
+)
+def test_a_line_of_minimum_confidences_that_cannot_be_used_is_named(
+    tmp_path, text, line
+):
+    path = tmp_path / "minimums.csv"
+    path.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+
+    with pytest.raises(utils.SpeciesFileError) as raised:
+        utils.read_species_min_conf(path)
+
+    assert raised.value.number == line
+
+
 def test_a_long_list_of_unreadable_files_is_cut_short(caplog):
     files = [f"{i:02}.wav" for i in range(23)]
 

@@ -1,5 +1,6 @@
 import logging
 import os
+import unicodedata
 from collections import Counter
 from unittest.mock import patch
 
@@ -43,6 +44,8 @@ def test_segments_cli_accepts_full_parser_surface(
     audio, results, output = (
         str(tmp_path / name) for name in ("audio", "results", "output")
     )
+    (tmp_path / "species_list.txt").write_text("Turdus merula\n", encoding="utf-8")
+    (tmp_path / "minimums.csv").write_text("Erithacus rubecula;0,6\n", encoding="utf-8")
     args = segments_parser().parse_args(
         [
             audio,
@@ -66,6 +69,10 @@ def test_segments_cli_accepts_full_parser_surface(
             "1",
             "--min_conf",
             "0.15",
+            "--slist",
+            str(tmp_path),
+            "--species_min_conf",
+            str(tmp_path / "minimums.csv"),
         ]
     )
     mock_parse_files.return_value = [
@@ -86,6 +93,8 @@ def test_segments_cli_accepts_full_parser_surface(
     assert parse_files_kwargs["n_bins"] == 12
     assert parse_files_kwargs["min_conf"] == 0.15
     assert parse_files_kwargs["max_conf"] == 0.9
+    assert parse_files_kwargs["slist"] == ["Turdus merula"]
+    assert parse_files_kwargs["species_min_conf"] == {"Erithacus rubecula": 0.6}
     mock_extract_segments.assert_called_once()
 
 
@@ -184,6 +193,14 @@ def test_the_cli_rejects_a_limit_the_balanced_mode_cant_use(
         ({"percent": 100.5}, "confidence", "above 0 and at most 100"),
         ({"percent": 25}, "balanced", "balanced mode"),
         ({"max_segments": 9, "n_bins": 10}, "balanced", "leaves every bin empty"),
+        ({"slist": []}, "random", "names no species"),
+        ({"species_min_conf": {}}, "random", "name no species"),
+        ({"species_min_conf": {"Amsel": 1.2}}, "random", r"outside \[0, 1\)"),
+        (
+            {"species_min_conf": {"Amsel": 0.9}, "max_conf": 0.9},
+            "random",
+            "not below the maximum",
+        ),
     ],
 )
 def test_segments_rejects_a_limit_it_cant_use(tmp_path, limit, mode, message):
@@ -642,12 +659,281 @@ def test_a_percentage_that_gives_a_whole_number_is_not_rounded_up(tmp_path):
     assert _per_species(result) == {"Robin": 33}
 
 
-def test_a_percentage_counts_only_detections_in_the_confidence_range(tmp_path):
-    flist = _species_table(tmp_path, [("Robin", 0.1)] * 6 + [("Robin", 0.5)] * 4)
+@pytest.mark.parametrize(
+    ("species_min_conf", "expected"),
+    [
+        (None, {"Robin": 2, "Jay": 2}),
+        ({"robin": 0.05}, {"Robin": 5, "Jay": 2}),
+        ({"Robin": 0.6}, {"Jay": 2}),
+        ({"Robin": 0.5}, {"Robin": 2, "Jay": 2}),
+    ],
+    ids=[
+        "minimum of all species",
+        "lower minimum of the species",
+        "higher one",
+        "one equal to a detection's confidence",
+    ],
+)
+def test_a_percentage_counts_the_detections_from_the_minimum_of_their_species_on(
+    tmp_path, species_min_conf, expected
+):
+    flist = _species_table(
+        tmp_path, [("Robin", 0.1)] * 6 + [("Robin", 0.5)] * 4 + [("Jay", 0.5)] * 4
+    )
 
-    result = parse_files(flist, min_conf=0.25, percent=50)
+    result = parse_files(
+        flist, min_conf=0.25, percent=50, species_min_conf=species_min_conf
+    )
 
-    assert _per_species(result) == {"Robin": 2}
+    assert _per_species(result) == expected
+
+
+_CARDINAL = ("Cardinalis cardinalis", "Rotkardinal", "norcar")
+_ROBIN = ("Turdus migratorius", "Wanderdrossel", "amerob")
+_JAY = ("Cyanocitta cristata", "Blauhäher", "blujay")
+
+
+def _raven_3_0(audio):
+    rows = [
+        _raven_row(i, 3 * i, 3 * i + 3, common, scientific, code, 0.5, audio)
+        for i, (scientific, common, code) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join([RAVEN_HEADER, *rows])
+
+
+def _raven_2_4(audio):
+    header = (
+        "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\t"
+        "High Freq (Hz)\tCommon Name\tSpecies Code\tConfidence\tBegin Path\t"
+        "File Offset (s)"
+    )
+    rows = [
+        f"{i}\tSpectrogram 1\t1\t{3 * i}\t{3 * i + 3}\t0\t15000\t{common}\t{code}\t"
+        f"0.5000\t{audio}\t{3 * i}"
+        for i, (_, common, code) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join([header, *rows])
+
+
+def _csv(audio):
+    rows = [
+        f"{3 * i},{3 * i + 3},{scientific},{common},0.5,{audio}"
+        for i, (scientific, common, _) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join(
+        ["Start (s),End (s),Scientific name,Common name,Confidence,File", *rows]
+    )
+
+
+def _kaleidoscope_2_x(audio):
+    rows = [
+        f"{os.path.dirname(audio)},.,rec.wav,{3 * i},3,{scientific},{common},0.5,"
+        "-1,-1,-1,0.0,1.0"
+        for i, (scientific, common, _) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join(
+        [
+            "INDIR,FOLDER,IN FILE,OFFSET,DURATION,scientific_name,common_name,"
+            "confidence,lat,lon,week,overlap,sensitivity",
+            *rows,
+        ]
+    )
+
+
+def _kaleidoscope_3_0(audio):
+    rows = [
+        f"{os.path.dirname(audio)},.,rec.wav,{3 * i},3,{common},0.5"
+        for i, (_, common, _) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join(["INDIR,FOLDER,IN FILE,OFFSET,DURATION,TOP1MATCH,TOP1DIST", *rows])
+
+
+def _audacity_2_x(audio):
+    return "\n".join(
+        f"{3 * i}\t{3 * i + 3}\t{scientific}, {common}\t0.5"
+        for i, (scientific, common, _) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    )
+
+
+def _r_table_1_x(audio):
+    rows = [
+        f"{audio},{3 * i},{3 * i + 3},{scientific},{common},0.5"
+        for i, (scientific, common, _) in enumerate([_CARDINAL, _ROBIN, _JAY])
+    ]
+
+    return "\n".join(
+        ["filepath,start,end,scientific_name,common_name,confidence", *rows]
+    )
+
+
+_BY_LABEL_AND_NAME = ["Cardinalis cardinalis_Northern Cardinal", "turdus migratorius"]
+_IN_GERMAN = {"Rotkardinal", "Wanderdrossel"}
+
+
+@pytest.mark.parametrize(
+    ("table", "slist", "cut"),
+    [
+        (_raven_3_0, _BY_LABEL_AND_NAME, _IN_GERMAN),
+        (_raven_3_0, [unicodedata.normalize("NFD", "Blauhäher")], {"Blauhäher"}),
+        (_raven_2_4, _BY_LABEL_AND_NAME, _IN_GERMAN),
+        (_csv, _BY_LABEL_AND_NAME, _IN_GERMAN),
+        (
+            _kaleidoscope_2_x,
+            ["rotkardinal", "Turdus migratorius_American Robin"],
+            {"Cardinalis cardinalis", "Turdus migratorius"},
+        ),
+        (_kaleidoscope_3_0, ["rotkardinal", "Wanderdrossel"], _IN_GERMAN),
+        (_audacity_2_x, _BY_LABEL_AND_NAME, _IN_GERMAN),
+        (_r_table_1_x, _BY_LABEL_AND_NAME, _IN_GERMAN),
+    ],
+    ids=[
+        "raven 3.0",
+        "raven 3.0, umlaut written decomposed",
+        "raven 2.4",
+        "csv",
+        "kaleidoscope 2.x",
+        "kaleidoscope 3.0",
+        "audacity 2.x",
+        "r table 1.x",
+    ],
+)
+def test_only_the_chosen_species_are_cut_by_any_name_their_table_gives_them(
+    tmp_path, table, slist, cut
+):
+    audio = str(tmp_path / "rec.wav")
+    rfile = tmp_path / "rec.BirdNET.results.txt"
+    rfile.write_text(table(audio) + "\n", encoding="utf-8")
+
+    result = parse_files([{"audio": audio, "result": str(rfile)}], slist=slist)
+
+    assert set(_per_species(result)) == cut
+
+
+def test_a_minimum_named_by_the_scientific_name_also_holds_in_tables_without_it(
+    tmp_path,
+):
+    raven_audio, kaleidoscope_audio = str(tmp_path / "a.wav"), str(tmp_path / "b.wav")
+    raven = tmp_path / "a.BirdNET.selection.table.txt"
+    raven.write_text(
+        "\n".join(
+            [
+                RAVEN_HEADER,
+                _raven_row(1, 0, 3, *_CARDINAL[1::-1], "x", 0.9, raven_audio),
+                _raven_row(2, 3, 6, *_CARDINAL[1::-1], "x", 0.5, raven_audio),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    kaleidoscope = tmp_path / "b.BirdNET.results.kaleidoscope.csv"
+    kaleidoscope.write_text(
+        "INDIR,FOLDER,IN FILE,OFFSET,DURATION,TOP1MATCH,TOP1DIST\n"
+        f"{tmp_path},.,b.wav,0,3,Rotkardinal,0.85\n"
+        f"{tmp_path},.,b.wav,3,3,Rotkardinal,0.36\n",
+        encoding="utf-8",
+    )
+
+    result = parse_files(
+        [
+            {"audio": kaleidoscope_audio, "result": str(kaleidoscope)},
+            {"audio": raven_audio, "result": str(raven)},
+        ],
+        species_min_conf={"Cardinalis cardinalis": 0.8},
+    )
+
+    assert sorted(s["confidence"] for _, segs in result for s in segs) == [0.85, 0.9]
+
+
+def test_a_label_names_its_own_class_among_classes_of_one_species(tmp_path):
+    audio = str(tmp_path / "rec.wav")
+    rfile = tmp_path / "rec.BirdNET.results.csv"
+    rfile.write_text(
+        "Start (s),End (s),Scientific name,Common name,Confidence,File\n"
+        f"0,3,Strix aluco,male call,0.9,{audio}\n"
+        f"3,6,Strix aluco,female call,0.9,{audio}\n"
+        f"6,9,Strix aluco,female call,0.5,{audio}\n",
+        encoding="utf-8",
+    )
+    flist = [{"audio": audio, "result": str(rfile)}]
+
+    chosen = parse_files(flist, slist=["Strix aluco_male call"])
+    own_minimums = parse_files(
+        flist,
+        species_min_conf={
+            "Strix aluco_male call": 0.95,
+            "Strix aluco_female call": 0.6,
+        },
+    )
+
+    assert _per_species(chosen) == {"male call": 1}
+    assert _per_species(own_minimums) == {"female call": 1}
+
+
+@pytest.mark.parametrize(
+    ("options", "attribute", "reported"),
+    [
+        (
+            {"slist": ["Robin", "Sylvia atricapilla"]},
+            segments_utils.UNFOUND_SPECIES,
+            ("slist", ["Sylvia atricapilla"]),
+        ),
+        (
+            {"species_min_conf": {"Robin": 0.3, "Sylvia atricapilla": 0.5}},
+            segments_utils.UNFOUND_SPECIES,
+            ("species_min_conf", ["Sylvia atricapilla"]),
+        ),
+        (
+            {"species_min_conf": {"Robin": 0.95}},
+            segments_utils.SPECIES_WITHOUT_SEGMENTS,
+            [("Robin", 0.95)],
+        ),
+    ],
+    ids=["chosen, not in the results", "minimum, not in the results", "no detections"],
+)
+def test_a_named_species_that_gets_no_segments_is_reported(
+    tmp_path, caplog, options, attribute, reported
+):
+    flist = _species_table(tmp_path, [("Robin", 0.9), ("Jay", 0.5)])
+
+    parse_files(flist, **options)
+
+    assert [
+        getattr(record, attribute)
+        for record in caplog.records
+        if hasattr(record, attribute)
+    ] == [reported]
+
+
+@pytest.mark.parametrize(
+    ("options", "error"),
+    [
+        ({"slist": ["Amsel"]}, segments_utils.SpeciesNotFound),
+        (
+            {"species_min_conf": {"Amsel": 0.5, "Star": 0.6}},
+            segments_utils.SpeciesNotFound,
+        ),
+        (
+            {"species_min_conf": {"Robin": 0.5, "ROBIN": 0.6}},
+            segments_utils.SpeciesConflict,
+        ),
+    ],
+    ids=["species list", "minimum confidences", "two minimums for one species"],
+)
+def test_names_that_match_no_species_or_one_species_twice_stop_the_extraction(
+    tmp_path, options, error
+):
+    _species_table(tmp_path, [("Robin", 0.9)])
+    (tmp_path / "rec.wav").touch()
+
+    with pytest.raises(error) as raised:
+        segments(str(tmp_path), str(tmp_path / "out"), **options)
+
+    assert raised.value.entries == list(next(iter(options.values())))
+    assert not (tmp_path / "out").exists()
 
 
 def test_a_random_percentage_is_not_only_the_top_scores(tmp_path):

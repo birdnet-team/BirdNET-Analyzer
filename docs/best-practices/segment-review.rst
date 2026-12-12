@@ -30,10 +30,12 @@ Setting Parameters
 
 The GUI and command line tool allow you to set various parameters to customize the segment extraction process:
 
+* **Species** (``slist``): Extract segments only of the chosen species, or of all species if you choose none. In the GUI, choose them from the species of the selected results; on the command line, give a species list file with one species per line, as for the analysis. A species is named as described in `Naming a species`_.
 * **Minimum Confidence** (``min_conf``): Set a minimum confidence value for predictions to be considered.
+* **Minimum Confidence per Species** (``species_min_conf``): A file with a minimum confidence for single species, which replaces the minimum confidence for the species it lists, see `Minimum confidence per species`_.
 * **Maximum Confidence** (``max_conf``): Set a maximum confidence value for predictions to be considered.
 * **Maximum Number of Segments** (``max_segments``): Specify how many segments per species should be extracted.
-* **Percentage of Detections** (``percent``): Instead of a fixed number, extract a percentage of each species' detections within the confidence range, rounded up so every species keeps at least one. For example, 25 extracts 3 segments of a species with 10 detections. Not available in the balanced collection mode.
+* **Percentage of Detections** (``percent``): Instead of a fixed number, extract a percentage of each species' detections within its confidence range, rounded up so every species keeps at least one. For example, 25 extracts 3 segments of a species with 10 detections. Not available in the balanced collection mode.
 * **Audio Speed** (``audio_speed``): Adjust the playback speed. Extracted segments will be saved with the adjusted speed (e.g., to listen to ultrasonic calls).
 * **Segment Length** (``seg_length``): Define how long the extracted audio segments should be. If you set to more than 3 seconds, each segment will be padded with audio from the source recording. For example, for 5-second segment length, 1 second of audio before and after each extracted segment will be included. For 7 seconds, 2 seconds will be included, and so on. The first and last segment of each audio file might be shorter than the specified length.
 * **Segment Collection Mode** (``collection_mode``): Choose how segments are selected. Following options are available:
@@ -42,6 +44,32 @@ The GUI and command line tool allow you to set various parameters to customize t
     * **confidence**: Select segments based on confidence values, starting with the highest confidence scores.
     * **balanced**: Select segments equally distributed across confidence values. The confidence range is divided into a number of bins (``n_bins``, 10 by default), and each bin gets at most the maximum number of segments divided by the number of bins, rounded down, so the maximum has to be at least the number of bins.
     * :doc:`More details on segment collection modes <../implementation-details/segment-collection-mode>`
+
+.. _segment-review-species-min-conf:
+
+Minimum confidence per species
+------------------------------
+
+The file is UTF-8 text (in a spreadsheet program, save it as "CSV UTF-8") and holds one species on each line: the species, a comma, semicolon or tab, and its minimum confidence, a number from 0 to below 1 with a decimal point or a decimal comma. A species in double quotes may contain the separator. Blank lines are skipped. A line without a minimum confidence, a header line too, is refused with its number, and so is a species that the file names twice with different minimums. For example:
+
+.. code-block:: text
+
+    Turdus merula,0.7
+    Erithacus rubecula_European Robin;0,55
+    Rotkehlchen,0.6
+
+A species of the file gets its own minimum confidence instead of the general one; the maximum confidence stays the same for all and has to be above each minimum. The percentage and the bins of the balanced collection mode count the detections of a species from its own minimum on.
+
+Naming a species
+----------------
+
+A species list or the file of minimum confidences names a species by its ``Scientific name_Common name`` label, as in the species lists of the analysis, by its scientific name or by its common name, regardless of case. An entry names the species whose name or label it is in the results. Failing that, it names the species with its scientific name and, failing that, those with its common name, so a label written in English also finds the species in results written in German. The segments tool takes the names of a species from all result files it reads:
+
+* CSV files and Audacity labels hold the scientific name, and so do Raven selection tables written since version 3.0 and the Kaleidoscope tables of version 2.x. There a scientific name matches whatever the language of the analysis.
+* Raven selection tables of version 2.x hold the common name and the eBird species code, by which the scientific name is found. In tables of version 2.0 and earlier, a few species have codes that have changed since; name these by their common name.
+* Kaleidoscope tables written since version 3.0 hold only the common name, in the language of the analysis. Name a species there by that common name, unless the same results also hold another table type that gives its scientific name.
+
+A species that matches no species of the results is listed in a warning: it gets no segments, or its minimum confidence is not used. If none of the species of a list or of the file matches, nothing is extracted and an error lists them, and so does a species of the results that the file names twice with different minimums. A species you named that has no detections in its confidence range is listed as well.
 
 Extracting Segments
 -------------------
@@ -102,7 +130,7 @@ A threshold is the confidence above which you accept the detections of a species
 2. **Review all segments of the species.** The tab plays them from the highest confidence down, so a review that stops early has only covered the high-scoring segments. As soon as a species has positive and negative segments, the :guilabel:`Regression` plot shows how the share of correct detections rises with the confidence: the curve is a logistic regression through your answers.
 3. **Read the threshold from the plot.** Its legend marks the confidence at which a detection of this species is correct with a probability of 85, 90, 95 or 99 %, for example ``p=0.90 threshold>=0.62``: a detection with a confidence of 0.62 is expected to be correct with a probability of 90 %, and one with a higher confidence more often. A probability that is not reached at any confidence has no entry.
 
-Use the value you choose as :guilabel:`Minimum confidence` when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results.
+Use the value you choose as :guilabel:`Minimum confidence` when you analyze for this species. The slider moves in steps of 0.05 up to 0.95: take the next higher step, or analyze with a lower value and remove the detections below your threshold from the results. The thresholds of several species can go into a file of `Minimum confidence per species`_, with which the segments tool extracts a sample of the detections above each species' own threshold.
 
 A threshold holds for one species, one model, one set of analysis settings and recordings like the ones you reviewed. Determine it again for another species, after a change of the model or of a setting that changes the scores, such as :guilabel:`Sensitivity` and :guilabel:`Merge consecutive detections`, and for recordings from other places and recorders.
 
