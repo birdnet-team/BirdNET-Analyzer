@@ -24,6 +24,59 @@ Where do I report a problem?
 
 :doc:`report-a-problem` describes how to report an error or suggest an improvement, on GitHub or by email, and what to include.
 
+.. _faq-same-results:
+
+Does BirdNET 2.4 give the same results in every version of BirdNET-Analyzer?
+----------------------------------------------------------------------------
+
+Mostly yes. We compared versions 1.2.0, 1.5.0, 2.4.0 and 3.0.0. They all use the same
+BirdNET 2.4 model file. With a sensitivity of 1, no overlap and recordings at 44.1 kHz or
+more, they found the same detections in our tests. The scores differed by less than 0.004,
+so a detection right at the minimum confidence can appear in one version and not in another.
+
+The results differ in these cases:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 20 50
+
+   * - If you use
+     - Changed in
+     - What is different
+   * - a sensitivity other than 1
+     - 2.0
+     - The setting works in another way, see :doc:`implementation-details/sensitivity`. You
+       can get several times as many detections, or far fewer.
+   * - a sensitivity below 0.75 or above 1.25 in the GUI
+     - 3.0
+     - Version 2.4.0 accepts such a value but uses 0.75 or 1.25 instead. Version 3.0.0 uses
+       the value you set.
+   * - an overlap
+     - 2.1.1
+     - Older versions can miss the last segment of a recording. In recordings longer than
+       10 minutes, the times they report can be too early. This error can grow every
+       10 minutes, each time by up to the length of the overlap.
+   * - recordings below 44.1 kHz
+     - 3.0
+     - The audio is converted to 48 kHz in another way. In our tests, about one detection
+       in six above a confidence of 0.25 was found by only one of 2.4.0 and 3.0.0.
+   * - a minimum or maximum bandpass frequency, or an audio speed modification
+     - 3.0
+     - The scores change, see :ref:`upgrade-2-4-scores`.
+   * - merged consecutive detections
+     - 3.0
+     - When more than three segments are merged, the score is the mean of all of them.
+       Version 2.4.0 took the mean of the three highest.
+   * - recordings whose last piece is shorter than 1 second
+     - 3.0
+     - That piece is analyzed. Older versions leave it out.
+
+To compare versions, set every value yourself, because the defaults changed. For example,
+the minimum confidence in the GUI starts at 0.5 in 1.x and at 0.25 since 2.0.
+
+Analyze all recordings of a project with one version, and name that version when you
+publish the results.
+
 What licenses are used in BirdNET-Analyzer?
 -------------------------------------------
 
