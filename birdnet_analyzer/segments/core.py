@@ -329,8 +329,9 @@ def training_segments(
             with. Defaults to 1.0.
         non_event_segments (int, optional): The most segments without annotations
             to save in the folder "Noise" as non-event data, picked at random from
-            all those that overlap no annotation and no other segment. Only right if
-            every call in the recordings is annotated. Defaults to 0.
+            all those that overlap no annotation and no other segment, of the
+            recordings without rows left out for their times. Only right if every
+            call in the recordings is annotated. Defaults to 0.
         threads (int, optional): Number of CPU threads to cut with. Defaults to 1.
         on_update (Callable[[tuple[int, int]], None] | None, optional): Called with
             ``(i, n_files)`` as the recordings are cut. Defaults to None.

@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "ghojmoH De' Suq",
     "training-tab-annotations-failed-warning": "wavmeyvamvo' wavmey pe'laHbe'lu': {files}",
     "training-tab-annotations-info": "QInmey ghaj wavmey; ghojmoH De' moj: Raven wIv ghItlhmey pagh latlh ghItlhmey, tagh tut, Qav tut, Segh tut je ghajbogh. wa' wavvaD wa' ghItlh, pagh wav pongbogh tut ghajbogh wa' ghItlh. 3 lup puS 'ab QInmey, wa' 'ay' moj; Hoch 'ay' pe'lu', 3 lup wavmey moj, **ngoq nung** Qo' veb lo'taHvIS. wav QInlu'bogh Seghmey ghomDaq wav lanlu'; law'chugh, ',' chaH Sepbe'moH. Segh QIn bID pagh 0.5 lup ghajchugh wav, Segh qellu'. vaj ghojmoH De' moj Qav ghom.",
+    "training-tab-annotations-long-folders-warning": "{count} wavmey pollu'be', Seghmeychaj pongmey tIqqu'mo' ghom pong law': {folders}",
     "training-tab-annotations-no-class-column-error": "Segh tut ghajbe' QIn ghItlhmey. \"Segh tut\"Daq yIwIv. tutmey tu'lu'bogh: {columns}",
     "training-tab-annotations-no-output-error": "ghojmoH De'vaD Qav ghom yIwIv.",
     "training-tab-annotations-no-tables-directory-error": "QIn ghItlhmey ghom yIwIv.",

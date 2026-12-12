@@ -32,8 +32,11 @@ RESULTS_AS_ANNOTATIONS = "results_as_annotations"
 DROPPED_ANNOTATIONS = "dropped_annotations"
 RECORDINGS_WITHOUT_AUDIO = "recordings_without_audio"
 RENAMED_CLASSES = "renamed_classes"
+LONG_FOLDERS = "long_folders"
 
 _EPSILON = 1e-6
+# Of a folder name, in bytes on macOS and Linux, in characters on Windows.
+_MAX_NAME_LENGTH = 255
 _FIELD_NAMES = {"Start Time": "begin", "End Time": "end", "Class": "class"}
 
 
@@ -249,10 +252,12 @@ def _shown_recording(recording: _AnnotatedRecording) -> str:
 
 
 def _annotations_by_file(
-    found: dict[_AnnotatedRecording, list[Annotation]], audio_dir: str
-) -> tuple[dict[str, list[Annotation]], list[str], int]:
-    """The annotations of each audio file, the recordings without one, and the
-    number of audio files without annotations.
+    found: dict[_AnnotatedRecording, list[Annotation]],
+    unusable: set[_AnnotatedRecording],
+    audio_dir: str,
+) -> tuple[dict[str, list[Annotation]], set[str], list[str], int]:
+    """The annotations of each audio file, the files of ``unusable`` recordings, the
+    recordings without a file, and the number of audio files without annotations.
 
     Of recordings of one name in different folders that would get the same audio
     file, it gets only the one whose folders end like its own.
@@ -270,6 +275,7 @@ def _annotations_by_file(
             claims[path].append(recording)
 
     by_file = {}
+    with_unusable = set()
 
     for path, recordings in claims.items():
         places = list(dict.fromkeys(tuple(_folder_parts(r.folder)) for r in recordings))
@@ -287,10 +293,14 @@ def _annotations_by_file(
         if kept:
             by_file[path] = [a for r in kept for a in found[r]]
 
+        if unusable.intersection(kept):
+            with_unusable.add(path)
+
     audio_files = {path for paths in index.values() for path in paths}
 
     return (
         by_file,
+        with_unusable,
         sorted({_shown_recording(r) for r in without_audio}, key=str.casefold),
         len(audio_files - set(by_file)),
     )
@@ -325,7 +335,9 @@ def _report_skipped(skipped) -> None:
 
 def read_annotations(
     path: str, columns=None
-) -> tuple[dict[_AnnotatedRecording, list[Annotation]], Counter]:
+) -> tuple[
+    dict[_AnnotatedRecording, list[Annotation]], set[_AnnotatedRecording], Counter
+]:
     """The annotations of each recording in the tables at a path.
 
     The tables are read as the evaluation reads annotation tables. A row belongs to
@@ -335,8 +347,9 @@ def read_annotations(
     are left out.
 
     Returns:
-        The annotations by recording, and the number of rows without a begin and a
-        later end ("times") and of those without a class ("class").
+        The annotations by recording, the recordings with rows left out, and the
+        number of rows without a begin and a later end ("times") and of those
+        without a class ("class").
     """
     from birdnet_analyzer.evaluation.preprocessing.data_processor import (
         _label_spellings,
@@ -379,6 +392,7 @@ def read_annotations(
         else [None] * len(table)
     )
     found: dict[_AnnotatedRecording, list[Annotation]] = defaultdict(list)
+    unusable: set[_AnnotatedRecording] = set()
     dropped: Counter = Counter()
 
     for name in tables.empty_files:
@@ -388,14 +402,16 @@ def read_annotations(
     for value, source, begin, finish, name in zip(
         values, table["source_file"], table[start], table[end], labels, strict=True
     ):
-        if not finish > max(begin, 0):  # also False for a missing time
-            dropped["times"] += 1
-            continue
-
         key, folder, _ = _recording(value, source)
         recording = _AnnotatedRecording(
             key, folder, value.strip() if isinstance(value, str) else None
         )
+
+        if not finish > max(begin, 0):  # also False for a missing time
+            dropped["times"] += 1
+            unusable.add(recording)
+            found.setdefault(recording, [])
+            continue
 
         if not isinstance(name, str):
             dropped["class"] += 1
@@ -413,7 +429,7 @@ def read_annotations(
         f"{len(tables.files)} tables."
     )
 
-    return found, dropped
+    return found, unusable, dropped
 
 
 class Plan(NamedTuple):
@@ -499,8 +515,10 @@ def plan(
     if existing:
         raise TrainingDataExistsError(output, existing)
 
-    found, dropped = read_annotations(annotations, columns)
-    by_file, without_audio, unannotated = _annotations_by_file(found, audio_dir)
+    found, unusable, dropped = read_annotations(annotations, columns)
+    by_file, no_non_event, without_audio, unannotated = _annotations_by_file(
+        found, unusable, audio_dir
+    )
 
     if without_audio:
         listing = "\n  ".join(without_audio)
@@ -534,6 +552,7 @@ def plan(
         for a in by_file[path]:
             if a.start >= duration:
                 dropped["past_end"] += 1
+                no_non_event.add(path)
             else:
                 kept.append(
                     a._replace(start=max(0.0, a.start), end=min(duration, a.end))
@@ -543,7 +562,7 @@ def plan(
             kept, duration, length, MIN_OVERLAP * audio_speed
         )
 
-        if non_event_segments:
+        if non_event_segments and path not in no_non_event:
             free.extend(
                 (path, start, end)
                 for start, end in free_segments(kept, planned[path], duration, length)
@@ -572,13 +591,27 @@ def plan(
         )
 
     to_cut: dict[str, list[tuple[float, float, str]]] = defaultdict(list)
+    too_long: Counter = Counter()
 
     for path, segments in planned.items():
         for s in segments:
             folder = ",".join(
                 sorted({labels[name] for name in s.labels}, key=str.casefold)
             )
-            to_cut[path].append((s.start, s.end, folder))
+
+            if len(folder.encode("utf-8")) > _MAX_NAME_LENGTH:
+                too_long[folder] += 1
+            else:
+                to_cut[path].append((s.start, s.end, folder))
+
+    if too_long:
+        listing = "\n  ".join(too_long)
+        logger.warning(
+            f"{too_long.total()} segments are not saved, as the names of their "
+            "classes together are longer than a folder name can be:\n  "
+            f"{listing}",
+            extra={LONG_FOLDERS: (too_long.total(), list(too_long))},
+        )
 
     counts = Counter(folder for segments in to_cut.values() for *_, folder in segments)
 

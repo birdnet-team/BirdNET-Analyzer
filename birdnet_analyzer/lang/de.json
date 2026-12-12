@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Trainingsdaten extrahieren",
     "training-tab-annotations-failed-warning": "Aus diesen Aufnahmen konnten keine Segmente geschnitten werden: {files}",
     "training-tab-annotations-info": "Macht annotierte Aufnahmen zu Trainingsdaten: Raven-Auswahltabellen oder andere Tabellen mit einer Spalte für Beginn, Ende und Klasse, eine Tabelle pro Aufnahme oder eine mit einer Spalte, die die Aufnahme nennt. Annotationen, die weniger als 3 Sekunden auseinanderliegen, bilden einen Abschnitt, und jeder Abschnitt wird in Segmente von 3 Sekunden geschnitten, bei der unter **Vorverarbeitung** eingestellten Audiogeschwindigkeit. Ein Segment kommt in den Ordner der Klassen, die in ihm annotiert sind, bei mehreren durch Kommas getrennt; eine Klasse zählt, wenn das Segment die Hälfte einer ihrer Annotationen enthält oder 0,5 Sekunden davon. Das Ausgabeverzeichnis wird dann zu den Trainingsdaten.",
+    "training-tab-annotations-long-folders-warning": "{count} Segmente werden nicht gespeichert, da die Namen ihrer Klassen zusammen länger sind, als ein Ordnername sein kann: {folders}",
     "training-tab-annotations-no-class-column-error": "Die Annotationstabellen haben keine Klassenspalte. Wählen Sie sie unter „Klassenspalte“ aus. Gefundene Spalten: {columns}",
     "training-tab-annotations-no-output-error": "Bitte wählen Sie ein Ausgabeverzeichnis für die Trainingsdaten aus.",
     "training-tab-annotations-no-tables-directory-error": "Bitte wählen Sie das Verzeichnis der Annotationstabellen aus.",

@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Poimi harjoitusdata",
     "training-tab-annotations-failed-warning": "Näistä äänitteistä ei voitu leikata segmenttejä: {files}",
     "training-tab-annotations-info": "Tee annotoiduista äänitteistä harjoitusdataa: Raven-valintataulukoista tai muista taulukoista, joissa on alun, lopun ja luokan sarake, yksi taulukko äänitettä kohden tai yksi, jonka sarake nimeää äänitteen. Alle 3 sekunnin päässä toisistaan olevat annotaatiot muodostavat jakson, ja jokainen jakso leikataan 3 sekunnin segmenteiksi kohdassa **Esikäsittely** asetetulla äänen nopeudella. Segmentti tallennetaan siihen annotoitujen luokkien kansioon, useampi luokka pilkuilla erotettuna; luokka lasketaan mukaan, jos segmentissä on puolet jostakin sen annotaatiosta tai 0,5 sekuntia siitä. Tulostehakemistosta tulee sitten harjoitusdata.",
+    "training-tab-annotations-long-folders-warning": "{count} segmenttiä jätetään tallentamatta, koska niiden luokkien nimet ovat yhdessä pidempiä kuin kansion nimi voi olla: {folders}",
     "training-tab-annotations-no-class-column-error": "Annotaatiotaulukoissa ei ole luokkasaraketta. Valitse se kohdassa ”Luokkasarake”. Löydetyt sarakkeet: {columns}",
     "training-tab-annotations-no-output-error": "Valitse harjoitusdatalle tulostehakemisto.",
     "training-tab-annotations-no-tables-directory-error": "Valitse annotaatiotaulukoiden hakemisto.",

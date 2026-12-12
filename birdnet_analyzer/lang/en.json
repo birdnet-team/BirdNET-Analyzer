@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Extract training data",
     "training-tab-annotations-failed-warning": "No segments could be cut from these recordings: {files}",
     "training-tab-annotations-info": "Turn annotated recordings into training data: Raven selection tables or other tables with a begin, an end and a class column, one table per recording or one with a column that names the recording. Annotations less than 3 seconds apart form a stretch, and each stretch is cut into 3-second segments at the audio speed set under **Preprocessing**. A segment goes into the folder of the classes annotated in it, separated by commas if there are several; a class counts if the segment holds half of one of its annotations or 0.5 seconds of it. The output directory then becomes the training data.",
+    "training-tab-annotations-long-folders-warning": "{count} segments are not saved, as the names of their classes together are longer than a folder name can be: {folders}",
     "training-tab-annotations-no-class-column-error": "The annotation tables have no class column. Choose it under \"Class column\". Columns found: {columns}",
     "training-tab-annotations-no-output-error": "Please select an output directory for the training data.",
     "training-tab-annotations-no-tables-directory-error": "Please select the directory of the annotation tables.",

@@ -676,6 +676,35 @@ def test_what_the_extraction_leaves_out_is_shown_in_the_gui_language(
     assert loc.localize(key).format(**fields) in shown
 
 
+def test_the_extraction_takes_the_class_column_and_speed_chosen_in_the_tab(
+    appdir, tmp_path
+):
+    _annotated(
+        tmp_path,
+        [(1, 2, "Wren\tsong"), (8, 9, "Wren\tcall")],
+        class_column="Species\tSound",
+    )
+
+    _extract(tmp_path, class_column="Sound", audio_speed=-2)
+
+    assert sorted(
+        (folder, sorted(os.listdir(tmp_path / "train" / folder)))
+        for folder in os.listdir(tmp_path / "train")
+    ) == [("call", ["rec_7.750s_9.250s.wav"]), ("song", ["rec_0.750s_2.250s.wav"])]
+
+
+def test_a_class_column_no_table_has_is_named_in_the_gui_language(appdir, tmp_path):
+    _annotated(tmp_path, [(1, 2, "A")])
+    (tmp_path / "tables" / "species.csv").write_text("Code,Name\n", encoding="utf-8")
+
+    with pytest.raises(gr.Error) as raised:
+        _extract(tmp_path, class_column="Name")
+
+    assert raised.value.message == loc.localize(
+        "training-tab-annotations-no-class-column-error"
+    ).format(columns="Begin Time (s), Code, End Time (s), Name, Species")
+
+
 def test_picked_annotation_tables_offer_their_columns_with_the_class_column_chosen(
     appdir, monkeypatch, tmp_path
 ):

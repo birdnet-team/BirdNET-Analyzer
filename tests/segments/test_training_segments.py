@@ -62,13 +62,21 @@ def test_annotated_stretches_become_3_second_segments_in_their_classes_folders(
             (23.0, 23.4, "Wren"),
         ],
     )
+    _recording(tmp_path / "audio" / "edge.wav", 5)
+    _raven_table(
+        tmp_path / "tables" / "edge.Table.1.selections.txt",
+        [(0.1, 0.3, "Wren"), (4.8, 5.2, "Wren")],
+    )
     output = tmp_path / "train"
 
     result = training_segments(
         str(tmp_path / "audio"), str(tmp_path / "tables"), str(output)
     )
 
-    assert result == [(str(tmp_path / "audio" / "rec.wav"), True)]
+    assert sorted(result) == [
+        (str(tmp_path / "audio" / "edge.wav"), True),
+        (str(tmp_path / "audio" / "rec.wav"), True),
+    ]
     assert _saved(output) == {
         ("Blue Tit,Great Tit,Wren", "rec_1.950s_4.950s.wav"),
         ("Blue Tit,Great Tit,Robin", "rec_4.950s_7.950s.wav"),
@@ -77,15 +85,18 @@ def test_annotated_stretches_become_3_second_segments_in_their_classes_folders(
         ("Great Tit", "rec_13.950s_16.950s.wav"),
         ("Great Tit", "rec_16.950s_19.950s.wav"),
         ("Wren", "rec_21.700s_24.700s.wav"),
+        ("Wren", "edge_0.000s_1.700s.wav"),
+        ("Wren", "edge_3.400s_5.000s.wav"),
     }
 
-    recording = sf.read(tmp_path / "audio" / "rec.wav", dtype="int16")[0]
-
     for folder, name in _saved(output):
-        start = float(name.split("_")[1].removesuffix("s"))
-        clip, rate = sf.read(output / folder / name, dtype="int16")
-        first = round(start * rate)
-        np.testing.assert_array_equal(clip, recording[first : first + 3 * rate])
+        recording, start, end = name.removesuffix("s.wav").split("_")
+        source, rate = sf.read(tmp_path / "audio" / f"{recording}.wav", dtype="int16")
+        clip = sf.read(output / folder / name, dtype="int16")[0]
+        first = round(float(start.removesuffix("s")) * rate)
+        np.testing.assert_array_equal(
+            clip, source[first : round(float(end) * rate)], err_msg=name
+        )
 
 
 def test_at_an_audio_speed_a_segment_is_a_sample_long_at_the_recordings_rate(
@@ -94,7 +105,8 @@ def test_at_an_audio_speed_a_segment_is_a_sample_long_at_the_recordings_rate(
     rate = 256000
     _recording(tmp_path / "audio" / "bat.wav", 2, rate=rate)
     _raven_table(
-        tmp_path / "audio" / "bat.Table.1.selections.txt", [(1.0, 1.05, "Myotis")]
+        tmp_path / "audio" / "bat.Table.1.selections.txt",
+        [(1.0, 1.05, "Myotis"), (1.15, 1.6, "Nyctalus")],
     )
 
     training_segments(
@@ -104,10 +116,16 @@ def test_at_an_audio_speed_a_segment_is_a_sample_long_at_the_recordings_rate(
         audio_speed=0.1,
     )
 
-    clip, clip_rate = sf.read(tmp_path / "train" / "Myotis" / "bat_0.875s_1.175s.wav")
+    assert _saved(tmp_path / "train") == {
+        ("Myotis,Nyctalus", "bat_1.000s_1.300s.wav"),
+        ("Nyctalus", "bat_1.300s_1.600s.wav"),
+    }
+    clip, clip_rate = sf.read(
+        tmp_path / "train" / "Myotis,Nyctalus" / "bat_1.000s_1.300s.wav"
+    )
     recording, _ = sf.read(tmp_path / "audio" / "bat.wav")
     assert clip_rate == rate
-    np.testing.assert_array_equal(clip, recording[224000:300800])
+    np.testing.assert_array_equal(clip, recording[256000:332800])
 
 
 def test_non_event_segments_come_from_where_nothing_is_annotated_up_to_the_number_asked(
@@ -115,8 +133,12 @@ def test_non_event_segments_come_from_where_nothing_is_annotated_up_to_the_numbe
 ):
     _recording(tmp_path / "audio" / "rec.wav", 21)
     _recording(tmp_path / "audio" / "quiet.wav", 7)
-    _raven_table(tmp_path / "audio" / "rec.Table.1.selections.txt", [(10, 11, "A")])
+    _recording(tmp_path / "audio" / "dropped.wav", 7)
+    _raven_table(
+        tmp_path / "audio" / "rec.Table.1.selections.txt", [(1, 1.5, ""), (10, 11, "A")]
+    )
     _raven_table(tmp_path / "audio" / "quiet.Table.1.selections.txt", [])
+    _raven_table(tmp_path / "audio" / "dropped.Table.1.selections.txt", [(4, 4, "A")])
 
     def noise(asked):
         output = tmp_path / f"train{asked}"
@@ -130,9 +152,8 @@ def test_non_event_segments_come_from_where_nothing_is_annotated_up_to_the_numbe
         return {name for folder, name in _saved(output) if folder == "Noise"}
 
     everything = {
-        "rec_0.000s_3.000s.wav",
-        "rec_3.000s_6.000s.wav",
-        "rec_6.000s_9.000s.wav",
+        "rec_1.500s_4.500s.wav",
+        "rec_4.500s_7.500s.wav",
         "rec_12.000s_15.000s.wav",
         "rec_15.000s_18.000s.wav",
         "rec_18.000s_21.000s.wav",
@@ -216,6 +237,28 @@ def test_an_output_folder_with_training_data_is_refused(tmp_path):
     assert _saved(tmp_path / "train") == {("B", "old.wav")}
 
 
+def test_a_segment_whose_classes_are_too_long_for_a_folder_name_is_left_out(
+    tmp_path, caplog
+):
+    _recording(tmp_path / "audio" / "rec.wav", 20)
+    _raven_table(
+        tmp_path / "audio" / "rec.Table.1.selections.txt",
+        [(1, 2, "A"), *((10, 11, letter * 100) for letter in "xyz"), (15, 16, "B")],
+    )
+
+    training_segments(
+        str(tmp_path / "audio"), str(tmp_path / "audio"), str(tmp_path / "train")
+    )
+
+    assert _saved(tmp_path / "train") == {
+        ("A", "rec_0.000s_3.000s.wav"),
+        ("B", "rec_14.000s_17.000s.wav"),
+    }
+    assert _records(caplog, annotations.LONG_FOLDERS) == [
+        (1, [",".join(letter * 100 for letter in "xyz")])
+    ]
+
+
 def test_a_raven_table_of_a_file_sequence_cuts_each_file_at_its_own_times(tmp_path):
     _recording(tmp_path / "audio" / "rec1.wav", 10)
     _recording(tmp_path / "audio" / "rec2.wav", 10)
@@ -296,12 +339,14 @@ def test_the_cli_reads_a_table_whose_columns_it_is_told(monkeypatch, tmp_path):
         '{"Start Time": "Start Time (s)", "Class": "Species eBird Code"}',
         "--non_event_segments",
         "1",
+        "--audio_speed",
+        "0.5",
         "--threads",
-        "1",
+        "2",
     )
 
     saved = _saved(tmp_path / "train")
-    assert ("gcrfin", "HSN_001_2.400s_5.400s.wav") in saved
+    assert ("gcrfin", "HSN_001_3.150s_4.650s.wav") in saved
     assert [folder for folder, _ in saved].count("Noise") == 1
 
 

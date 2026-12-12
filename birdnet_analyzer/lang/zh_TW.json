@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "擷取訓練資料",
     "training-tab-annotations-failed-warning": "無法從這些錄音中切出片段：{files}",
     "training-tab-annotations-info": "將已標註的錄音轉換為訓練資料：Raven 選取表，或其他具有開始、結束與類別欄位的表格，可以每個錄音一個表格，也可以只有一個表格並以一個欄位註明錄音。間隔不到 3 秒的標註組成一個區段，每個區段依 **前處理** 中設定的音訊速度切成 3 秒的音檔片段。片段會存入其中所標註類別的資料夾，多個類別之間以逗號分隔；若片段包含某類別一個標註的一半或其中 0.5 秒，該類別即被計入。之後輸出目錄便成為訓練資料。",
+    "training-tab-annotations-long-folders-warning": "{count} 個片段未儲存，因為其類別名稱合在一起超過了資料夾名稱的長度上限：{folders}",
     "training-tab-annotations-no-class-column-error": "標註表中沒有類別欄位。請在「類別欄位」中選擇。找到的欄位：{columns}",
     "training-tab-annotations-no-output-error": "請為訓練資料選擇輸出目錄。",
     "training-tab-annotations-no-tables-directory-error": "請選擇標註表所在的目錄。",

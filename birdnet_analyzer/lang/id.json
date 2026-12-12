@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Ekstrak data pelatihan",
     "training-tab-annotations-failed-warning": "Tidak ada segmen yang dapat dipotong dari rekaman ini: {files}",
     "training-tab-annotations-info": "Ubah rekaman beranotasi menjadi data pelatihan: tabel seleksi Raven atau tabel lain dengan kolom awal, akhir, dan kelas, satu tabel per rekaman atau satu tabel dengan kolom yang menyebut rekamannya. Anotasi yang berjarak kurang dari 3 detik membentuk satu bentangan, dan setiap bentangan dipotong menjadi segmen 3 detik pada kecepatan audio yang diatur di **Praproses**. Sebuah segmen masuk ke folder kelas yang dianotasi di dalamnya, dipisahkan koma jika lebih dari satu; sebuah kelas dihitung jika segmen memuat separuh dari salah satu anotasinya atau 0,5 detik darinya. Direktori output kemudian menjadi data pelatihan.",
+    "training-tab-annotations-long-folders-warning": "{count} segmen tidak disimpan, karena nama-nama kelasnya jika digabung lebih panjang daripada yang dapat dimuat nama folder: {folders}",
     "training-tab-annotations-no-class-column-error": "Tabel anotasi tidak memiliki kolom kelas. Pilih kolom itu di \"Kolom kelas\". Kolom yang ditemukan: {columns}",
     "training-tab-annotations-no-output-error": "Silakan pilih direktori output untuk data pelatihan.",
     "training-tab-annotations-no-tables-directory-error": "Silakan pilih direktori tabel anotasi.",

@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Extrair dados de treinamento",
     "training-tab-annotations-failed-warning": "Não foi possível cortar segmentos destas gravações: {files}",
     "training-tab-annotations-info": "Transforme gravações anotadas em dados de treinamento: tabelas de seleção do Raven ou outras tabelas com uma coluna de início, de fim e de classe, uma tabela por gravação ou uma com uma coluna que nomeia a gravação. Anotações a menos de 3 segundos umas das outras formam um trecho, e cada trecho é cortado em segmentos de 3 segundos na velocidade de áudio definida em **Pré-processamento**. Um segmento vai para a pasta das classes anotadas nele, separadas por vírgulas se houver várias; uma classe conta se o segmento contém metade de uma de suas anotações ou 0,5 segundo dela. O diretório de saída passa então a ser os dados de treinamento.",
+    "training-tab-annotations-long-folders-warning": "{count} segmentos não são salvos, pois os nomes de suas classes juntos são mais longos do que um nome de pasta pode ser: {folders}",
     "training-tab-annotations-no-class-column-error": "As tabelas de anotações não têm coluna de classe. Escolha-a em \"Coluna de classe\". Colunas encontradas: {columns}",
     "training-tab-annotations-no-output-error": "Selecione um diretório de saída para os dados de treinamento.",
     "training-tab-annotations-no-tables-directory-error": "Selecione o diretório das tabelas de anotações.",

@@ -152,6 +152,9 @@ def _annotation_warnings() -> dict:
             "renamed",
             classes=_listing(f"{name} -> {label}" for name, label in renamed),
         ),
+        annotations.LONG_FOLDERS: lambda long: text(
+            "long-folders", count=long[0], folders=_listing(long[1])
+        ),
     }
 
 
@@ -163,11 +166,18 @@ def _annotation_error(error) -> str | None:
         TrainingDataExistsError,
     )
 
-    if isinstance(error, AnnotationColumnError):
-        key = "class-column" if error.field == "Class" else "time-columns"
+    if isinstance(error, AnnotationColumnError) or (
+        isinstance(error, EvaluationInputError) and error.code == "missing-column"
+    ):
+        field, available = (
+            (error.field, error.available)
+            if isinstance(error, AnnotationColumnError)
+            else (error.details["field"], error.details["available"])
+        )
+        key = "class-column" if field == "Class" else "time-columns"
 
         return loc.localize(f"training-tab-annotations-no-{key}-error").format(
-            columns=_listing(error.available) or "-"
+            columns=_listing(available) or "-"
         )
 
     if isinstance(error, TrainingDataExistsError):

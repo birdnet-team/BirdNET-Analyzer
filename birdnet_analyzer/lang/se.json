@@ -509,6 +509,7 @@
     "training-tab-annotations-extract-button-label": "Extrahera träningsdata",
     "training-tab-annotations-failed-warning": "Inga segment kunde klippas ur dessa inspelningar: {files}",
     "training-tab-annotations-info": "Gör annoterade inspelningar till träningsdata: Raven-urvalstabeller eller andra tabeller med en kolumn för början, slut och klass, en tabell per inspelning eller en med en kolumn som namnger inspelningen. Annoteringar som ligger mindre än 3 sekunder isär bildar ett avsnitt, och varje avsnitt delas i segment på 3 sekunder vid den ljudhastighet som är inställd under **Förbehandling**. Ett segment hamnar i mappen för de klasser som är annoterade i det, åtskilda med kommatecken om de är flera; en klass räknas om segmentet innehåller hälften av en av dess annoteringar eller 0,5 sekunder av den. Utdatakatalogen blir sedan träningsdata.",
+    "training-tab-annotations-long-folders-warning": "{count} segment sparas inte, eftersom namnen på deras klasser tillsammans är längre än ett mappnamn kan vara: {folders}",
     "training-tab-annotations-no-class-column-error": "Annoteringstabellerna har ingen klasskolumn. Välj den under ”Klasskolumn”. Hittade kolumner: {columns}",
     "training-tab-annotations-no-output-error": "Välj en utdatakatalog för träningsdata.",
     "training-tab-annotations-no-tables-directory-error": "Välj katalogen med annoteringstabellerna.",
