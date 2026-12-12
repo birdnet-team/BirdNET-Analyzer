@@ -58,6 +58,7 @@ def test_annotated_stretches_become_3_second_segments_in_their_classes_folders(
             (7.4, 7.8, "Great Tit"),
             (10.0, 19.0, "Great Tit"),
             (12.5, 13.5, "Blue Tit"),
+            (6.0, 8.2, "Robin"),
             (23.0, 23.4, "Wren"),
         ],
     )
@@ -70,7 +71,7 @@ def test_annotated_stretches_become_3_second_segments_in_their_classes_folders(
     assert result == [(str(tmp_path / "audio" / "rec.wav"), True)]
     assert _saved(output) == {
         ("Blue Tit,Great Tit,Wren", "rec_1.950s_4.950s.wav"),
-        ("Blue Tit,Great Tit", "rec_4.950s_7.950s.wav"),
+        ("Blue Tit,Great Tit,Robin", "rec_4.950s_7.950s.wav"),
         ("Great Tit", "rec_7.950s_10.950s.wav"),
         ("Blue Tit,Great Tit", "rec_10.950s_13.950s.wav"),
         ("Great Tit", "rec_13.950s_16.950s.wav"),
