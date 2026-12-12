@@ -147,6 +147,67 @@
 <h2>Where do I report a problem?<a class="headerlink" href="#where-do-i-report-a-problem" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="report-a-problem.html"><span class="doc">Report a problem</span></a> describes how to report an error or suggest an improvement, on GitHub or by email, and what to include.</p>
 </section>
+<section id="does-birdnet-2-4-give-the-same-results-in-every-version-of-birdnet-analyzer">
+<span id="faq-same-results"></span><h2>Does BirdNET 2.4 give the same results in every version of BirdNET-Analyzer?<a class="headerlink" href="#does-birdnet-2-4-give-the-same-results-in-every-version-of-birdnet-analyzer" title="Link to this heading">#</a></h2>
+<p>Mostly yes. We compared versions 1.2.0, 1.5.0, 2.4.0 and 3.0.0. They all use the same
+BirdNET 2.4 model file. With a sensitivity of 1, no overlap and recordings at 44.1 kHz or
+more, they found the same detections in our tests. The scores differed by less than 0.004,
+so a detection right at the minimum confidence can appear in one version and not in another.</p>
+<p>The results differ in these cases:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 20.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>If you use</p></th>
+<th class="head"><p>Changed in</p></th>
+<th class="head"><p>What is different</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>a sensitivity other than 1</p></td>
+<td><p>2.0</p></td>
+<td><p>The setting works in another way, see <a class="reference internal" href="implementation-details/sensitivity.html"><span class="doc">Sensitivity</span></a>. You
+can get several times as many detections, or far fewer.</p></td>
+</tr>
+<tr class="row-odd"><td><p>a sensitivity below 0.75 or above 1.25 in the GUI</p></td>
+<td><p>3.0</p></td>
+<td><p>Version 2.4.0 accepts such a value but uses 0.75 or 1.25 instead. Version 3.0.0 uses
+the value you set.</p></td>
+</tr>
+<tr class="row-even"><td><p>an overlap</p></td>
+<td><p>2.1.1</p></td>
+<td><p>Older versions can miss the last segment of a recording. In recordings longer than
+10 minutes, the times they report can be too early. This error can grow every
+10 minutes, each time by up to the length of the overlap.</p></td>
+</tr>
+<tr class="row-odd"><td><p>recordings below 44.1 kHz</p></td>
+<td><p>3.0</p></td>
+<td><p>The audio is converted to 48 kHz in another way. In our tests, about one detection
+in six above a confidence of 0.25 was found by only one of 2.4.0 and 3.0.0.</p></td>
+</tr>
+<tr class="row-even"><td><p>a minimum or maximum bandpass frequency, or an audio speed modification</p></td>
+<td><p>3.0</p></td>
+<td><p>The scores change, see <a class="reference internal" href="upgrading.html#upgrade-2-4-scores"><span class="std std-ref">BirdNET 2.4 scores some recordings differently than in 2.4.0</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>merged consecutive detections</p></td>
+<td><p>3.0</p></td>
+<td><p>When more than three segments are merged, the score is the mean of all of them.
+Version 2.4.0 took the mean of the three highest.</p></td>
+</tr>
+<tr class="row-even"><td><p>recordings whose last piece is shorter than 1 second</p></td>
+<td><p>3.0</p></td>
+<td><p>That piece is analyzed. Older versions leave it out.</p></td>
+</tr>
+</tbody>
+</table>
+<p>To compare versions, set every value yourself, because the defaults changed. For example,
+the minimum confidence in the GUI starts at 0.5 in 1.x and at 0.25 since 2.0.</p>
+<p>Analyze all recordings of a project with one version, and name that version when you
+publish the results.</p>
+</section>
 <section id="what-licenses-are-used-in-birdnet-analyzer">
 <h2>What licenses are used in BirdNET-Analyzer?<a class="headerlink" href="#what-licenses-are-used-in-birdnet-analyzer" title="Link to this heading">#</a></h2>
 <p>BirdNET-Analyzer source code is released under the <strong>MIT License</strong>. The BirdNET 3.0 models, the acoustic model and its geolocation model, are licensed under the <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md">Apache License 2.0</a> and come with an <a class="reference external" href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md">acceptable use policy</a>. BirdNET 2.4 and the older BirdNET models are licensed under the <strong>Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)</strong>. Please review and adhere to the specific license terms provided with each model.
@@ -198,6 +259,7 @@ Custom models trained with BirdNET-Analyzer are subject to the license terms of 
 <li><a class="reference internal" href="#what-is-birdnet-analyzer">What is BirdNET-Analyzer?</a></li>
 <li><a class="reference internal" href="#how-do-i-install-birdnet-analyzer">How do I install BirdNET-Analyzer?</a></li>
 <li><a class="reference internal" href="#where-do-i-report-a-problem">Where do I report a problem?</a></li>
+<li><a class="reference internal" href="#does-birdnet-2-4-give-the-same-results-in-every-version-of-birdnet-analyzer">Does BirdNET 2.4 give the same results in every version of BirdNET-Analyzer?</a></li>
 <li><a class="reference internal" href="#what-licenses-are-used-in-birdnet-analyzer">What licenses are used in BirdNET-Analyzer?</a></li>
 <li><a class="reference internal" href="#how-can-i-contribute-training-data-to-birdnet">How can I contribute training data to BirdNET?</a></li>
 <li><a class="reference internal" href="#what-are-the-non-event-classes-in-birdnet">What are the non-event classes in BirdNET?</a></li>
