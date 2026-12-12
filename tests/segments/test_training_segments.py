@@ -153,14 +153,17 @@ def test_what_is_not_used_is_named(tmp_path, caplog):
     tables = tmp_path / "tables"
     _raven_table(
         tables / "rec.Table.1.selections.txt",
-        [(1, 2, "A"), (5, 5.5, ""), (7, 6, "A"), (12, 13, "A")],
+        [(1, 2, "A"), (5, 5.5, ""), (5, 5.5, "B"), (7, 6, "A"), (12, 13, "A")],
     )
     _raven_table(tables / "ghost.Table.1.selections.txt", [(1, 2, "A")])
     (tables / "notes.txt").write_text("Listened on Monday\n", encoding="utf-8")
 
     training_segments(str(tmp_path / "audio"), str(tables), str(tmp_path / "train"))
 
-    assert _saved(tmp_path / "train") == {("A", "rec_0.000s_3.000s.wav")}
+    assert _saved(tmp_path / "train") == {
+        ("A", "rec_0.000s_3.000s.wav"),
+        ("B", "rec_3.750s_6.750s.wav"),
+    }
     assert _records(caplog, annotations.RECORDINGS_WITHOUT_AUDIO) == [["ghost"]]
     assert _records(caplog, annotations.SKIPPED_TABLES) == [["notes.txt"]]
     assert sorted(_records(caplog, annotations.DROPPED_ANNOTATIONS)) == [

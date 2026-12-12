@@ -83,7 +83,7 @@ class TrainingDataExistsError(ValueError):
 def _stretches(annotations: list[Annotation], length: float) -> list[list[float]]:
     stretches: list[list[float]] = []
 
-    for a in sorted(annotations):
+    for a in sorted(annotations, key=lambda a: (a.start, a.end)):
         if stretches and a.start - stretches[-1][1] < length:
             stretches[-1][1] = max(stretches[-1][1], a.end)
         else:
