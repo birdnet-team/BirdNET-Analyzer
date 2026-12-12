@@ -790,7 +790,7 @@ def segments_parser():
     parser.add_argument(
         "--species_min_conf",
         metavar="FILE",
-        help="A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. 'Turdus merula,0.7'. Its minimum confidence replaces --min_conf for each species it names, which it names as --slist does. Values in [0, 1), below --max_conf.",
+        help="A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. 'Turdus merula,0.7'. For each species it names, as --slist names them, its minimum confidence replaces --min_conf. Values in [0, 1), below --max_conf.",
     )
     parser.add_argument(
         "--seg_length",
