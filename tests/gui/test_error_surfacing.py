@@ -41,7 +41,12 @@ TABS = {
     ),
     "segments": (
         segments.build_segments_tab,
-        {"<lambda>", "on_collection_mode_change", "on_limit_change"},
+        {
+            "<lambda>",
+            "on_collection_mode_change",
+            "on_limit_change",
+            "_no_species_listed",
+        },
     ),
     "species": (species.build_species_tab, {"<lambda>", "on_change"}),
     "settings": (gu.build_settings, {"_effective_model_directory"}),

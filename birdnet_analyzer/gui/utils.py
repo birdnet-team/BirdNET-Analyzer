@@ -281,6 +281,26 @@ def gui_runtime_error_handler(f):
     return wrapper
 
 
+@contextmanager
+def warnings_shown(source: logging.Logger, attribute: str, text: Callable[..., str]):
+    """Shows the user the records with ``attribute`` that the work started in this
+    thread logs to ``source``, as the ``text`` of the attribute's value."""
+    thread = threading.get_ident()
+
+    class Notice(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            if record.thread == thread and hasattr(record, attribute):
+                gr.Warning(text(getattr(record, attribute)), duration=None)
+
+    notice = Notice()
+    source.addHandler(notice)
+
+    try:
+        yield
+    finally:
+        source.removeHandler(notice)
+
+
 def after_either_outcome(event) -> tuple:
     """The listener methods of ``event`` for its success and for its failure, for
     what has to follow it either way: gradio starts no ``.then`` listener after the

@@ -1,4 +1,6 @@
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Collection, Mapping
+from pathlib import Path
 from typing import Literal
 
 
@@ -6,6 +8,50 @@ def _extract_segments_wrapper(entry, output, seg_length, audio_speed):
     from birdnet_analyzer.segments.utils import cut_segments
 
     cut_segments(entry[0], output, seg_length, entry[1], audio_speed=audio_speed)
+
+
+def _read_slist(slist: str | os.PathLike | Collection[str]) -> list[str]:
+    if not isinstance(slist, str | os.PathLike):
+        return list(slist)
+
+    path = Path(slist)
+
+    if path.is_dir():
+        path /= "species_list.txt"
+
+    return [
+        line.strip()
+        for line in path.read_text(encoding="utf-8-sig").splitlines()
+        if line.strip()
+    ]
+
+
+def _read_species_min_conf(
+    species_min_conf: str | os.PathLike | Mapping[str, float], max_conf: float
+) -> dict[str, float]:
+    from birdnet_analyzer.utils import read_species_min_conf
+
+    if isinstance(species_min_conf, str | os.PathLike):
+        min_confs = read_species_min_conf(species_min_conf)
+    else:
+        min_confs = dict(species_min_conf)
+
+    if not min_confs:
+        raise ValueError("The minimum confidences per species name no species.")
+
+    for species, min_conf in min_confs.items():
+        if not 0 <= min_conf < 1:
+            raise ValueError(
+                f"The minimum confidence of {species}, {min_conf:g}, is outside [0, 1)."
+            )
+
+        if min_conf >= max_conf:
+            raise ValueError(
+                f"The minimum confidence of {species}, {min_conf:g}, is not below "
+                f"the maximum confidence {max_conf:g}."
+            )
+
+    return min_confs
 
 
 def segments(
@@ -17,6 +63,8 @@ def segments(
     max_conf: float = 1.0,
     max_segments: int = 100,
     percent: float | None = None,
+    slist: str | os.PathLike | Collection[str] | None = None,
+    species_min_conf: str | os.PathLike | Mapping[str, float] | None = None,
     audio_speed: float = 1.0,
     seg_length: float = 3.0,
     threads: int = 1,
@@ -45,6 +93,19 @@ def segments(
             to extract instead of max_segments, rounded up so every species keeps at
             least one. Values in (0, 100]. Not available in the balanced mode.
             Defaults to None.
+        slist (str | os.PathLike | Collection[str] | None, optional): The species
+            to extract segments of: a species list file with one species per line,
+            a folder holding "species_list.txt", or the species themselves. A
+            species is named by its "Scientific name_Common name" label, its
+            scientific name or its common name, which match the names in the result
+            files whatever their case. Species that are not in the results are
+            logged. Defaults to None, all species.
+        species_min_conf (str | os.PathLike | Mapping[str, float] | None, optional):
+            Minimum confidences that replace min_conf for the species they name,
+            named as in slist: a file with a species and its minimum confidence on
+            each line, see `birdnet_analyzer.utils.read_species_min_conf`, or a
+            mapping. Each is in [0, 1) and below max_conf. Species that are not in
+            the results are logged. Defaults to None.
         audio_speed (float, optional): Speed factor for audio processing.
             Defaults to 1.0.
         seg_length (float, optional): Length of each audio segment in seconds.
@@ -65,8 +126,13 @@ def segments(
             ``(i, n_files)`` as the audio files are processed. Defaults to None.
 
     Raises:
-        ValueError: If percent is outside (0, 100] or used in the balanced mode, or
-            max_segments is below n_bins in the balanced mode.
+        ValueError: If percent is outside (0, 100] or used in the balanced mode,
+            max_segments is below n_bins in the balanced mode, slist or
+            species_min_conf names no species or none that is in the results, or a
+            minimum confidence of species_min_conf is outside [0, 1), not below
+            max_conf, or one of two that name the same species in the results.
+        birdnet_analyzer.utils.SpeciesFileError: If a line of a species_min_conf
+            file cannot be read.
 
     Returns:
         list[tuple[str, bool]]: A list of tuples containing the path to an audio file
@@ -93,6 +159,15 @@ def segments(
             f"down. Use a maximum of at least {n_bins} or fewer bins."
         )
 
+    if slist is not None:
+        slist = _read_slist(slist)
+
+        if not slist:
+            raise ValueError("The species list names no species.")
+
+    if species_min_conf is not None:
+        species_min_conf = _read_species_min_conf(species_min_conf, max_conf)
+
     import concurrent.futures
 
     from birdnet_analyzer.segments.utils import (
@@ -116,6 +191,8 @@ def segments(
             min_conf=min_conf,
             max_conf=max_conf,
             percent=percent,
+            slist=slist,
+            species_min_conf=species_min_conf,
         ),
         audio_input,
     )

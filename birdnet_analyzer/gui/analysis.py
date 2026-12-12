@@ -12,8 +12,6 @@ import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from birdnet.acoustic.inference.core.perf_tracker import AcousticProgressStats
     from birdnet.globals import MODEL_LANGUAGES
 
@@ -30,26 +28,6 @@ def on_progress(update: AcousticProgressStats, progress: gr.Progress):
         )
     else:
         progress(update.progress_pct, desc=loc.localize("progress-analyzing"), unit="%")
-
-
-@contextmanager
-def _warnings_shown(source: logging.Logger, attribute: str, text: Callable[..., str]):
-    """Shows the user the records with ``attribute`` that the analysis started in
-    this thread logs to ``source``, as the ``text`` of the attribute's value."""
-    thread = threading.get_ident()
-
-    class Notice(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            if record.thread == thread and hasattr(record, attribute):
-                gr.Warning(text(getattr(record, attribute)), duration=None)
-
-    notice = Notice()
-    source.addHandler(notice)
-
-    try:
-        yield
-    finally:
-        source.removeHandler(notice)
 
 
 def _changed_settings_text(changed: dict[str, tuple]) -> str:
@@ -210,12 +188,14 @@ def run_analysis(
 
     with (
         gu.download_progress(progress if callable(progress) else None),
-        _warnings_shown(
+        gu.warnings_shown(
             model_utils.logger,
             model_utils.SPECIES_FILTER_DROPPED,
             lambda _: loc.localize("species-list-location-unmatched-warning"),
         ),
-        _warnings_shown(resume.logger, resume.CHANGED_SETTINGS, _changed_settings_text),
+        gu.warnings_shown(
+            resume.logger, resume.CHANGED_SETTINGS, _changed_settings_text
+        ),
     ):
         return analyze(
             audio_input=input_dir or input_path,  # type: ignore

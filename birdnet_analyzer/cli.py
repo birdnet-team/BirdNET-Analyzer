@@ -784,6 +784,15 @@ def segments_parser():
         help="Percentage of each species' detections to extract instead of --max_segments, rounded up so every species keeps at least one. Not available in the balanced collection mode. Values in [1, 100].",
     )
     parser.add_argument(
+        "--slist",
+        help='Extract segments only of the species in this species list: a file with one species per line, or a folder holding "species_list.txt". A species is named by its "Scientific name_Common name" label as in the species lists of the analysis, by its scientific name or by its common name.',
+    )
+    parser.add_argument(
+        "--species_min_conf",
+        metavar="FILE",
+        help="A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. 'Turdus merula,0.7'. Its minimum confidence replaces --min_conf for each species it names, which it names as --slist does. Values in [0, 1), below --max_conf.",
+    )
+    parser.add_argument(
         "--seg_length",
         type=_number,
         action=_Bounded,

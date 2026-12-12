@@ -52,6 +52,9 @@ _SHOWN = {
     "bins": 10,
     "limit_mode": "number",
     "percent": 25,
+    "species": [],
+    "per_species": False,
+    "min_conf_file": None,
 }
 
 
