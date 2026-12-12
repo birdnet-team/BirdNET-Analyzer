@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "這些類別無法直接作為資料夾名稱，存為：{classes}",
     "training-tab-annotations-results-warning": "標註表中有「{column}」欄位，與 BirdNET 的結果相似。請確認它們是標註：偵測結果必須逐筆檢查後才能成為訓練資料。",
     "training-tab-annotations-skipped-tables-warning": "未讀取標註目錄中的這些檔案，因為它們沒有開始、結束與類別欄位，或不是表格：{files}",
-    "training-tab-annotations-without-audio-warning": "這些錄音有標註，但音訊目錄中沒有同名的音訊檔案，或同名檔案不只一個，因此不使用它們的標註：{recordings}",
+    "training-tab-annotations-without-audio-warning": "這些錄音有標註，但音訊目錄中沒有同名檔案、同名檔案不只一個，或該檔案也屬於另一資料夾中的同名錄音，因此不使用它們的標註：{recordings}",
     "training-tab-audio-speed-slider-info": "負值減慢，正值加快。-10 等於減少 10 倍，10 等於增加 10 倍。1.0 等於沒有變化。",
     "training-tab-audio-speed-slider-label": "音頻速度修改",
     "training-tab-base-model-radio-info": "訓練分類器所基於的 BirdNET 版本。其嵌入向量是分類器的輸入，因此分類器只能與此版本搭配使用。載入快取檔案時，會使用建立該檔案時的版本。",

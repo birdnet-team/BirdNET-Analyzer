@@ -198,6 +198,28 @@ def _audio_index(audio_dir: str) -> dict[str, list[str]]:
     return index
 
 
+def _folder_in(path: str, audio_dir: str) -> list[str]:
+    try:
+        folder = os.path.relpath(os.path.dirname(path), audio_dir)
+    except ValueError:  # on another drive
+        folder = os.path.dirname(path)
+
+    return _folder_parts(folder)
+
+
+def _shared_folders(parts: list[str], path: str, audio_dir: str) -> int:
+    return len(os.path.commonprefix([parts, _folder_in(path, audio_dir)]))
+
+
+def _unique_best(items, score):
+    ranked = sorted(((score(item), i) for i, item in enumerate(items)), reverse=True)
+
+    if len(ranked) > 1 and ranked[0][0] == ranked[1][0]:
+        return None
+
+    return items[ranked[0][1]]
+
+
 def _audio_file(
     recording: _AnnotatedRecording, index: dict[str, list[str]], audio_dir: str
 ) -> str | None:
@@ -206,9 +228,6 @@ def _audio_file(
     table names by its full path."""
     candidates = index.get(recording.key.casefold(), [])
 
-    if len(candidates) == 1:
-        return candidates[0]
-
     if not candidates:
         value = recording.value
 
@@ -216,25 +235,65 @@ def _audio_file(
             value if value and os.path.isabs(value) and os.path.isfile(value) else None
         )
 
-    wanted = _folder_parts(recording.folder)
-    ranked = sorted(
-        (
-            len(
-                os.path.commonprefix(
-                    [
-                        wanted,
-                        _folder_parts(
-                            os.path.relpath(os.path.dirname(candidate), audio_dir)
-                        ),
-                    ]
-                )
-            ),
-            candidate,
-        )
-        for candidate in candidates
+    parts = _folder_parts(recording.folder)
+
+    return _unique_best(
+        candidates, lambda path: _shared_folders(parts, path, audio_dir)
     )
 
-    return ranked[-1][1] if ranked[-1][0] > ranked[-2][0] else None
+
+def _shown_recording(recording: _AnnotatedRecording) -> str:
+    folder = recording.folder.replace("\\", "/").rstrip("/")
+
+    return f"{folder}/{recording.key}" if folder else recording.key
+
+
+def _annotations_by_file(
+    found: dict[_AnnotatedRecording, list[Annotation]], audio_dir: str
+) -> tuple[dict[str, list[Annotation]], list[str], int]:
+    """The annotations of each audio file, the recordings without one, and the
+    number of audio files without annotations.
+
+    Of recordings of one name in different folders that would get the same audio
+    file, it gets only the one whose folders end like its own.
+    """
+    index = _audio_index(audio_dir)
+    claims: dict[str, list[_AnnotatedRecording]] = defaultdict(list)
+    without_audio = []
+
+    for recording in found:
+        path = _audio_file(recording, index, audio_dir)
+
+        if path is None:
+            without_audio.append(recording)
+        else:
+            claims[path].append(recording)
+
+    by_file = {}
+
+    for path, recordings in claims.items():
+        places = list(dict.fromkeys(tuple(_folder_parts(r.folder)) for r in recordings))
+        place = (
+            places[0]
+            if len(places) == 1
+            else _unique_best(
+                places,
+                lambda parts, path=path: _shared_folders(list(parts), path, audio_dir),
+            )
+        )
+        kept = [r for r in recordings if tuple(_folder_parts(r.folder)) == place]
+        without_audio.extend(r for r in recordings if r not in kept)
+
+        if kept:
+            by_file[path] = [a for r in kept for a in found[r]]
+
+    audio_files = {path for paths in index.values() for path in paths}
+
+    return (
+        by_file,
+        sorted({_shown_recording(r) for r in without_audio}, key=str.casefold),
+        len(audio_files - set(by_file)),
+    )
 
 
 def _columns(path: str, given) -> dict[str, str | None]:
@@ -441,30 +500,16 @@ def plan(
         raise TrainingDataExistsError(output, existing)
 
     found, dropped = read_annotations(annotations, columns)
-    index = _audio_index(audio_dir)
-    by_file: dict[str, list[Annotation]] = defaultdict(list)
-    without_audio = []
-
-    for recording, annotated in found.items():
-        path = _audio_file(recording, index, audio_dir)
-
-        if path is None:
-            without_audio.append(recording.key)
-        else:
-            by_file[path].extend(annotated)
+    by_file, without_audio, unannotated = _annotations_by_file(found, audio_dir)
 
     if without_audio:
-        listing = "\n  ".join(sorted(set(without_audio), key=str.casefold))
+        listing = "\n  ".join(without_audio)
         logger.warning(
-            "These recordings have annotations but no audio file, or more than one "
-            "of their name, in the audio folder, so their annotations are not used:"
-            f"\n  {listing}",
-            extra={RECORDINGS_WITHOUT_AUDIO: sorted(set(without_audio))},
+            "These recordings have annotations, but the audio folder has no file of "
+            "their name, more than one, or one that a recording of the same name in "
+            f"another folder also has, so their annotations are not used:\n  {listing}",
+            extra={RECORDINGS_WITHOUT_AUDIO: without_audio},
         )
-
-    unannotated = len(
-        {path for paths in index.values() for path in paths} - set(by_file)
-    )
 
     if unannotated:
         logger.info(

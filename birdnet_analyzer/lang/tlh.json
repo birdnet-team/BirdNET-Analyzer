@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "Seghmeyvam ghom pong mojlaHbe' DaH; pongmeyvam lo'taHvIS pollu': {classes}",
     "training-tab-annotations-results-warning": "\"{column}\" tut ghaj QIn ghItlhmey, BirdNET Sammey rur. QInmey 'oHbej'a' yItu'! Hoch tu'lu'mey nuDlu'pu'DI' neH ghojmoH De' moj.",
     "training-tab-annotations-skipped-tables-warning": "QIn ghomDaq teywI'mey laDlu'be', tagh tut, Qav tut, Segh tut je ghajbe'mo' pagh ghItlhmey 'oHbe'mo': {files}",
-    "training-tab-annotations-without-audio-warning": "QInmey ghaj wavmeyvam, 'ach QoQ ghomDaq ponglIj ghajbogh QoQ teywI' tu'lu'be', pagh law' tu'lu'; vaj QInmeychaj lo'lu'be': {recordings}",
+    "training-tab-annotations-without-audio-warning": "QInmey ghaj wavmeyvam, 'ach QoQ ghomDaq ponglIj ghajbogh teywI' tu'lu'be', pagh law' tu'lu', pagh latlh ghomDaq rap pong ghajbogh wav ghaj je; vaj QInmeychaj lo'lu'be': {recordings}",
     "training-tab-audio-speed-slider-info": "mI' motlhHa' veb, mI' motlh veb. -10 = 10logh veb, 10 = 10logh veb. 1.0 = pagh choH.",
     "training-tab-audio-speed-slider-label": "Qo' veb",
     "training-tab-base-model-radio-info": "BirdNET ngoq qeq lo'lu'. ngoqvam neH lo'laH qeq. cache lo'DI' ngoq ngo' lo'lu'.",

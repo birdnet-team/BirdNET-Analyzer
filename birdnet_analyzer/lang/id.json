@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "Kelas-kelas ini tidak dapat menjadi nama folder apa adanya dan disimpan sebagai: {classes}",
     "training-tab-annotations-results-warning": "Tabel anotasi memiliki kolom \"{column}\", seperti hasil BirdNET. Pastikan itu anotasi: deteksi baru menjadi data pelatihan setelah masing-masing diperiksa.",
     "training-tab-annotations-skipped-tables-warning": "Berkas-berkas di direktori anotasi ini tidak dibaca, karena tidak memiliki kolom awal, akhir, dan kelas atau bukan tabel: {files}",
-    "training-tab-annotations-without-audio-warning": "Rekaman ini memiliki anotasi, tetapi tidak ada berkas audio dengan namanya, atau ada lebih dari satu, di direktori audio, sehingga anotasinya tidak digunakan: {recordings}",
+    "training-tab-annotations-without-audio-warning": "Rekaman ini memiliki anotasi, tetapi direktori audio tidak memiliki berkas dengan namanya, memiliki lebih dari satu, atau memiliki satu yang juga dimiliki rekaman bernama sama di folder lain, sehingga anotasinya tidak digunakan: {recordings}",
     "training-tab-audio-speed-slider-info": "Nilai negatif memperlambat, nilai positif mempercepat. -10 sama dengan penurunan 10x, 10 sama dengan peningkatan 10x. 1.0 sama dengan tidak ada perubahan.",
     "training-tab-audio-speed-slider-label": "Modifikasi kecepatan audio",
     "training-tab-base-model-radio-info": "Versi BirdNET yang digunakan untuk melatih pengklasifikasi. Embedding-nya menjadi masukan pengklasifikasi, sehingga pengklasifikasi hanya bekerja dengan versi ini. Saat memuat berkas cache, versi yang dipakai saat membuatnya akan digunakan.",

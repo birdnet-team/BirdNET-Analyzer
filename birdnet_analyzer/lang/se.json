@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "Dessa klasser kan inte vara mappnamn som de är och sparas som: {classes}",
     "training-tab-annotations-results-warning": "Annoteringstabellerna har en kolumn ”{column}”, som BirdNET:s resultat. Se till att det är annoteringar: detektioner blir träningsdata först när var och en av dem har kontrollerats.",
     "training-tab-annotations-skipped-tables-warning": "Dessa filer i annoteringskatalogen läses inte, eftersom de saknar kolumner för början, slut och klass eller inte är tabeller: {files}",
-    "training-tab-annotations-without-audio-warning": "Dessa inspelningar har annoteringar men ingen ljudfil med deras namn, eller fler än en, i ljudkatalogen, så deras annoteringar används inte: {recordings}",
+    "training-tab-annotations-without-audio-warning": "Dessa inspelningar har annoteringar, men ljudkatalogen har ingen fil med deras namn, fler än en, eller en som också en inspelning med samma namn i en annan mapp har, så deras annoteringar används inte: {recordings}",
     "training-tab-audio-speed-slider-info": "Negativa värden saktar ner, positiva värden ökar hastigheten. -10 motsvarar 10x minskning, 10 motsvarar 10x ökning. 1.0 motsvarar ingen förändring.",
     "training-tab-audio-speed-slider-label": "Ljudhastighetsmodifiering",
     "training-tab-base-model-radio-info": "BirdNET-version som klassificeraren tränas på. Dess inbäddningar är klassificerarens indata, så klassificeraren fungerar bara med den här versionen. När en cachefil läses in används versionen som den skapades med.",

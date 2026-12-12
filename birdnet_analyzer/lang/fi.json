@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "Nämä luokat eivät kelpaa sellaisenaan kansioiden nimiksi, ja ne tallennetaan nimillä: {classes}",
     "training-tab-annotations-results-warning": "Annotaatiotaulukoissa on sarake ”{column}”, kuten BirdNETin tuloksissa. Varmista, että ne ovat annotaatioita: havainnoista tulee harjoitusdataa vasta, kun jokainen niistä on tarkistettu.",
     "training-tab-annotations-skipped-tables-warning": "Näitä annotaatiohakemiston tiedostoja ei lueta, koska niissä ei ole alun, lopun ja luokan sarakkeita tai ne eivät ole taulukoita: {files}",
-    "training-tab-annotations-without-audio-warning": "Näillä äänitteillä on annotaatioita, mutta äänihakemistossa ei ole niiden nimistä äänitiedostoa tai niitä on useampi, joten niiden annotaatioita ei käytetä: {recordings}",
+    "training-tab-annotations-without-audio-warning": "Näillä äänitteillä on annotaatioita, mutta äänihakemistossa ei ole niiden nimistä tiedostoa, niitä on useampi tai tiedosto kuuluu myös samannimiselle äänitteelle toisessa kansiossa, joten niiden annotaatioita ei käytetä: {recordings}",
     "training-tab-audio-speed-slider-info": "Negatiiviset arvot hidastavat, positiiviset nopeuttavat. -10 vastaa 10x hidastusta, 10 vastaa 10x nopeutusta. 1.0 vastaa ei muutosta.",
     "training-tab-audio-speed-slider-label": "Äänen nopeuden muutos",
     "training-tab-base-model-radio-info": "BirdNET-versio, jolla luokitin koulutetaan. Sen upotukset ovat luokittimen syöte, joten luokitin toimii vain tämän version kanssa. Välimuistitiedostoa ladattaessa käytetään versiota, jolla tiedosto luotiin.",

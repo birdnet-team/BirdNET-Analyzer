@@ -236,7 +236,7 @@ def test_a_raven_table_of_a_file_sequence_cuts_each_file_at_its_own_times(tmp_pa
 
 
 def test_recordings_of_one_name_in_two_folders_are_told_apart_by_their_folders(
-    tmp_path,
+    tmp_path, caplog
 ):
     for site, label in (("site1", "A"), ("site2", "B")):
         _recording(tmp_path / "audio" / site / "rec.wav", 5)
@@ -247,11 +247,17 @@ def test_recordings_of_one_name_in_two_folders_are_told_apart_by_their_folders(
     training_segments(
         str(tmp_path / "audio"), str(tmp_path / "tables"), str(tmp_path / "train")
     )
+    os.remove(tmp_path / "audio" / "site2" / "rec.wav")
+    training_segments(
+        str(tmp_path / "audio"), str(tmp_path / "tables"), str(tmp_path / "train2")
+    )
 
     assert _saved(tmp_path / "train") == {
         ("A", "site1_rec_0.000s_3.000s.wav"),
         ("B", "site2_rec_0.000s_3.000s.wav"),
     }
+    assert _saved(tmp_path / "train2") == {("A", "rec_0.000s_3.000s.wav")}
+    assert _records(caplog, annotations.RECORDINGS_WITHOUT_AUDIO) == [["site2/rec"]]
 
 
 def _main(monkeypatch, tmp_path, *arguments):

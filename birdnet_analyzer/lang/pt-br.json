@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "Estas classes não podem ser nomes de pasta como estão e são salvas como: {classes}",
     "training-tab-annotations-results-warning": "As tabelas de anotações têm uma coluna \"{column}\", como os resultados do BirdNET. Certifique-se de que são anotações: detecções só se tornam dados de treinamento depois que cada uma delas foi verificada.",
     "training-tab-annotations-skipped-tables-warning": "Estes arquivos do diretório de anotações não são lidos, pois não têm colunas de início, fim e classe ou não são tabelas: {files}",
-    "training-tab-annotations-without-audio-warning": "Estas gravações têm anotações, mas nenhum arquivo de áudio com o seu nome, ou mais de um, no diretório de áudio, por isso as suas anotações não são usadas: {recordings}",
+    "training-tab-annotations-without-audio-warning": "Estas gravações têm anotações, mas o diretório de áudio não tem nenhum arquivo com o seu nome, tem mais de um, ou tem um que uma gravação de mesmo nome em outra pasta também tem, por isso as suas anotações não são usadas: {recordings}",
     "training-tab-audio-speed-slider-info": "Valores negativos desaceleram, valores positivos aceleram. -10 equivale a uma diminuição de 10x, 10 equivale a um aumento de 10x. 1.0 equivale a nenhuma mudança.",
     "training-tab-audio-speed-slider-label": "Modificação da velocidade do áudio",
     "training-tab-base-model-radio-info": "Versão do BirdNET na qual o classificador é treinado. Seus embeddings são a entrada do classificador, por isso ele só funciona com esta versão. Ao carregar um arquivo de cache, é usada a versão com a qual ele foi criado.",

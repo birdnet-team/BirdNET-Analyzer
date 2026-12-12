@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "These classes cannot be folder names as they are and are saved as: {classes}",
     "training-tab-annotations-results-warning": "The annotation tables have a \"{column}\" column, like BirdNET's results. Make sure they are annotations: detections become training data only once each of them has been checked.",
     "training-tab-annotations-skipped-tables-warning": "These files of the annotation directory are not read, as they have no begin, end and class columns or are no tables: {files}",
-    "training-tab-annotations-without-audio-warning": "These recordings have annotations but no audio file, or more than one of their name, in the audio directory, so their annotations are not used: {recordings}",
+    "training-tab-annotations-without-audio-warning": "These recordings have annotations, but the audio directory has no file of their name, more than one, or one that a recording of the same name in another folder also has, so their annotations are not used: {recordings}",
     "training-tab-audio-speed-slider-info": "Negative values slow down, positive values speed up. -10 equals 10x decrease, 10 equals 10x increase. 1.0 equals no change.",
     "training-tab-audio-speed-slider-label": "Audio speed modification",
     "training-tab-base-model-radio-info": "BirdNET version the classifier is trained on. Its embeddings are the classifier's input, so the classifier only works with this version. When loading a cache file, the version it was created with is used.",

@@ -522,7 +522,7 @@
     "training-tab-annotations-renamed-warning": "这些类别不能直接用作文件夹名称，保存为：{classes}",
     "training-tab-annotations-results-warning": "标注表中有 “{column}” 列，与 BirdNET 的结果类似。请确认它们是标注：检测结果只有在逐条核查之后才能成为训练数据。",
     "training-tab-annotations-skipped-tables-warning": "未读取标注目录中的这些文件，因为它们没有开始、结束和类别列，或者不是表格：{files}",
-    "training-tab-annotations-without-audio-warning": "这些录音有标注，但音频目录中没有同名的音频文件，或者同名文件不止一个，因此不使用它们的标注：{recordings}",
+    "training-tab-annotations-without-audio-warning": "这些录音有标注，但音频目录中没有同名文件、同名文件不止一个，或者该文件也属于另一文件夹中的同名录音，因此不使用它们的标注：{recordings}",
     "training-tab-audio-speed-slider-info": "负值减速，正值加速。-10 等于减少 10 倍，10 等于增加 10 倍。1.0 等于无变化。",
     "training-tab-audio-speed-slider-label": "音频速度调整",
     "training-tab-base-model-radio-info": "训练分类器所基于的 BirdNET 版本。其嵌入向量是分类器的输入，因此分类器只能与该版本配合使用。加载缓存文件时，将使用创建该文件时的版本。",
