@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import os
+import pathlib
+import threading
 from typing import TYPE_CHECKING
 
 import numpy as np
-from tqdm import tqdm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -83,110 +84,47 @@ def embeddings(
             batch_size=2,
         )
     """
-    from birdnet_analyzer.model_utils import embeddings_dim, get_embeddings
+    from birdnet_analyzer.model_utils import get_embeddings
     from birdnet_analyzer.utils import warn_about_unreadable_files
 
     version = _model_version_for(database, birdnet)
-    result = get_embeddings(
-        audio_input,
-        version=version,
-        batch_size=batch_size,
-        overlap_duration_s=overlap,
-        bandpass_fmin=fmin,
-        bandpass_fmax=fmax,
-        speed=audio_speed,
-        n_workers=n_workers,
-        n_producers=n_producers,
-        callback=on_update,
+    store = _Database(
+        database,
+        version,
+        fmin=fmin,
+        fmax=fmax,
+        audio_speed=audio_speed,
+        audio_root=os.path.dirname(os.path.abspath(audio_input)),
     )
+
+    try:
+        if os.path.exists(database):
+            # Fails here, before any audio is analysed, if its settings differ.
+            store.open()
+
+        result = get_embeddings(
+            audio_input,
+            version=version,
+            batch_size=batch_size,
+            overlap_duration_s=overlap,
+            bandpass_fmin=fmin,
+            bandpass_fmax=fmax,
+            speed=audio_speed,
+            n_workers=n_workers,
+            n_producers=n_producers,
+            callback=on_update,
+            on_file_complete=store,
+            keep_result=False,
+        )
+        store.open()
+    finally:
+        store.close()
+
     # A method here, a property on the result of an analysis: either is accepted.
     skipped = result.unprocessable_inputs
     skipped = skipped() if callable(skipped) else skipped
     unreadable = [str(result.inputs[i]) for i in skipped]
     warn_about_unreadable_files(unreadable, result.n_inputs)
-
-    audio_root = os.path.dirname(os.path.abspath(audio_input))
-
-    pending_since_commit = 0
-    db = get_or_create_database(database, embeddings_dim(version))
-
-    try:
-        _check_database_settings(
-            db,
-            fmin=fmin,
-            fmax=fmax,
-            audio_speed=audio_speed,
-            audio_root=audio_root,
-            model_version=version,
-        )
-        deployment_id = _ensure_deployment(db)
-        committed = db.count_embeddings()
-
-        seg_dur = result.segment_duration_s
-        seg_overlap = result.overlap_duration_s
-        # Segments are cut from the sped-up audio, offsets are times in the recording.
-        step = (seg_dur - seg_overlap) * audio_speed
-        seg_dur_scaled = seg_dur * audio_speed
-
-        n_inputs = result.n_inputs
-        n_segments = result.max_n_segments
-        emb_masked = result.embeddings_masked
-        input_durations = result.input_durations
-
-        for i in tqdm(
-            range(n_inputs), desc="Saving embeddings to database", total=n_inputs
-        ):
-            fpath = os.path.relpath(result.inputs[i], audio_root)
-            file_dur = float(input_durations[i])
-            recording_id = _ensure_recording(db, fpath, deployment_id)
-            stored = _stored_offsets(db, recording_id)
-            windows_batch = []
-            embeddings_batch = []
-
-            for j in range(n_segments):
-                # Skip masked (invalid/padded) segments
-                if emb_masked[i, j, 0]:
-                    continue
-
-                s_start = j * step
-                s_end = s_start + seg_dur_scaled
-
-                if s_start >= file_dur:
-                    continue
-
-                s_end = min(s_end, file_dur)
-
-                if np.isclose(stored, [s_start, s_end], rtol=0, atol=1e-6).all(1).any():
-                    continue
-
-                windows_batch.append(
-                    {
-                        "recording_id": recording_id,
-                        "offsets": [float(s_start), float(s_end)],
-                    }
-                )
-                embeddings_batch.append(result.embeddings[i, j, :])
-
-            if windows_batch:
-                # "skip" compares all pairs of windows one by one: minutes for an
-                # hour of slowed-down audio.
-                db.insert_windows_batch(
-                    windows_batch=windows_batch,
-                    embeddings_batch=np.asarray(embeddings_batch),
-                    handle_duplicates="allow",
-                )
-                pending_since_commit += len(windows_batch)
-
-                # A commit writes the whole search index again, so the windows
-                # between two commits grow with the database.
-                if pending_since_commit >= max(COMMIT_BS_SIZE, committed // 4):
-                    db.commit()
-                    committed += pending_since_commit
-                    pending_since_commit = 0
-
-        db.commit()
-    finally:
-        db.db.close()
 
     if file_output:
         create_csv_output(file_output, database)
@@ -204,6 +142,8 @@ def create_csv_output(output_path: str, database: str):
     Raises:
         FileNotFoundError: If `database` is not a folder holding a database.
     """
+    from ml_collections import config_dict
+
     from birdnet_analyzer.search.core import open_database
 
     with open_database(database) as db:
@@ -212,21 +152,168 @@ def create_csv_output(output_path: str, database: str):
         if parent_dir and not os.path.exists(parent_dir):
             os.makedirs(parent_dir)
 
-        window_ids = db.match_window_ids()
+        # Sorted as a run sorts its files, which it stores in the order they finish.
+        recordings = sorted(
+            db.get_all_recordings(), key=lambda r: pathlib.Path(r.filename)
+        )
 
         with open(output_path, "w") as f:
             f.write("file_path,start,end,embedding\n")
 
-            for window_id in window_ids:
-                embedding = db.get_embedding(window_id)
-                window = db.get_window(window_id)
-                recording = db.get_recording(window.recording_id)
-                start, end = window.offsets
-
-                f.write(
-                    f"{recording.filename},{start},{end},"
-                    f'"{",".join(map(str, embedding.tolist()))}"\n'
+            for recording in recordings:
+                windows = db.get_all_windows(
+                    filter=config_dict.create(eq={"recording_id": recording.id})
                 )
+
+                for window in sorted(windows, key=lambda w: tuple(w.offsets)):
+                    embedding = db.get_embedding(window.id)
+                    start, end = window.offsets
+
+                    f.write(
+                        f"{recording.filename},{start},{end},"
+                        f'"{",".join(map(str, embedding.tolist()))}"\n'
+                    )
+
+
+class _Database:
+    """Stores the embeddings of each file of a run as the library hands it over.
+
+    The library calls it on a thread of its own and, when a run stops early, waits
+    for that thread only for a while, so a call can still be running when the run
+    has ended: hence the lock.
+    """
+
+    def __init__(
+        self,
+        path: str,
+        version: ACOUSTIC_MODEL_VERSIONS,
+        *,
+        fmin: int,
+        fmax: int,
+        audio_speed: float,
+        audio_root: str,
+    ):
+        self._path = path
+        self._version = version
+        self._settings = {"fmin": fmin, "fmax": fmax, "audio_speed": audio_speed}
+        self._audio_speed = audio_speed
+        self._audio_root = audio_root
+        self._lock = threading.Lock()
+        self._db: sqlite_usearch_impl.SQLiteUSearchDB | None = None
+        self._closed = False
+        self._failed = False
+        self._pending = 0
+        self._committed = 0
+        self._deployment_id = 0
+
+    def open(self) -> None:
+        with self._lock:
+            self._open()
+
+    def _open(self) -> sqlite_usearch_impl.SQLiteUSearchDB:
+        if self._db is not None:
+            return self._db
+
+        from birdnet_analyzer.model_utils import embeddings_dim
+
+        db = get_or_create_database(self._path, embeddings_dim(self._version))
+
+        try:
+            _check_database_settings(
+                db,
+                audio_root=self._audio_root,
+                model_version=self._version,
+                **self._settings,
+            )
+            _drop_windows_without_embedding(db)
+            self._deployment_id = _ensure_deployment(db)
+            self._committed = db.count_embeddings()
+        except BaseException:
+            db.db.close()
+            raise
+
+        self._db = db
+        return db
+
+    def __call__(self, result) -> None:
+        with self._lock:
+            if self._closed:
+                return
+
+            try:
+                self._store(self._open(), result)
+            except BaseException:
+                self._failed = True
+                raise
+
+    def _store(self, db: sqlite_usearch_impl.SQLiteUSearchDB, result) -> None:
+        # Segments are cut from the sped-up audio, offsets are times in the recording.
+        step = (result.segment_duration_s - result.overlap_duration_s) * (
+            self._audio_speed
+        )
+        seg_dur = result.segment_duration_s * self._audio_speed
+        file_dur = float(result.input_durations[0])
+        recording_id = _ensure_recording(
+            db, os.path.relpath(result.inputs[0], self._audio_root), self._deployment_id
+        )
+        stored = _stored_starts(db, recording_id)
+        windows = []
+        vectors = []
+
+        for j, (vector, masked) in enumerate(
+            zip(result.embeddings[0], result.embeddings_masked[0], strict=True)
+        ):
+            s_start = j * step
+
+            if masked[0] or s_start >= file_dur:
+                continue
+
+            # By its start alone: 3.0.0 stored the end of a recording's last segment
+            # rounded to half precision.
+            if np.isclose(stored, s_start, rtol=0, atol=1e-6).any():
+                continue
+
+            s_end = min(s_start + seg_dur, file_dur)
+            windows.append(
+                {
+                    "recording_id": recording_id,
+                    "offsets": [float(s_start), float(s_end)],
+                }
+            )
+            vectors.append(vector)
+
+        if not windows:
+            return
+
+        # "skip" compares all pairs of windows one by one: minutes for an hour of
+        # slowed-down audio.
+        db.insert_windows_batch(
+            windows_batch=windows,
+            embeddings_batch=np.asarray(vectors),
+            handle_duplicates="allow",
+        )
+        self._pending += len(windows)
+
+        # A commit writes the whole search index again, so the windows between two
+        # commits grow with the database.
+        if self._pending >= max(COMMIT_BS_SIZE, self._committed // 4):
+            db.commit()
+            self._committed += self._pending
+            self._pending = 0
+
+    def close(self) -> None:
+        """Saves the files stored since the last save, unless storing one failed."""
+        with self._lock:
+            self._closed = True
+
+            if self._db is None:
+                return
+
+            try:
+                if not self._failed:
+                    self._db.commit()
+            finally:
+                self._db.db.close()
 
 
 def _ensure_deployment(
@@ -257,16 +344,32 @@ def _ensure_recording(
     return db.insert_recording(filename=fpath, deployment_id=deployment_id)
 
 
-def _stored_offsets(
+def _stored_starts(
     db: sqlite_usearch_impl.SQLiteUSearchDB, recording_id: int
 ) -> np.ndarray:
-    """The start and end of each window stored for the recording, one per row."""
+    """The start of each window stored for the recording."""
     from ml_collections import config_dict
 
     windows = db.get_all_windows(
         filter=config_dict.create(eq={"recording_id": recording_id})
     )
-    return np.array([w.offsets for w in windows], dtype=float).reshape(-1, 2)
+    return np.array([w.offsets[0] for w in windows], dtype=float)
+
+
+def _drop_windows_without_embedding(db: sqlite_usearch_impl.SQLiteUSearchDB) -> None:
+    """Removes the windows a failed save left without an embedding.
+
+    A save writes the windows first and the embeddings after them, and a run takes
+    a window the database holds for stored.
+    """
+    ids = np.asarray(db.match_window_ids(), dtype=np.int64)
+    missing = ids[~np.atleast_1d(np.asarray(db.ui.contains(ids), dtype=bool))]
+
+    for window_id in missing:
+        db.remove_window(int(window_id))
+
+    if len(missing):
+        db.commit()
 
 
 def get_or_create_database(

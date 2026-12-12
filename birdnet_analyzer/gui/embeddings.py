@@ -9,6 +9,7 @@ import birdnet_analyzer.gui.utils as gu
 from birdnet_analyzer.config import DEFAULT_ACOUSTIC_MODEL_VERSION
 from birdnet_analyzer.embeddings import upgrade
 from birdnet_analyzer.embeddings.core import database_model_version
+from birdnet_analyzer.gui.analysis import on_progress
 from birdnet_analyzer.gui.state import TabState
 from birdnet_analyzer.search.core import read_database_settings
 from birdnet_analyzer.utils import MAX_LISTED_FILES
@@ -93,6 +94,9 @@ def run_embeddings(
         fmin=fmin,
         fmax=fmax,
         file_output=file_output,
+        on_update=partial(on_progress, progress=progress)
+        if callable(progress)
+        else None,
     )
 
     if skipped:

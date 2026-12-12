@@ -77,9 +77,11 @@ def test_a_clip_of_an_embedded_recording_is_its_own_best_match(
     recordings, query, tmp_path
 ):
     database = str(tmp_path / "db")
+    progress = []
 
-    embeddings(str(recordings), database, n_workers=1)
+    embeddings(str(recordings), database, n_workers=1, on_update=progress.append)
 
+    assert progress
     score, *window = _best_match(database, query, tmp_path)
     assert window == ["file02", "3.0", "6.0"]
     assert score > 0.99

@@ -744,6 +744,8 @@ def get_embeddings(
     bandpass_fmax=15_000,
     speed=1.0,
     callback: Callable[[AcousticProgressStats], None] | None = None,
+    on_file_complete: Callable[[AcousticFileEncodingResult], None] | None = None,
+    keep_result: bool = True,
 ) -> AcousticFileEncodingResult:
     model = _load_acoustic_for_embeddings(version)
     return model.encode(
@@ -755,8 +757,11 @@ def get_embeddings(
         bandpass_fmax=bandpass_fmax,
         speed=speed,
         progress_callback=callback,
+        show_stats="progress",
         n_workers=n_workers,
         n_producers=n_producers,
+        on_file_complete=on_file_complete,
+        keep_result=keep_result,
     )  # ty:ignore[invalid-return-type]
 
 
