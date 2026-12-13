@@ -39,15 +39,22 @@ def _raven_row(selection, start, end, common, scientific, code, confidence, audi
 @patch("birdnet_analyzer.segments.utils.parse_files")
 @patch("birdnet_analyzer.segments.utils.parse_folders")
 def test_segments_cli_accepts_full_parser_surface(
-    mock_parse_folders, mock_parse_files, mock_extract_segments, tmp_path
+    mock_parse_folders, mock_parse_files, mock_extract_segments, tmp_path, monkeypatch
 ):
+    from birdnet_analyzer.segments import cli as segments_cli
+
     audio, results, output = (
         str(tmp_path / name) for name in ("audio", "results", "output")
     )
+    os.makedirs(audio)
+    os.makedirs(results)
     (tmp_path / "species_list.txt").write_text("Turdus merula\n", encoding="utf-8")
     (tmp_path / "minimums.csv").write_text("Erithacus rubecula;0,6\n", encoding="utf-8")
-    args = segments_parser().parse_args(
+    monkeypatch.setattr(settings, "ERROR_LOG_FILE", str(tmp_path / "error_log.txt"))
+    monkeypatch.setattr(
+        "sys.argv",
         [
+            "birdnet-segments",
             audio,
             "--results",
             results,
@@ -73,16 +80,18 @@ def test_segments_cli_accepts_full_parser_surface(
             str(tmp_path),
             "--species_min_conf",
             str(tmp_path / "minimums.csv"),
-        ]
+        ],
     )
+    recording = os.path.join(audio, "rec.wav")
     mock_parse_files.return_value = [
-        (
-            os.path.join(audio, "rec.wav"),
-            [{"start": 0, "end": 3, "species": "sp1", "confidence": 0.9}],
-        ),
+        (recording, [{"start": 0, "end": 3, "species": "sp1", "confidence": 0.9}])
     ]
+    mock_extract_segments.return_value = (recording, True)
 
-    segments(**vars(args))
+    try:
+        segments_cli.main()
+    finally:
+        logs._remove_installed_handlers()
 
     mock_parse_folders.assert_called_once_with(audio, results)
     mock_parse_files.assert_called_once()

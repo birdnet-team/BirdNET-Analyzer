@@ -82,6 +82,25 @@ def _whole_number(text: str) -> int:
         raise argparse.ArgumentTypeError(f"'{text}' is not a whole number") from None
 
 
+def columns_arg(value: str) -> dict[str, str | None]:
+    """argparse type for an option naming the columns of tables: a JSON object."""
+    import json
+
+    try:
+        columns = json.loads(value)
+    except json.JSONDecodeError as e:
+        raise argparse.ArgumentTypeError(f"not valid JSON: {e}") from e
+
+    if not isinstance(columns, dict) or not all(
+        column is None or isinstance(column, str) for column in columns.values()
+    ):
+        raise argparse.ArgumentTypeError(
+            'must be a JSON object of column names, such as {"Class": "Species"}'
+        )
+
+    return columns
+
+
 class _Bounded(argparse.Action):
     """Stores the nearest value within [low, high] and warns when it differs."""
 
@@ -765,6 +784,24 @@ def segments_parser():
         "-o",
         "--output",
         help="Output folder path for extracted segments. Defaults to the `input` path.",
+    )
+    parser.add_argument(
+        "--annotations",
+        metavar="PATH",
+        help="Extract training data for a custom classifier from annotations instead of segments of detections: an annotation table, or a folder searched for them (.txt, .csv), such as Raven selection tables with a class column. The annotated stretches of the recordings are cut into segments as long as a training sample, 3 seconds at --audio_speed 1, and each is saved in the folder of the classes annotated in it. Needs --output, a folder without training data.",
+    )
+    parser.add_argument(
+        "--columns_annotations",
+        type=columns_arg,
+        help='With --annotations: a JSON object naming the annotation tables\' column for "Start Time", "End Time", "Class" and "Recording"; the fields it leaves out are detected from the tables\' headers.',
+    )
+    parser.add_argument(
+        "--non_event_segments",
+        type=_whole_number,
+        action=_Bounded,
+        low=0,
+        default=0,
+        help="With --annotations: the most segments without annotations to save in the folder 'Noise' as non-event data, picked at random. Only right if every call in the recordings is annotated.",
     )
     limit = parser.add_mutually_exclusive_group()
     limit.add_argument(
