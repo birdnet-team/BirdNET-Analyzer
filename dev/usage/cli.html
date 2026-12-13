@@ -550,9 +550,16 @@ Without <code class="docutils literal notranslate"><span class="pre">--selected_
 <span id="cli-segments"></span><h2>birdnet_analyzer.segments<a class="headerlink" href="#birdnet-analyzer-segments" title="Link to this heading">#</a></h2>
 <p>After the analysis, run <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.segments</span></code> to extract short audio segments for species detections to verify results.
 This way, it might be easier to review results instead of loading hundreds of result files manually.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--annotations</span></code>, it cuts training data for a custom classifier out of annotated recordings instead, as described in <a class="reference internal" href="../best-practices/training.html#training-annotations"><span class="std std-ref">2.3 Training Data from Annotations</span></a>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.segments<span class="w"> </span>recordings/<span class="w"> </span>--annotations<span class="w"> </span>selection_tables/<span class="w"> </span>-o<span class="w"> </span>train_data/<span class="w"> </span>--non_event_segments<span class="w"> </span><span class="m">200</span>
+python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.train<span class="w"> </span>train_data/<span class="w"> </span>-o<span class="w"> </span>checkpoints/custom/Custom_Classifier.tflite
+</pre></div>
+</div>
 <div class="highlight-default notranslate" id="birdnet_analyzer.segments"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">birdnet_analyzer</span><span class="o">.</span><span class="n">segments</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">audio_speed</span> <span class="n">AUDIO_SPEED</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span> <span class="n">THREADS</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">min_conf</span> <span class="n">MIN_CONF</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">--</span><span class="n">quiet</span><span class="p">]</span>
-                                 <span class="p">[</span><span class="o">-</span><span class="n">r</span> <span class="n">RESULTS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">-</span><span class="n">r</span> <span class="n">RESULTS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">annotations</span> <span class="n">PATH</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">columns_annotations</span> <span class="n">COLUMNS_ANNOTATIONS</span><span class="p">]</span>
+                                 <span class="p">[</span><span class="o">--</span><span class="n">non_event_segments</span> <span class="n">NON_EVENT_SEGMENTS</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">max_segments</span> <span class="n">MAX_SEGMENTS</span> <span class="o">|</span>
                                  <span class="o">--</span><span class="n">percent</span> <span class="n">PERCENT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">slist</span> <span class="n">SLIST</span><span class="p">]</span>
                                  <span class="p">[</span><span class="o">--</span><span class="n">species_min_conf</span> <span class="n">FILE</span><span class="p">]</span>
@@ -597,6 +604,16 @@ This way, it might be easier to review results instead of loading hundreds of re
 </dd>
 <dt><kbd>-o, --output</kbd></dt>
 <dd><p>Output folder path for extracted segments. Defaults to the <cite>input</cite> path.</p>
+</dd>
+<dt><kbd>--annotations</kbd></dt>
+<dd><p>Extract training data for a custom classifier from annotations instead of segments of detections: an annotation table, or a folder searched for them (.txt, .csv), such as Raven selection tables with a class column. The annotated stretches of the recordings are cut into segments as long as a training sample, 3 seconds at --audio_speed 1, and each is saved in the folder of the classes annotated in it. Needs --output, a folder without training data.</p>
+</dd>
+<dt><kbd>--columns_annotations</kbd></dt>
+<dd><p>With --annotations: a JSON object naming the annotation tables’ column for “Start Time”, “End Time”, “Class” and “Recording”; the fields it leaves out are detected from the tables’ headers.</p>
+</dd>
+<dt><kbd>--non_event_segments</kbd></dt>
+<dd><p>With --annotations: the most segments without annotations to save in the folder ‘Noise’ as non-event data, picked at random. Only right if every call in the recordings is annotated.</p>
+<p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">0</span></code></span></p>
 </dd>
 <dt><kbd>--max_segments</kbd></dt>
 <dd><p>Maximum number of segments extracted per species.</p>

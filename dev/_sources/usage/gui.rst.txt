@@ -25,8 +25,8 @@ what the tab does, step by step. Most settings have a short explanation below th
      - Analyze all recordings of a folder and save the detections as result files. See
        `Analyze a folder of recordings`_.
    * - :guilabel:`Train`
-     - Train a classifier for species or sounds BirdNET does not know. See
-       :doc:`../best-practices/training`.
+     - Train a classifier for species or sounds BirdNET does not know, also from annotated
+       recordings. See :doc:`../best-practices/training`.
    * - :guilabel:`Segments`
      - Cut short clips of the detections out of your recordings. See
        :doc:`../best-practices/segment-review`.
