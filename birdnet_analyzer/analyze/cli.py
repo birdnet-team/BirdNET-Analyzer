@@ -48,13 +48,19 @@ def main():
     analyze_args.pop("use_perch")  # handled via model param
     analyze_args.pop("load_params")  # already applied as defaults
     progress = ConsoleProgress("Analyzing")
+    writing = ConsoleProgress("Writing results")
 
     # The inference library prints its summary of the run.
     summary = contextlib.redirect_stdout(io.StringIO()) if quiet else None
 
     try:
         with summary or contextlib.nullcontext():
-            analyze(**analyze_args, on_update=progress, save_params=True)
+            analyze(
+                **analyze_args,
+                on_update=progress,
+                on_write=writing.counted,
+                save_params=True,
+            )
     except KeyboardInterrupt as ex:
         if os.path.isdir(args.audio_input):
             ex.add_note(
@@ -65,3 +71,4 @@ def main():
         raise
     finally:
         progress.close()
+        writing.close()
