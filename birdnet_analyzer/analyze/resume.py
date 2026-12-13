@@ -319,13 +319,14 @@ class ResumeJournal:
             ) from e
 
     def detections(
-        self, files: Iterable, rows_per_piece: int
+        self, files: Iterable, rows_per_piece: int, files_per_piece: int | None = None
     ) -> Iterator[tuple[pd.DataFrame, list]]:
         """Yield the stored detections of ``files`` in pieces, in their order.
 
         A piece is the detections of consecutive files and those files, which
         include the ones without detections. It ends with the file that brings it
-        to ``rows_per_piece`` rows, so a file is never split.
+        to ``rows_per_piece`` rows or to ``files_per_piece`` files, so a file is
+        never split.
 
         Raises:
             RuntimeError: After the pieces that precede the first of them, if the
@@ -355,7 +356,7 @@ class ResumeJournal:
                 tables.append(table)
                 n_rows += table.num_rows
 
-            if n_rows >= rows_per_piece:
+            if n_rows >= rows_per_piece or len(piece) == files_per_piece:
                 yield _as_dataframe(tables), piece
                 tables, piece, n_rows = [], [], 0
 

@@ -229,6 +229,37 @@ def test_result_files_written_in_pieces_equal_those_written_at_once(
     ).unique().tolist() == [0.0, 0.1, 0.3]
 
 
+@pytest.mark.parametrize(
+    ("rtype", "split_tables", "reports"),
+    [
+        ("table", False, [(1, 4), (2, 4), (3, 4), (4, 4)]),
+        ("parquet", True, [(1, 4), (2, 4), (3, 4), (4, 4)]),
+        ("parquet", False, [(2, 4), (4, 4)]),
+    ],
+)
+def test_writing_the_result_files_reports_the_audio_files_done(
+    env, monkeypatch, rtype, split_tables, reports
+):
+    import importlib
+
+    core = importlib.import_module("birdnet_analyzer.analyze.core")
+    monkeypatch.setattr(core, "_ROWS_PER_PIECE", 4)
+    monkeypatch.setattr(core, "_FILES_PER_PIECE", 1)
+    fake, _ = make_fake_run_inference()
+    seen = []
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        analyze(
+            str(env["input_dir"]),
+            str(env["output_dir"]),
+            rtype=rtype,
+            split_tables=split_tables,
+            on_write=lambda *report: seen.append(report),
+        )
+
+    assert seen == reports
+
+
 def test_merged_detections_keep_the_order_of_the_inputs(env):
     folder = env["input_dir"] / "rec_1"
     folder.mkdir()

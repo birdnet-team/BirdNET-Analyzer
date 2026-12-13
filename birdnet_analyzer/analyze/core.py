@@ -64,6 +64,8 @@ _TEXT_OPTIONS = {
 
 # A detection takes about 0.8 KB while a selection table is built from it.
 _ROWS_PER_PIECE = 100_000
+# The results of 80 to 150 audio files are written in a second.
+_FILES_PER_PIECE = 500
 
 
 def analyze(
@@ -95,6 +97,7 @@ def analyze(
     locale: MODEL_LANGUAGES = "en_us",
     additional_columns: list[ADDITIONAL_COLUMNS] | None = None,
     on_update: Callable[[AcousticProgressStats], None] | None = None,
+    on_write: Callable[[int, int], None] | None = None,
     split_tables: bool = False,
     strict_species_list: bool = False,
     save_params: bool = False,
@@ -165,6 +168,9 @@ def analyze(
             "sensitivity", "min_conf", "species_list" and "model". Defaults to None.
         on_update (Callable[[AcousticProgressStats], None] | None, optional): Called
             with the progress of the inference. Defaults to None.
+        on_write (Callable[[int, int], None] | None, optional): Called while the
+            result files are written, with the number of audio files whose results
+            are written and the number of all audio files. Defaults to None.
         split_tables (bool, optional): Write the results of each input file to files
             of their own. Defaults to False.
         strict_species_list (bool, optional): If True, raise when a species in ``slist``
@@ -395,9 +401,14 @@ def analyze(
     if journal is None:
         pieces = [(predictions.to_dataframe(), inputs)]
     else:
-        pieces = journal.detections(inputs, _ROWS_PER_PIECE)
+        # A piece is a step of the progress, and a row group of a combined parquet.
+        small_pieces = split_tables or "parquet" not in rtypes
+        pieces = journal.detections(
+            inputs, _ROWS_PER_PIECE, _FILES_PER_PIECE if small_pieces else None
+        )
 
     n_detections = 0
+    n_written = 0
 
     with contextlib.ExitStack() as stack:
         combined = None
@@ -427,6 +438,11 @@ def analyze(
                 )
             else:
                 combined.add(df, piece)
+
+            n_written += len(piece)
+
+            if on_write is not None:
+                on_write(n_written, len(inputs))
 
     if save_params:
         save_params_file(

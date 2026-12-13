@@ -1,6 +1,7 @@
 """What a user reads on the command line while a command runs and when it ends."""
 
 import errno
+import importlib
 import io
 import os
 import re
@@ -52,9 +53,11 @@ def recordings(tmp_path):
 
 @pytest.mark.parametrize("quiet", [False, True])
 def test_an_analysis_shows_its_progress_and_where_its_detections_are(
-    recordings, tmp_path, run_cli, quiet
+    recordings, tmp_path, run_cli, monkeypatch, quiet
 ):
     output = tmp_path / "out"
+    core = importlib.import_module("birdnet_analyzer.analyze.core")
+    monkeypatch.setattr(core, "_ROWS_PER_PIECE", 1)
 
     code, out, _ = run_cli(
         analyze_cli.main, recordings, "-o", output, *(["--quiet"] if quiet else [])
@@ -69,6 +72,7 @@ def test_an_analysis_shows_its_progress_and_where_its_detections_are(
     else:
         assert progress[-1] == "Analyzing: 100% done"
         assert len(progress) <= 11
+        assert "Writing results: 100% done" in out.splitlines()
         assert "\r" not in out
         assert out.splitlines()[-1] == (
             f"{len(rows)} detections in 2 audio files, saved in {output}"
@@ -123,6 +127,30 @@ def test_redirected_the_progress_is_a_plain_line_per_tenth(console):
 
     assert [line.split("%")[0] for line in lines] == [
         f"Analyzing: {pct:3d}" for pct in (1, *range(10, 101, 10))
+    ]
+
+
+def test_counted_steps_are_shown_with_the_time_left_unless_done_at_once(
+    console, monkeypatch
+):
+    clock = iter([0.0, 0.0, 10.0, 15.0])
+    monkeypatch.setattr(
+        "birdnet_analyzer.progress.time",
+        SimpleNamespace(monotonic=lambda: next(clock)),
+    )
+    at_once, in_steps = io.StringIO(), io.StringIO()
+
+    ConsoleProgress("Writing results", at_once).counted(3, 3)
+    progress = ConsoleProgress("Writing results", in_steps)
+
+    for done in (1, 2, 4):
+        progress.counted(done, 4)
+
+    assert at_once.getvalue() == ""
+    assert in_steps.getvalue().splitlines() == [
+        "Writing results:  25% done",
+        "Writing results:  50% done, about 0:00:20 left",
+        "Writing results: 100% done",
     ]
 
 

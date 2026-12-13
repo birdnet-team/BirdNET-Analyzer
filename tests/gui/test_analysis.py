@@ -65,6 +65,24 @@ def test_the_speed_slider_reaches_the_analysis_as_a_factor(monkeypatch, slider, 
     assert analyze_with(monkeypatch, audio_speed=slider)["audio_speed"] == speed
 
 
+def test_writing_the_result_files_moves_the_progress_bar(monkeypatch):
+    shown = []
+    seen = analyze_with(
+        monkeypatch, progress=lambda *args, **kwargs: shown.append((args, kwargs))
+    )
+
+    seen["on_write"](3, 8)
+
+    assert shown[-1] == (
+        ((3, 8),),
+        {
+            "total": 8,
+            "unit": loc.localize("progress-unit-files"),
+            "desc": loc.localize("progress-writing-results"),
+        },
+    )
+
+
 @pytest.mark.parametrize(
     ("choice", "expected"),
     [

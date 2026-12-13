@@ -30,6 +30,15 @@ def on_progress(update: AcousticProgressStats, progress: gr.Progress):
         progress(update.progress_pct, desc=loc.localize("progress-analyzing"), unit="%")
 
 
+def on_written(done: int, total: int, progress: gr.Progress):
+    progress(
+        (done, total),
+        total=total,
+        unit=loc.localize("progress-unit-files"),
+        desc=loc.localize("progress-writing-results"),
+    )
+
+
 def _changed_settings_text(changed: dict[str, tuple]) -> str:
     from birdnet_analyzer.params import ANALYSIS_PARAMS
 
@@ -174,6 +183,7 @@ def run_analysis(
     week = None if use_yearlong else week  # ty:ignore[invalid-assignment]
     audio_speed = gu.slider_to_value(audio_speed)
     on_update = partial(on_progress, progress=progress) if callable(progress) else None
+    on_write = partial(on_written, progress=progress) if callable(progress) else None
 
     if selected_model == gu.CUSTOM_CLASSIFIER and custom_classifier_file is None:
         raise gr.Error(loc.localize("validation-no-custom-classifier-selected"))
@@ -223,6 +233,7 @@ def run_analysis(
             classifier=custom_classifier,
             cc_species_list=None,  # always default search path in GUI currently
             on_update=on_update,
+            on_write=on_write,
             save_params=save_params,
             n_producers=n_producers,
             n_workers=n_workers,
