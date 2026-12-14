@@ -1,13 +1,15 @@
 import contextlib
 import os
 import pickle
+import time
+import weakref
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-from birdnet_analyzer import model_utils
+from birdnet_analyzer import audio, model_utils
 from birdnet_analyzer.train.errors import TrainingInputError
 from birdnet_analyzer.train.folders import (
     classes_of_test_data,
@@ -354,6 +356,76 @@ def test_a_folder_of_spaced_labels_sets_each_label(tmp_path):
 
     assert labels == ["a", "b"]
     np.testing.assert_array_equal(y_train, [[1, 1]])
+
+
+@pytest.mark.usefixtures("fake_encoder")
+@pytest.mark.parametrize(
+    ("crop_mode", "seconds", "segments_per_file", "segments_in_memory"),
+    [("center", 4.0, 1, 1), ("segments", 6.0, 2, 3)],
+)
+def test_a_class_folder_is_loaded_a_chunk_at_a_time(
+    tmp_path, monkeypatch, crop_mode, seconds, segments_per_file, segments_in_memory
+):
+    from birdnet_analyzer.train import utils as train_utils
+
+    chunk = 2
+    files_per_chunk = chunk // segments_per_file
+    loudness = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+    (tmp_path / "a").mkdir()
+
+    for number, amplitude in enumerate(loudness):
+        _sine_wav(tmp_path / "a" / f"{number}.wav", seconds, amplitude)
+
+    _write_wav(tmp_path / "b" / "x.wav")
+    opened, encoded, seen = [], [], []
+    open_audio_file = audio.open_audio_file
+
+    def opening(path, **settings):
+        opened.append(path)
+        return open_audio_file(path, **settings)
+
+    def encode(_, signals):
+        segments = [segment for segment, _ in signals]
+
+        if len(seen) < 2:
+            patience = time.monotonic() + 10
+
+            while (
+                len(opened) < (len(seen) + 2) * files_per_chunk
+                and time.monotonic() < patience
+            ):
+                time.sleep(0.01)
+
+            # Time for a recording too many to be opened.
+            time.sleep(0.1)
+
+        seen.append(
+            (
+                len(opened),
+                sum(earlier() is not None for earlier in encoded),
+                max((s if s.base is None else s.base).nbytes for s in segments),
+            )
+        )
+        encoded.extend(weakref.ref(segment) for segment in segments)
+
+        return (
+            np.array([[np.abs(s).max()] * 4 for s in segments], "float32"),
+            np.ones(len(segments), bool),
+        )
+
+    monkeypatch.setattr(train_utils, "ENCODE_CHUNK_SIZE", chunk)
+    monkeypatch.setattr(audio, "open_audio_file", opening)
+    monkeypatch.setattr(model_utils, "encode_arrays_batched", encode)
+
+    x_train, *_ = _load_training_data(str(tmp_path), crop_mode=crop_mode)
+
+    np.testing.assert_allclose(
+        x_train[:, 0], [*np.repeat(loudness, segments_per_file), 0], atol=0.02
+    )
+    recordings_opened, segments_kept, memory_of_a_segment = zip(*seen, strict=True)
+    assert recordings_opened[:2] == (2 * files_per_chunk, 3 * files_per_chunk)
+    assert segments_kept == (0,) * len(seen)
+    assert max(memory_of_a_segment) <= segments_in_memory * int(SIG_LENGTH * SR) * 4
 
 
 @pytest.mark.usefixtures("fake_encoder")

@@ -9,7 +9,10 @@ import csv
 import errno
 import logging
 import os
+import threading
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import TYPE_CHECKING, NamedTuple, get_args
 
 import numpy as np
@@ -42,8 +45,8 @@ from birdnet_analyzer.train.folders import (
 # (16 ms/segment at 1-4, 34 ms at 32); the 3.0 ONNX model gains from large ones
 # (210 ms/segment at 1, 111 ms at 32).
 ENCODE_BATCH_SIZES = {"2.4": 4, "3.0": 32}
-# Decoded segments buffered before a batched encode flush. Bounds peak buffered-audio
-# memory (~0.5 MiB per 3 s float32 segment at 48 kHz) while amortising call overhead.
+# Segments encoded in one call, with about as many again decoded ahead (~0.5 MiB per
+# 3 s segment at 48 kHz).
 ENCODE_CHUNK_SIZE = 1024
 
 logger = logging.getLogger(__name__)
@@ -159,10 +162,69 @@ def _read_and_crop_file(
     else:
         sig_splits = audio.split_signal(sig, rate, sig_length, overlap, min_len)
 
-    sig_splits = [np.asarray(s, dtype="float32") for s in sig_splits]
+    if crop_mode == "segments":
+        sig_splits = [np.asarray(s, dtype="float32") for s in sig_splits]
+    else:
+        # As a view, a crop keeps the whole decoded recording in memory.
+        sig_splits = [np.array(s, dtype="float32") for s in sig_splits]
+
     labels = [label_vector] * len(sig_splits)
 
     return sig_splits, labels
+
+
+def _decoded_in_order(executor, decode, files, n_workers: int):
+    """Yields ``decode(file)`` for each file, in the order of the files.
+
+    Files are decoded ahead while the caller works on what it was given, until the
+    segments that wait for it fill an encoding chunk.
+    """
+    files = iter(files)
+    lock = threading.Lock()
+    ahead: deque = deque()
+    n_decoding = n_waiting = 0
+
+    def decode_more():
+        nonlocal n_decoding
+
+        while n_decoding < n_workers and n_waiting < ENCODE_CHUNK_SIZE:
+            file = next(files, None)
+
+            if file is None:
+                break
+
+            n_decoding += 1
+            ahead.append(executor.submit(decode_one, file))
+
+    def decode_one(file):
+        nonlocal n_decoding, n_waiting
+        segments = ()
+
+        try:
+            segments, labels = decode(file)
+
+            return segments, labels
+        finally:
+            with lock:
+                n_decoding -= 1
+                n_waiting += len(segments)
+                decode_more()
+
+    def oldest():
+        nonlocal n_waiting
+        segments, labels = ahead.popleft().result()
+
+        with lock:
+            n_waiting -= len(segments)
+            decode_more()
+
+        return segments, labels
+
+    with lock:
+        decode_more()
+
+    while ahead:
+        yield oldest()
 
 
 def _check_cache_destination(path: str):
@@ -333,35 +395,30 @@ def _load_training_data(
 
                 num_files_processed = 0
 
-                # Phase A: decode + crop all files in this folder in parallel.
-                # Phase B: encode buffered segments in batched flushes (across folders).
                 with (
                     tqdm.tqdm(
                         total=len(files), desc=f" - loading '{folder}'", unit="f"
                     ) as progress_bar,
                     ThreadPoolExecutor(max_workers=n_decode_workers) as executor,
                 ):
-                    futures = [
-                        executor.submit(
-                            _read_and_crop_file,
-                            f,
-                            label_vector,
-                            sample_rate=model_sr,
-                            fmin=fmin,
-                            fmax=fmax,
-                            audio_speed=audio_speed,
-                            crop_mode=crop_mode,
-                            overlap=overlap,
-                            min_len=min_len,
-                        )
-                        for f in files
-                    ]
+                    decode = partial(
+                        _read_and_crop_file,
+                        label_vector=label_vector,
+                        sample_rate=model_sr,
+                        fmin=fmin,
+                        fmax=fmax,
+                        audio_speed=audio_speed,
+                        crop_mode=crop_mode,
+                        overlap=overlap,
+                        min_len=min_len,
+                    )
 
                     # Consume in submission order (not as_completed) for a deterministic
                     # sample order: downstream stratified k-fold and shuffles use fixed
                     # seeds and rely on a stable input order.
-                    for fut in futures:
-                        sig_splits, labels = fut.result()
+                    for sig_splits, labels in _decoded_in_order(
+                        executor, decode, files, n_decode_workers
+                    ):
                         seg_buffer.extend(sig_splits)
                         lab_buffer.extend(labels)
                         file_buffer.extend([num_files] * len(sig_splits))
