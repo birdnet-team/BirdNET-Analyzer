@@ -270,7 +270,7 @@ def test_samples_take_the_max_confidence_of_overlapping_predictions(tmp_path):
     assert samples["B_annotation"].tolist() == [0, 1, 0]
     assert "Z_confidence" not in samples.columns
     assert samples["A_confidence"].dtype == np.float64
-    assert samples["A_annotation"].dtype == np.int64
+    assert samples["A_annotation"].dtype == np.int8
 
 
 def test_samples_are_ordered_by_recording_name(tmp_path):
@@ -684,6 +684,37 @@ def test_a_day_of_predictions_is_binned_without_a_pairwise_matrix(tmp_path):
     assert (processor.samples_df["A_confidence"] > 0).sum() == len(np.unique(start))
 
 
+def test_an_evaluation_needs_a_few_bytes_per_window_and_class(tmp_path):
+    ann, pred = _dirs(tmp_path)
+    classes = [f"C{i:02d}" for i in range(50)]
+    _write_table(
+        ann / "rec1.txt",
+        ANN_HEADER,
+        [[1500 * i, 1500 * i + 3, c] for i, c in enumerate(classes)],
+    )
+    _write_table(
+        pred / "rec1.txt",
+        PRED_HEADER,
+        [[1500 * i, 1500 * i + 3, c, 0.9] for i, c in enumerate(classes)],
+    )
+
+    tracemalloc.start()
+    try:
+        result = process_data(
+            str(ann), str(pred), recording_duration=75_000, class_wise=True
+        )
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    expected = np.zeros((25_000, 50))
+    expected[500 * np.arange(50), np.arange(50)] = 1
+    np.testing.assert_array_equal(result.labels, expected)
+    np.testing.assert_array_equal(result.predictions, np.float32(0.9) * expected)
+    # Measured: 18 bytes per window and class.
+    assert peak < 30 * 25_000 * 50
+
+
 def test_cli_writes_uncaught_errors_to_the_error_log(tmp_path, monkeypatch, cli):
     ann, pred = _dirs(tmp_path)
     _write_table(ann / "rec1.txt", ANN_HEADER, [[0, 3, "X"]])
@@ -705,7 +736,10 @@ def test_cli_writes_uncaught_errors_to_the_error_log(tmp_path, monkeypatch, cli)
     assert isinstance(logged[0], EvaluationInputError)
 
 
-def test_the_cli_writes_the_tables_and_plots_into_the_output_folder(tmp_path, cli):
+def test_the_cli_writes_the_tables_and_plots_into_the_output_folder(
+    tmp_path, cli, monkeypatch
+):
+    monkeypatch.setattr(evaluation, "_TABLE_BLOCK_CELLS", 10)
     ann, pred = _dirs(tmp_path)
     _write_table(ann / "rec1.txt", ANN_HEADER, [[0, 3, "X"], [3, 6, "Y"]])
     _write_table(

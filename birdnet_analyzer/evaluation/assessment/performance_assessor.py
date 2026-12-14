@@ -194,11 +194,14 @@ class PerformanceAssessor:
         task = "binary" if kept.size == 1 else self.task
         averaging_method = None if task == "binary" else averaging
 
+        if kept.size < labels.shape[1]:
+            predictions, labels = predictions[:, kept], labels[:, kept]
+
         # scikit-learn scores row-major tensors several times faster than the
         # column-major copy that column indexing returns.
         return self._compute_metrics_dict(
-            np.ascontiguousarray(predictions[:, kept]),
-            np.ascontiguousarray(labels[:, kept]),
+            np.ascontiguousarray(predictions),
+            np.ascontiguousarray(labels),
             averaging_method,
             metric_ids,
             threshold,
@@ -225,9 +228,12 @@ class PerformanceAssessor:
         if kept.size == 0:
             return np.full((len(thresholds), len(metric_ids), 1), np.nan)
 
+        if kept.size < labels.shape[1]:
+            predictions, labels = predictions[:, kept], labels[:, kept]
+
         return metrics.threshold_metrics(
-            predictions[:, kept],
-            labels[:, kept],
+            predictions,
+            labels,
             thresholds,
             metric_ids,
             None if kept.size == 1 else averaging,
@@ -424,8 +430,12 @@ class PerformanceAssessor:
         self._check_tensors(predictions, labels)
 
         if self.task == "binary":
-            y_pred = (predictions >= self.threshold).astype(int).flatten()
-            y_true = labels.astype(int).flatten()
+            y_pred = (
+                (predictions >= self.threshold)
+                .astype(metrics.INDICATOR_DTYPE)
+                .flatten()
+            )
+            y_true = labels.astype(metrics.INDICATOR_DTYPE).flatten()
 
             conf_mat = confusion_matrix(y_true, y_pred, labels=[0, 1], normalize="true")
             conf_mat = np.round(conf_mat, 2)
@@ -433,8 +443,8 @@ class PerformanceAssessor:
             return plotting.plot_confusion_matrices(conf_mat, self.task, self.classes)  # ty:ignore[invalid-argument-type]
 
         if self.task == "multilabel":
-            y_pred = (predictions >= self.threshold).astype(int)
-            y_true = labels.astype(int)
+            y_pred = (predictions >= self.threshold).astype(metrics.INDICATOR_DTYPE)
+            y_true = labels.astype(metrics.INDICATOR_DTYPE)
 
             conf_mats = []
             class_names = self.classes or [
