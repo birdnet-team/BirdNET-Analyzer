@@ -1,4 +1,5 @@
 import inspect
+import os
 import threading
 
 import numpy as np
@@ -12,6 +13,7 @@ import birdnet_analyzer.gui.multi_file as mfa  # noqa: E402
 from birdnet_analyzer import utils  # noqa: E402
 from birdnet_analyzer.analyze.core import WrittenResults  # noqa: E402
 from birdnet_analyzer.gui import analysis as ga  # noqa: E402
+from birdnet_analyzer.gui import evaluation, segments  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
 
@@ -173,15 +175,72 @@ def _paused(**kwargs):
     ],
     ids=["finished", "nothing detected", "no recording readable", "paused"],
 )
-def test_the_end_of_a_run_says_what_it_found_and_offers_its_folder_only_when_done(
-    appdir, monkeypatch, analysis, key
+def test_only_a_done_run_says_what_it_found_and_opens_the_next_dialogs_at_its_folders(
+    appdir, dialogs, click, monkeypatch, tmp_path, analysis, key
 ):
+    monkeypatch.chdir(tmp_path)
+    os.mkdir("recordings")
+    os.mkdir("results")
+
     _, row, text, folder = _run_tab_analysis(monkeypatch, analysis)
+
+    for label in (
+        "segments-tab-select-audio-input-directory-button-label",
+        "segments-tab-select-results-input-directory-button-label",
+        "segments-tab-output-selection-button-label",
+    ):
+        click(segments.build_segments_tab, label)
+
+    evaluation.select_directory("prediction", None, 3.0, 0.1)
 
     if key is None:
         assert (row["visible"], text, folder) == (False, "", None)
+        assert dialogs.opened == [None] * 4
     else:
         line = loc.localize(key).format(
             detections=1234, species=56, folder="` results `"
         )
         assert (row["visible"], text, folder) == (True, line, "results")
+        assert dialogs.opened == ["recordings", "results", "results", "results"]
+
+
+def test_a_folder_picked_in_a_dialog_counts_until_the_next_run_is_done(
+    appdir, dialogs, click, monkeypatch, tmp_path
+):
+    first, own, picked_while_running, second = (
+        str(tmp_path / name) for name in ("first", "own", "while", "second")
+    )
+
+    for path in (first, own, picked_while_running, second):
+        os.mkdir(path)
+
+    def analysis_into(folder):
+        def analysis(on_finish, **kwargs):
+            dialogs.answers.append(picked_while_running)
+            click(
+                mfa.build_multi_analysis_tab, "multi-tab-output-selection-button-label"
+            )
+            on_finish(WrittenResults(1, 1, 1, folder))
+
+        return analysis
+
+    def results_dialog_start():
+        click(
+            segments.build_segments_tab,
+            "segments-tab-select-results-input-directory-button-label",
+        )
+
+        return dialogs.opened[-1]
+
+    _run_tab_analysis(monkeypatch, analysis_into(first))
+    after_first_run = results_dialog_start()
+    dialogs.answers.append(own)
+    results_dialog_start()
+    after_own_pick = results_dialog_start()
+    _run_tab_analysis(monkeypatch, analysis_into(second))
+
+    assert (after_first_run, after_own_pick, results_dialog_start()) == (
+        first,
+        own,
+        second,
+    )

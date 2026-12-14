@@ -647,10 +647,20 @@ def set_state(key: str, value: str):
         key (str): The key to update in the state dictionary.
         value (str): The value to associate with the key in the state dictionary.
     """
+    update_state({key: value})
+
+
+def update_state(values: dict):
+    """
+    Updates several key-value pairs of the state dictionary in a single write.
+
+    Args:
+        values (dict): The values to store, by key.
+    """
     try:
         with _STATE_LOCK:
             state = _read_json(STATE_SETTINGS_PATH, before_write=True)
-            state[key] = value
+            state.update(values)
 
             _write_state_dict(state)
     except Exception as e:

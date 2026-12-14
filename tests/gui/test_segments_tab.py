@@ -7,6 +7,7 @@ import pytest
 gr = pytest.importorskip("gradio")
 
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
+from birdnet_analyzer.gui import review  # noqa: E402
 from birdnet_analyzer.gui import segments as gui_segments  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
@@ -598,12 +599,16 @@ def test_a_recording_on_another_drive_that_could_not_be_cut_is_listed(
     [([True, False], None), ([True], "segments"), ([False], None)],
     ids=["some, next to the recordings", "some, into a folder", "none"],
 )
-def test_the_end_says_where_the_segments_are_unless_none_were_cut(
-    monkeypatch, tmp_path, cut, output
+def test_the_end_says_where_segments_are_and_review_opens_there_unless_none_were_cut(
+    appdir, dialogs, click, monkeypatch, tmp_path, cut, output
 ):
     audio = str(tmp_path / "May & June")
     os.mkdir(audio)
     output = output and str(tmp_path / output)
+
+    if output:
+        os.mkdir(output)
+
     monkeypatch.setattr(
         gui_segments,
         "segments",
@@ -617,7 +622,9 @@ def test_the_end_says_where_the_segments_are_unless_none_were_cut(
     )
 
     _, row, text, folder = _extract(audio, None, output)
+    click(review.build_review_tab, "review-tab-input-directory-button-label")
 
     assert (row["visible"], text, folder) == (
         (True, line, written_to) if any(cut) else (False, "", None)
     )
+    assert dialogs.opened == [written_to if any(cut) else None]
