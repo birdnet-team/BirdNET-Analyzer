@@ -111,13 +111,21 @@ def run_embeddings(
         header = loc.localize("multi-tab-result-dataframe-column-invalid-file-header")
         gr.Warning(f"{header} ({len(skipped)}): {', '.join(names)}", duration=None)
 
-    gr.Info(f"{loc.localize('embeddings-tab-finish-info')} {db_directory}")
+    done = loc.localize("embeddings-tab-result-summary").format(
+        folder=gu.markdown_path(db_directory)
+    )
+
+    if file_output:
+        done += " " + loc.localize("embeddings-tab-result-file").format(
+            file=gu.markdown_path(file_output)
+        )
 
     return (
         gr.update(),
         gr.Slider(interactive=False),
         gr.Number(interactive=False),
         gr.Number(interactive=False),
+        *gu.RunSummary.shown(done, db_directory),
     )
 
 
@@ -346,11 +354,21 @@ def build_embeddings_tab() -> None:
         start_btn = gr.Button(
             loc.localize("embeddings-tab-start-button-label"), variant="primary"
         )
+        summary = gu.RunSummary()
         progress_plot = gr.Plot(show_label=False, visible=False)
 
+        def prepare_run_ui():
+            return gr.update(visible=True), *gu.RunSummary.hidden()
+
+        gr.on(
+            [input_directory_state.change, db_directory_state.change],
+            gu.RunSummary.hidden,
+            outputs=summary.outputs,
+            show_progress="hidden",
+        )
         start_btn.click(
-            lambda: gr.update(visible=True),
-            outputs=progress_plot,
+            prepare_run_ui,
+            outputs=[progress_plot, *summary.outputs],
             show_progress="hidden",
         ).then(
             run_embeddings_with_tqdm_tracking,
@@ -368,7 +386,13 @@ def build_embeddings_tab() -> None:
                 file_output_cb,
                 file_output_tb,
             ],
-            outputs=[progress_plot, audio_speed_slider, fmin_number, fmax_number],
+            outputs=[
+                progress_plot,
+                audio_speed_slider,
+                fmin_number,
+                fmax_number,
+                *summary.outputs,
+            ],
             show_progress_on=progress_plot,
         ).then(
             lambda: gr.update(visible=False),

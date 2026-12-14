@@ -12,9 +12,12 @@ import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from birdnet.acoustic.inference.core.perf_tracker import AcousticProgressStats
     from birdnet.globals import MODEL_LANGUAGES
 
+    from birdnet_analyzer.analyze.core import WrittenResults
     from birdnet_analyzer.config import ADDITIONAL_COLUMNS, RESULT_TYPES
 
 
@@ -112,6 +115,7 @@ def run_analysis(
     n_workers,
     progress: gr.Progress | None,
     split_tables: bool = False,
+    on_finish: Callable[[WrittenResults], None] | None = None,
 ):
     """Starts the analysis.
 
@@ -153,6 +157,7 @@ def run_analysis(
         progress: The gradio progress bar.
         split_tables: Whether to split the output into separate tables per input file.
             Defaults to False.
+        on_finish: Called with what a folder analysis wrote, once it is complete.
 
     Returns:
         The predictions returned by the analysis.
@@ -238,5 +243,6 @@ def run_analysis(
             n_producers=n_producers,
             n_workers=n_workers,
             split_tables=split_tables,
+            on_finish=on_finish,
             _return_only=bool(input_path),  # only for single file tab
         )

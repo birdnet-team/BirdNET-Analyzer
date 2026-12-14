@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import threading
+from typing import TYPE_CHECKING
 
 import gradio as gr
 from birdnet.globals import MODEL_LANGUAGE_EN_US
@@ -7,6 +10,9 @@ import birdnet_analyzer.gui.localization as loc
 import birdnet_analyzer.gui.utils as gu
 from birdnet_analyzer.gui.presets import PresetControls, load_analysis_params
 from birdnet_analyzer.gui.state import TabState
+
+if TYPE_CHECKING:
+    from birdnet_analyzer.analyze.core import WrittenResults
 
 # Set on pause so the birdnet cancellation error can be told from a real failure.
 _PAUSE_REQUESTED = threading.Event()
@@ -72,6 +78,7 @@ def run_batch_analysis(
     gu.validate(input_dir, loc.localize("validation-no-directory-selected"))
 
     _PAUSE_REQUESTED.clear()
+    written: list[WrittenResults] = []
 
     try:
         with unreadable_files_collected() as skipped_files:
@@ -106,26 +113,43 @@ def run_batch_analysis(
                 n_producers=producers_number,
                 n_workers=None if workers_auto else workers_number,
                 split_tables=split_tables_checkbox,
+                on_finish=written.append,
             )
     except RuntimeError:
         # The birdnet session raises when cancelled. A deliberate pause is not an
         # error: the resume journal keeps progress so the next run continues it.
         if _PAUSE_REQUESTED.is_set():
             _PAUSE_REQUESTED.clear()
-            return gr.update(visible=False)
+            return gr.update(visible=False), *gu.RunSummary.hidden()
 
         raise
 
-    header = (
-        [loc.localize("multi-tab-result-dataframe-column-invalid-file-header")]
-        if skipped_files
-        else [loc.localize("multi-tab-result-dataframe-column-success-header")]
+    listed = gr.update(
+        value=skipped_files,
+        headers=[loc.localize("multi-tab-result-dataframe-column-invalid-file-header")],
+        visible=bool(skipped_files),
     )
 
-    return gr.update(
-        value=skipped_files,
-        headers=header,
-        elem_classes=None if skipped_files else "success",
+    if not written or not written[-1].files:
+        return listed, *gu.RunSummary.hidden()
+
+    return listed, *gu.RunSummary.shown(_written_text(written[-1]), written[-1].folder)
+
+
+def _written_text(written: WrittenResults) -> str:
+    if not written.detections:
+        key = "multi-tab-result-empty"
+    elif written.detections == 1:
+        key = "multi-tab-result-summary-one-detection"
+    elif written.species == 1:
+        key = "multi-tab-result-summary-one-species"
+    else:
+        key = "multi-tab-result-summary"
+
+    return loc.localize(key).format(
+        detections=written.detections,
+        species=written.species,
+        folder=gu.markdown_path(written.folder),
     )
 
 
@@ -359,6 +383,7 @@ def build_multi_analysis_tab() -> None:
                 scale=1,
             )
 
+        summary = gu.RunSummary()
         result_grid = gr.List(headers=[""], buttons=[], visible=False)
         inputs = [
             output_directory_predict_state,
@@ -410,17 +435,32 @@ def build_multi_analysis_tab() -> None:
             return (
                 gr.update(interactive=False),
                 gr.update(visible=True, interactive=True),
-                gr.update(value=[], headers=[""], elem_classes=None, visible=True),
+                gr.update(value=[], headers=[""], visible=True),
+                *gu.RunSummary.hidden(),
             )
 
         def restore_run_ui():
             return gr.update(interactive=True), gr.update(visible=False)
 
+        def clear_result():
+            return gr.update(value=[], visible=False), *gu.RunSummary.hidden()
+
+        result_outputs = [result_grid, *summary.outputs]
         run_event = start_batch_analysis_btn.click(
             prepare_run_ui,
-            outputs=[start_batch_analysis_btn, pause_batch_analysis_btn, result_grid],
+            outputs=[
+                start_batch_analysis_btn,
+                pause_batch_analysis_btn,
+                *result_outputs,
+            ],
             show_progress="hidden",
-        ).then(run_batch_analysis, inputs=inputs, outputs=result_grid)
+        ).then(run_batch_analysis, inputs=inputs, outputs=result_outputs)
+        gr.on(
+            [input_directory_state.change, output_directory_predict_state.change],
+            clear_result,
+            outputs=result_outputs,
+            show_progress="hidden",
+        )
 
         for after_run in gu.after_either_outcome(run_event):
             after_run(

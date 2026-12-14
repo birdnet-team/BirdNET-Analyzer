@@ -84,6 +84,10 @@ Analyze a folder of recordings
    `Result files`_.
 5. Click :guilabel:`Analyze`.
 
+When the analysis is done, a box says how many detections of how many species it found and
+in which folder the result files are; :guilabel:`Open folder` opens that folder. Recordings
+that could not be read are listed below the box.
+
 .. _gui-settings:
 
 Settings of an analysis

@@ -82,30 +82,53 @@ def _start_training(monkeypatch, tmp_path, fail_with=None, **overrides):
 
     monkeypatch.setattr(train_utils, "train_model", fake_train_model)
 
-    train.start_training(
-        **{
-            "data_dir": str(tmp_path),
-            "test_data_dir": None,
-            "crop_mode": "center",
-            "crop_overlap": 0.0,
-            "fmin": 0,
-            "fmax": 15000,
-            "output_dir": str(tmp_path),
-            "classifier_name": "cc",
-            "model_save_mode": "replace",
-            "birdnet_version": "3.0",
-            "cache_mode": "none",
-            "cache_file": None,
-            "cache_file_name": "cache.npz",
-            "model_formats": ["tflite"],
-            "audio_speed": 1.0,
-            "threads": 1,
-            "progress": None,
-        }
-        | overrides
-    )
+    train.start_training(**_training_arguments(tmp_path) | overrides)
 
     return seen
+
+
+def _training_arguments(tmp_path):
+    return {
+        "data_dir": str(tmp_path),
+        "test_data_dir": None,
+        "crop_mode": "center",
+        "crop_overlap": 0.0,
+        "fmin": 0,
+        "fmax": 15000,
+        "output_dir": str(tmp_path),
+        "classifier_name": "cc",
+        "model_save_mode": "replace",
+        "birdnet_version": "3.0",
+        "cache_mode": "none",
+        "cache_file": None,
+        "cache_file_name": "cache.npz",
+        "model_formats": ["tflite"],
+        "audio_speed": 1.0,
+        "threads": 1,
+        "progress": None,
+    }
+
+
+def test_the_end_of_a_training_says_where_the_classifier_is_and_when_it_stopped(
+    monkeypatch, tmp_path
+):
+    from birdnet_analyzer.train import utils as train_utils
+
+    history = SimpleNamespace(
+        epoch=list(range(7)), history={"val_AUPRC": [0.5] * 7, "val_AUROC": [0.5] * 7}
+    )
+    monkeypatch.setattr(train_utils, "train_model", lambda **kwargs: (history, None))
+
+    *_, (row, text, folder) = train.start_training(**_training_arguments(tmp_path))
+
+    assert (row["visible"], folder) == (True, str(tmp_path))
+    assert gu.markdown_path(str(tmp_path)) in text
+    assert (
+        loc.localize("training-tab-result-stopped-early").format(
+            epochs=7, max_epochs=cfg.TRAIN_EPOCHS
+        )
+        in text
+    )
 
 
 def test_the_base_choice_reaches_training(monkeypatch, tmp_path):
@@ -349,9 +372,11 @@ def _result_table(handler, monkeypatch, labelled, labels, scores):
         predict=lambda rows: np.log(scores / (1 - scores)).astype("float32")
     )
     metrics = evaluate_model(classifier, np.zeros((len(labelled), 1)), labelled, labels)
-    monkeypatch.setattr(train, "start_training", lambda *args: ("plot", metrics))
+    monkeypatch.setattr(
+        train, "start_training", lambda *args: ("plot", metrics, gu.RunSummary.hidden())
+    )
 
-    _, table = handler(train.build_train_tab, "train_and_show_metrics")()
+    _, table, *_ = handler(train.build_train_tab, "train_and_show_metrics")()
 
     return table.value["data"]
 

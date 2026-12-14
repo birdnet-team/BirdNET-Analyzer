@@ -169,10 +169,6 @@ audio.standard-player {
     overflow-y: auto;
 }
 
-.success {
-    background-color: #00b81f;
-}
-
 .model-facts.panel {
     padding: var(--spacing-lg) var(--spacing-md);
 }

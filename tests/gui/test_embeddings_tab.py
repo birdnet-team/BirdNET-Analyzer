@@ -24,7 +24,6 @@ SELECT_DB_DIRECTORY = "select_directory_and_update_tb"
 @pytest.fixture
 def embeddings_calls(monkeypatch, made_up_inputs):
     calls = []
-    monkeypatch.setattr(gr, "Info", lambda *a, **k: None)
     monkeypatch.setattr(
         embeddings_core, "embeddings", lambda *a, **k: calls.append((a, k))
     )
@@ -285,7 +284,6 @@ def test_files_the_embedding_could_not_read_are_named_in_a_notice_that_stays(
     monkeypatch, tmp_path, skipped, listed
 ):
     notices = []
-    monkeypatch.setattr(gr, "Info", lambda *a, **k: None)
     monkeypatch.setattr(
         gr, "Warning", lambda message, **k: notices.append((message, k))
     )

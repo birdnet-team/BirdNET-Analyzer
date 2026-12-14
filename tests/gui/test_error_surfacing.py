@@ -35,6 +35,7 @@ TABS = {
             "<lambda>",
             "prepare_run_ui",
             "restore_run_ui",
+            "clear_result",
             "show_additional_columns",
             *MODEL_CONTROLS,
         },
@@ -43,6 +44,8 @@ TABS = {
         segments.build_segments_tab,
         {
             "<lambda>",
+            "prepare_run_ui",
+            "clear_result",
             "on_collection_mode_change",
             "on_limit_change",
             "_no_species_listed",
@@ -53,7 +56,8 @@ TABS = {
     "train": (
         train.build_train_tab,
         {
-            "<lambda>",
+            "prepare_run_ui",
+            "clear_result",
             "on_cache_mode_change",
             "on_crop_or_cache_mode_change",
             "train_and_show_metrics",
@@ -61,7 +65,13 @@ TABS = {
     ),
     "embeddings": (
         embeddings.build_embeddings_tab,
-        {"<lambda>", "on_cb_click", "run_embeddings_with_tqdm_tracking"},
+        {
+            "<lambda>",
+            "prepare_run_ui",
+            "hidden",
+            "on_cb_click",
+            "run_embeddings_with_tqdm_tracking",
+        },
     ),
 }
 

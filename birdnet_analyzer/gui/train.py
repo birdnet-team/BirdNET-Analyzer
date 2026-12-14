@@ -406,7 +406,8 @@ def start_training(
         threads: Number of parallel CPU threads for loading and decoding the training
             audio. Ignored when training from a cache file.
     Returns:
-        Returns a matplotlib.pyplot figure.
+        The figure of the validation scores by epoch, the metrics on the test data or
+        None, and the updates of the tab's RunSummary.
     """
     import matplotlib
     import matplotlib.pyplot as plt
@@ -505,8 +506,14 @@ def start_training(
 
         raise gr.Error(text) from None
 
+    done = loc.localize("training-tab-result-summary").format(
+        name=gu.markdown_path(classifier_name), folder=gu.markdown_path(output_dir)
+    )
+
     if len(history.epoch) < epochs:
-        gr.Info(loc.localize("training-tab-early-stoppage-msg"))
+        done += " " + loc.localize("training-tab-result-stopped-early").format(
+            epochs=len(history.epoch), max_epochs=epochs
+        )
 
     auprc = history.history["val_AUPRC"]
     auroc = history.history["val_AUROC"]
@@ -519,7 +526,7 @@ def start_training(
     plt.legend()
     plt.xlabel("Epoch")
 
-    return fig, metrics
+    return fig, metrics, gu.RunSummary.shown(done, output_dir)
 
 
 def build_train_tab() -> None:
@@ -1122,6 +1129,7 @@ def build_train_tab() -> None:
             variant="primary",
         )
 
+        summary = gu.RunSummary()
         train_history_plot = gr.Plot(show_label=False, visible=False)
         result_headers = [
             loc.localize("training-tab-metrics-class-header"),
@@ -1140,20 +1148,44 @@ def build_train_tab() -> None:
         )
 
         def train_and_show_metrics(*args):
-            history, metrics = start_training(*args)
+            history, metrics, done = start_training(*args)
 
             if not metrics:
-                return history, gr.Dataframe(visible=False)
+                return history, gr.Dataframe(visible=False), *done
 
             rows = result_rows(metrics)
             shown = {"data": rows, "headers": result_headers[: len(rows[0])]}
 
-            return history, gr.Dataframe(visible=True, value=shown)
+            return history, gr.Dataframe(visible=True, value=shown), *done
 
-        start_training_button.click(
-            lambda: gr.update(visible=True),
-            outputs=train_history_plot,
+        def prepare_run_ui():
+            return (
+                gr.update(value=None, visible=True),
+                gr.update(visible=False),
+                *gu.RunSummary.hidden(),
+            )
+
+        def clear_result():
+            return (
+                gr.update(value=None, visible=False),
+                gr.update(visible=False),
+                *gu.RunSummary.hidden(),
+            )
+
+        result_outputs = [train_history_plot, metrics_table, *summary.outputs]
+        gr.on(
+            [
+                input_directory_state.change,
+                test_data_dir_state.change,
+                output_directory_state.change,
+                cache_file_state.change,
+            ],
+            clear_result,
+            outputs=result_outputs,
             show_progress="hidden",
+        )
+        start_training_button.click(
+            prepare_run_ui, outputs=result_outputs, show_progress="hidden"
         ).then(
             train_and_show_metrics,
             inputs=[
@@ -1174,7 +1206,7 @@ def build_train_tab() -> None:
                 audio_speed_slider,
                 threads_number,
             ],
-            outputs=[train_history_plot, metrics_table],
+            outputs=result_outputs,
         ).then(**refresh_download_note)
 
         extract_button.click(

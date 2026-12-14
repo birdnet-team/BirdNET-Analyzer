@@ -573,9 +573,9 @@ def test_recordings_that_could_not_be_cut_are_listed(
         gui_segments, "segments", lambda *args, **kwargs: [(skipped, False)]
     )
 
-    update = _extract(str(tmp_path / "audio"), None)
+    listed, *_ = _extract(str(tmp_path / "audio"), None)
 
-    assert update["value"] == [shown or skipped]
+    assert listed["value"] == [shown or skipped]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="drive letters")
@@ -588,6 +588,30 @@ def test_a_recording_on_another_drive_that_could_not_be_cut_is_listed(
         gui_segments, "segments", lambda *args, **kwargs: [(skipped, False)]
     )
 
-    update = _extract(str(tmp_path), None)
+    listed, *_ = _extract(str(tmp_path), None)
 
-    assert update["value"] == [skipped]
+    assert listed["value"] == [skipped]
+
+
+@pytest.mark.parametrize("cut", [[True, False], [False]], ids=["some", "none"])
+def test_the_end_says_where_the_segments_are_unless_none_were_cut(
+    monkeypatch, tmp_path, cut
+):
+    audio = str(tmp_path / "May & June")
+    os.mkdir(audio)
+    monkeypatch.setattr(
+        gui_segments,
+        "segments",
+        lambda *args, **kwargs: [
+            (os.path.join(audio, f"{i}.wav"), done) for i, done in enumerate(cut)
+        ],
+    )
+    line = loc.localize("segments-tab-result-summary").format(
+        folder=gu.markdown_path(audio)
+    )
+
+    _, row, text, folder = _extract(audio, None)
+
+    assert (row["visible"], text, folder) == (
+        (True, line, audio) if any(cut) else (False, "", None)
+    )

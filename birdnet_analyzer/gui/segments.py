@@ -290,17 +290,21 @@ def _extract_segments(
         raise gr.Error(loc.localize("segments-tab-no-segments-error"))
 
     skipped_files = [_shown_path(r[0], audio_dir) for r in segments_list if not r[1]]
-    header = (
-        [loc.localize("multi-tab-result-dataframe-column-invalid-file-header")]
-        if skipped_files
-        else [loc.localize("segments-tab-result-dataframe-column-success-header")]
+    listed = gr.update(
+        value=skipped_files,
+        headers=[loc.localize("multi-tab-result-dataframe-column-invalid-file-header")],
+        visible=bool(skipped_files),
     )
 
-    return gr.update(
-        value=skipped_files,
-        headers=header,
-        elem_classes=None if skipped_files else "success",
+    if len(skipped_files) == len(segments_list):
+        return listed, *gu.RunSummary.hidden()
+
+    folder = output_dir or audio_dir
+    text = loc.localize("segments-tab-result-summary").format(
+        folder=gu.markdown_path(folder)
     )
+
+    return listed, *gu.RunSummary.shown(text, folder)
 
 
 def build_segments_tab() -> None:
@@ -580,12 +584,20 @@ def build_segments_tab() -> None:
         extract_segments_btn = gr.Button(
             loc.localize("segments-tab-extract-button-label"), variant="primary"
         )
+        summary = gu.RunSummary()
         result_grid = gr.List(headers=[""], buttons=[], visible=False)
+        result_outputs = [result_grid, *summary.outputs]
+
+        def prepare_run_ui():
+            return gr.update(
+                value=[], headers=[""], visible=True
+            ), *gu.RunSummary.hidden()
+
+        def clear_result():
+            return gr.update(value=[], visible=False), *gu.RunSummary.hidden()
 
         extract_segments_btn.click(
-            lambda: gr.update(visible=True),
-            outputs=result_grid,
-            show_progress="hidden",
+            prepare_run_ui, outputs=result_outputs, show_progress="hidden"
         ).then(
             _extract_segments,
             inputs=[
@@ -606,7 +618,17 @@ def build_segments_tab() -> None:
                 per_species_checkbox,
                 min_conf_file_state,
             ],
-            outputs=result_grid,
+            outputs=result_outputs,
+        )
+        gr.on(
+            [
+                audio_directory_state.change,
+                result_directory_state.change,
+                output_directory_state.change,
+            ],
+            clear_result,
+            outputs=result_outputs,
+            show_progress="hidden",
         )
 
         for picked in (audio_directory_picked, result_directory_picked):
