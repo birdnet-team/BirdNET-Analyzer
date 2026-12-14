@@ -539,6 +539,53 @@ def _open_directory(directory: str) -> None:
         webbrowser.open(Path(directory).as_uri())
 
 
+def markdown_path(path: str) -> str:
+    """``path`` as Markdown code, so that none of its characters is read as markup."""
+    fence = "`"
+
+    while fence in path:
+        fence += "`"
+
+    return f"{fence} {path} {fence}"
+
+
+@gui_runtime_error_handler
+def _open_run_folder(folder: str | None) -> None:
+    if folder:
+        validate_exists(folder)
+        _open_directory(folder)
+
+
+class RunSummary:
+    """The line that stays after a run to say what it did and where it wrote, with a
+    button that opens that folder."""
+
+    def __init__(self) -> None:
+        self.folder = gr.State()
+
+        with gr.Row(visible=False) as self.row:
+            self.line = gr.Markdown(
+                elem_classes=["info-notice", "run-summary"], scale=4
+            )
+            button = gr.Button(
+                loc.localize("result-folder-open-button"), scale=0, min_width=160
+            )
+
+        button.click(_open_run_folder, inputs=self.folder, show_progress="hidden")
+
+    @property
+    def outputs(self) -> list:
+        return [self.row, self.line, self.folder]
+
+    @staticmethod
+    def shown(text: str, folder: str) -> tuple:
+        return gr.update(visible=True), text, folder
+
+    @staticmethod
+    def hidden() -> tuple:
+        return gr.update(visible=False), "", None
+
+
 # Download sinks by the thread that runs birdnet.load; the library's callback fires
 # synchronously on that thread. One dispatcher is registered with the library while
 # any sink is active, so overlapping GUI events neither misroute nor clobber each

@@ -4,6 +4,7 @@ import contextlib
 import errno
 import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -22,6 +23,18 @@ if TYPE_CHECKING:
     from birdnet_analyzer.config import ADDITIONAL_COLUMNS, RESULT_TYPES
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class WrittenResults:
+    """What an analysis wrote: its detections and their species, of the audio files
+    it could read, and the folder of the result files."""
+
+    detections: int
+    species: int
+    files: int
+    folder: str
+
 
 _RESULT_FILES = {
     "table": (cfg.OUTPUT_RAVEN_FILENAME, ".BirdNET.selection.table.txt"),
@@ -99,6 +112,7 @@ def analyze(
     additional_columns: list[ADDITIONAL_COLUMNS] | None = None,
     on_update: Callable[[AcousticProgressStats], None] | None = None,
     on_write: Callable[[int, int], None] | None = None,
+    on_finish: Callable[[WrittenResults], None] | None = None,
     split_tables: bool = False,
     strict_species_list: bool = False,
     save_params: bool = False,
@@ -178,6 +192,9 @@ def analyze(
         on_write (Callable[[int, int], None] | None, optional): Called while the
             result files are written, with the number of audio files whose results
             are written and the number of all audio files. Defaults to None.
+        on_finish (Callable[[WrittenResults], None] | None, optional): Called with
+            what was written, once the result files are complete. Not called with
+            ``_return_only``. Defaults to None.
         split_tables (bool, optional): Write the results of each input file to files
             of their own. Defaults to False.
         strict_species_list (bool, optional): If True, raise when a species in ``slist``
@@ -421,6 +438,7 @@ def analyze(
 
     n_detections = 0
     n_written = 0
+    species = set()
 
     with contextlib.ExitStack() as stack:
         combined = None
@@ -443,6 +461,7 @@ def analyze(
                 detections, merge_consecutive, meta.hop_duration_s
             )
             n_detections += len(df)
+            species.update(df["species_name"].unique())
 
             if combined is None:
                 _split_tables(
@@ -510,6 +529,9 @@ def analyze(
         "file" if len(inputs) == 1 else "files",
         output,
     )
+
+    if on_finish is not None:
+        on_finish(WrittenResults(n_detections, len(species), len(inputs), str(output)))
 
     return predictions
 

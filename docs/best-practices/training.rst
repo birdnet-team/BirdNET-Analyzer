@@ -98,7 +98,7 @@ The base model also sets the audio processing: BirdNET 3.0 works on 32 kHz audio
 
 The training uses fixed settings that were chosen by comparing training runs on real recordings with both base models.
 The learning rate depends on the base model, 0.1 for BirdNET 3.0 and 0.01 for BirdNET 2.4, and the classifier trains for up to 50 epochs.
-Training stops early once the validation score no longer improves, so most trainings end well before epoch 50 with a "Stopped early" message. That is expected.
+Training stops early once the validation score no longer improves, so most trainings end well before epoch 50. That is expected; the line shown after the training says after how many epochs it stopped.
 
 Changing the other hyperparameters rarely improved a classifier in that comparison. Autotune, which tries 50 combinations of settings, was compared on BirdNET 3.0 only and matched the fixed settings on most datasets at many times the training time.
 The GUI therefore trains with the fixed settings only. The hyperparameters and autotune remain available on the command line and in the Python API; they are described :doc:`here <../implementation-details/training-hyperparameters>`.

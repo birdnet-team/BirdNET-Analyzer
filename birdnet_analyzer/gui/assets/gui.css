@@ -169,10 +169,6 @@ audio.standard-player {
     overflow-y: auto;
 }
 
-.success {
-    background-color: #00b81f;
-}
-
 .model-facts.panel {
     padding: var(--spacing-lg) var(--spacing-md);
 }
@@ -241,6 +237,13 @@ audio.standard-player {
     border: 1px solid var(--info-notice-border-color, var(--secondary-700));
     border-radius: var(--notice-radius);
     padding: var(--spacing-lg) var(--spacing-xl);
+}
+
+.block.run-summary .md code {
+    display: inline;
+    overflow-wrap: anywhere;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 .block.model-download-note,
