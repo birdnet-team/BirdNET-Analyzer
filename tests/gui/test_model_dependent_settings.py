@@ -1,6 +1,7 @@
 """The overlap, species list, locale and model summary follow the selected model."""
 
 import asyncio
+from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
 
@@ -12,7 +13,7 @@ from gradio.state_holder import SessionState  # noqa: E402
 
 import birdnet_analyzer.config as cfg  # noqa: E402
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
-from birdnet_analyzer import model_utils, settings, utils  # noqa: E402
+from birdnet_analyzer import model_store, model_utils, settings, utils  # noqa: E402
 from birdnet_analyzer.gui import presets  # noqa: E402
 from birdnet_analyzer.gui import state as gs  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
@@ -36,6 +37,9 @@ class Tab(NamedTuple):
     facts_row: gr.Row
     facts: list[gr.Textbox]
     facts_warning: gr.Markdown
+    list_notice: gr.Markdown
+    list_summary: gr.Markdown
+    list_table: gr.Dataframe
 
 
 def build(**persisted) -> Tab:
@@ -75,6 +79,7 @@ def build(**persisted) -> Tab:
         model["model_facts_row"],
         model["model_facts"],
         model["model_facts_warning"],
+        *species["list_preview"],
     )
 
 
@@ -93,10 +98,11 @@ def change_model(
     species=gu.ALL_SPECIES,
     overlap=0.0,
     locale="en_us",
+    species_file=None,
     classifier=None,
 ) -> dict:
     event = find_event(tab.demo, (tab.model._id, "change"), tab.overlap)
-    updates = event.fn(model, species, overlap, locale, classifier)
+    updates = event.fn(model, species, overlap, locale, species_file, classifier)
     return dict(zip(event.outputs, updates, strict=True))
 
 
@@ -373,7 +379,7 @@ class Session:
         ]
         return self.run(
             find_event(tab.demo, (tab.model._id, "change"), tab.overlap),
-            [*shown, None],
+            [*shown, None, None],
         )
 
 
@@ -390,12 +396,10 @@ def test_a_preset_for_another_model_passes_gradios_input_checks(appdir):
     )
     tab = build(model_selection_radio=gu.USE_PERCH)
     session = Session(tab)
-    show_species_choice = find_event(
-        tab.demo, (tab.species._id, "change"), takes=tab.species_file_state
-    )
+    show_species_choice = find_event(tab.demo, (tab.species._id, "change"))
 
     updates = session.load(tab.controls.load_button, "BirdNET")
-    session.run(show_species_choice, [gu.PREDICT_SPECIES, None])
+    session.run(show_species_choice, [gu.PREDICT_SPECIES])
     session.model_change(updates)
 
     assert updates[tab.species]["value"] == gu.PREDICT_SPECIES
@@ -417,13 +421,11 @@ def test_a_preset_the_model_change_narrows_leaves_nothing_stale(appdir):
     )
     tab = build(model_selection_radio=gu.USE_BIRDNET_3_0)
     session = Session(tab)
-    show_species_choice = find_event(
-        tab.demo, (tab.species._id, "change"), takes=tab.species_file_state
-    )
+    show_species_choice = find_event(tab.demo, (tab.species._id, "change"))
 
     updates = session.load(tab.controls.load_button, "Perch")
     session.model_change(updates)
-    session.run(show_species_choice, [updates[tab.species]["value"], None])
+    session.run(show_species_choice, [updates[tab.species]["value"]])
 
     assert updates[tab.species]["value"] == gu.ALL_SPECIES
 
@@ -434,15 +436,11 @@ def test_a_locale_the_model_change_narrows_leaves_nothing_stale(appdir):
         model_selection_radio=gu.USE_BIRDNET_3_0, locale_dropdown=ONLY_3_0_LOCALE
     )
     session = Session(tab)
-    warn_unmatched_species = find_event(
-        tab.demo, (tab.species_file_input._id, "change"), takes=tab.locale
-    )
+    on_locale_change = find_event(tab.demo, (tab.locale._id, "change"))
 
     updates = session.load(tab.controls.load_button, "2.4")
     session.model_change(updates)
-    session.run(
-        warn_unmatched_species, [None, gu.USE_BIRDNET_2_4, updates[tab.locale]["value"]]
-    )
+    session.run(on_locale_change, [updates[tab.locale]["value"], None, None])
 
     assert updates[tab.locale]["value"] == "en_us"
 
@@ -455,13 +453,11 @@ def test_a_hidden_locale_takes_any_models_language(appdir):
     )
     tab = build(model_selection_radio=gu.USE_BIRDNET_2_4)
     session = Session(tab)
-    warn_unmatched_species = find_event(
-        tab.demo, (tab.species_file_input._id, "change"), takes=tab.locale
-    )
+    on_locale_change = find_event(tab.demo, (tab.locale._id, "change"))
 
     updates = session.load(tab.controls.load_button, "Perch")
     session.model_change(updates)
-    session.run(warn_unmatched_species, [None, gu.USE_PERCH, ONLY_3_0_LOCALE])
+    session.run(on_locale_change, [ONLY_3_0_LOCALE, None, None])
 
     assert updates[tab.locale]["value"] == ONLY_3_0_LOCALE
     assert updates[tab.locale]["visible"] is False
@@ -854,3 +850,258 @@ def test_a_reset_that_changes_the_model_resets_the_other_settings_too(appdir):
     assert updates[tab.species]["value"] == gu.ALL_SPECIES
     assert updates[tab.overlap]["value"] == 0.0
     assert settings.get_tab_settings("multi") == {}
+
+
+SPECIES_LIST = ["Parus major_Great Tit", "Foo bar_Baz", "Pica pica"]
+MODEL_SPECIES = {
+    ("3.0", "en_us"): ["Parus major_Great Tit", "Pica pica_Eurasian Magpie"],
+    ("3.0", "de"): ["Parus major_Kohlmeise", "Pica pica_Elster"],
+    ("2.4", "en_us"): ["Parus major_Great Tit"],
+    ("2.4", "de"): ["Parus major_Kohlmeise"],
+}
+
+
+@pytest.fixture
+def model_species(monkeypatch):
+    """Makes up the species of the models, so that none has to be on disk."""
+    monkeypatch.setattr(
+        model_store, "model_files", lambda key: model_store.ModelFiles(key, True, 0)
+    )
+    monkeypatch.setattr(
+        model_utils,
+        "acoustic_species_list",
+        lambda version, language="en_us": MODEL_SPECIES[version, language],
+    )
+    monkeypatch.setattr(model_utils, "perch_species_list", lambda: ["Pica pica"])
+
+
+def list_file(tmp_path, *entries) -> str:
+    path = tmp_path / "species.txt"
+    path.write_text("\n".join(entries), encoding="utf-8")
+    return str(path)
+
+
+def skipped_entries(rows) -> list[str]:
+    return [entry for entry, note in rows if note]
+
+
+def said(key, **fields) -> str:
+    return loc.localize(f"species-list-{key}").format(**fields)
+
+
+def refused(key, **fields) -> str:
+    return f"**{said('refusal-prefix')}** {said(key, **fields)}"
+
+
+@pytest.mark.parametrize(
+    ("persisted", "entries", "skipped"),
+    [
+        ({"model_selection_radio": gu.USE_BIRDNET_3_0}, SPECIES_LIST, ["Foo bar_Baz"]),
+        (
+            {"model_selection_radio": gu.USE_PERCH},
+            SPECIES_LIST,
+            ["Parus major_Great Tit", "Foo bar_Baz"],
+        ),
+        (
+            {"model_selection_radio": gu.CUSTOM_CLASSIFIER},
+            SPECIES_LIST,
+            ["Parus major_Great Tit", "Pica pica"],
+        ),
+        ({"locale_dropdown": "de"}, ["Kohlmeise ", "Foo", "Elster"], ["Foo"]),
+    ],
+    ids=["3.0", "perch", "classifier", "label language"],
+)
+def test_a_species_list_shows_what_the_selected_model_will_skip(
+    appdir, tmp_path, model_species, persisted, entries, skipped
+):
+    classifier = tmp_path / "my.tflite"
+    classifier.write_bytes(b"")
+    (tmp_path / "my_Labels.txt").write_text("Foo bar_Baz", encoding="utf-8")
+
+    tab = build(
+        species_list_radio=gu.CUSTOM_SPECIES,
+        species_list_file=list_file(tmp_path, *entries),
+        custom_classifier_file=str(classifier),
+        **persisted,
+    )
+
+    rows = tab.list_table.value["data"]
+    assert skipped_entries(rows) == skipped
+    assert [entry for entry, _ in rows[: len(skipped)]] == skipped
+    assert tab.list_notice.value == said(
+        "unmatched-warning", count=len(skipped), total=3
+    )
+
+
+@pytest.mark.parametrize(
+    ("entries", "notice", "summary"),
+    [
+        (
+            ["Foo bar_Baz", "Kohlmeise"],
+            lambda: refused("none-known-warning", total=2),
+            None,
+        ),
+        (["Kohlmeise"], lambda: refused("none-known-warning-one"), None),
+        ([], lambda: said("empty-warning"), None),
+        (
+            ["Parus major", "Pica pica"],
+            None,
+            lambda: said("summary-all-known", total=2),
+        ),
+    ],
+    ids=["none known", "the only one unknown", "empty", "all known"],
+)
+def test_a_species_list_says_what_the_analysis_will_do_with_it(
+    appdir, tmp_path, model_species, entries, notice, summary
+):
+    tab = build(
+        species_list_radio=gu.CUSTOM_SPECIES,
+        species_list_file=list_file(tmp_path, *entries),
+    )
+
+    assert tab.list_notice.value == (notice() if notice else "")
+    assert tab.list_summary.value == (summary() if summary else "")
+
+
+def refresh_of(tab: Tab):
+    return find_event(
+        tab.demo, (tab.classifier_state._id, "change"), output=tab.list_table
+    ).fn
+
+
+@pytest.mark.parametrize("model", [gu.USE_BIRDNET_3_0, gu.USE_PERCH])
+def test_a_list_is_compared_only_once_its_model_is_on_this_computer(
+    appdir, tmp_path, monkeypatch, model
+):
+    on_disk = []
+    species_file = list_file(tmp_path, *SPECIES_LIST)
+
+    def species(*args, **kwargs):
+        return ["Pica pica"] if on_disk else pytest.fail("reads the model")
+
+    monkeypatch.setattr(
+        model_store,
+        "model_files",
+        lambda key: model_store.ModelFiles(key, bool(on_disk), 1),
+    )
+    monkeypatch.setattr(model_utils, "acoustic_species_list", species)
+    monkeypatch.setattr(model_utils, "perch_species_list", species)
+
+    tab = build(
+        model_selection_radio=model,
+        species_list_radio=gu.CUSTOM_SPECIES,
+        species_list_file=species_file,
+    )
+
+    assert tab.list_notice.value == ""
+    assert skipped_entries(tab.list_table.value["data"]) == []
+    assert tab.list_summary.value == said("summary-not-compared-download", total=3)
+
+    on_disk.append(True)
+    _, _, table = refresh_of(tab)(species_file, None)
+
+    assert skipped_entries(table["value"]) == ["Parus major_Great Tit", "Foo bar_Baz"]
+
+
+def test_a_list_deleted_since_it_was_picked_does_not_fail_the_next_pick(
+    appdir, tmp_path, model_species
+):
+    species_file = list_file(tmp_path, *SPECIES_LIST)
+    tab = build(species_list_radio=gu.CUSTOM_SPECIES, species_list_file=species_file)
+    (after_pick,) = (
+        event
+        for event in tab.demo.fns.values()
+        if event.trigger_after is not None and tab.list_table in event.outputs
+    )
+    Path(species_file).unlink()
+
+    _, _, table = after_pick.fn(species_file, None)
+
+    assert table["value"] == []
+
+
+def test_changing_the_model_compares_the_species_list_again(
+    appdir, tmp_path, model_species
+):
+    species_file = list_file(tmp_path, *SPECIES_LIST)
+    tab = build(species_list_radio=gu.CUSTOM_SPECIES, species_list_file=species_file)
+
+    updates = change_model(
+        tab, gu.USE_BIRDNET_2_4, species=gu.CUSTOM_SPECIES, species_file=species_file
+    )
+
+    assert skipped_entries(updates[tab.list_table]["value"]) == [
+        "Foo bar_Baz",
+        "Pica pica",
+    ]
+
+
+def test_changing_the_label_language_compares_the_species_list_again(
+    appdir, tmp_path, model_species
+):
+    species_file = list_file(tmp_path, "Kohlmeise", "Elster")
+    tab = build(species_list_radio=gu.CUSTOM_SPECIES, species_list_file=species_file)
+    on_locale_change = find_event(tab.demo, (tab.locale._id, "change"))
+
+    updates = dict(
+        zip(
+            on_locale_change.outputs,
+            on_locale_change.fn("de", species_file, None),
+            strict=True,
+        )
+    )
+
+    assert skipped_entries(tab.list_table.value["data"]) == ["Kohlmeise", "Elster"]
+    assert skipped_entries(updates[tab.list_table]["value"]) == []
+    assert not updates[tab.list_notice]["visible"]
+
+
+def test_a_list_loaded_with_a_preset_is_compared_with_the_settings_of_the_preset(
+    appdir, tmp_path, model_species
+):
+    settings.save_preset(
+        "multi",
+        "Older model",
+        {
+            "model_selection_radio": gu.USE_BIRDNET_2_4,
+            "locale_dropdown": "de",
+            "species_list_radio": gu.CUSTOM_SPECIES,
+            gu.SPECIES_FILE_KEY: list_file(
+                tmp_path, "Kohlmeise", "Foo bar_Baz", "Pica pica"
+            ),
+        },
+    )
+    tab = build(model_selection_radio=gu.USE_BIRDNET_3_0)
+    session = Session(tab)
+    on_species_file_change = find_event(
+        tab.demo, (tab.species_file_input._id, "change")
+    )
+
+    session.load(tab.controls.load_button, "Older model")
+    _, _, table = session.run(on_species_file_change, [None, None])
+
+    assert skipped_entries(table["value"]["data"]) == ["Foo bar_Baz", "Pica pica"]
+
+
+def test_picking_another_classifier_compares_the_species_list_again(
+    appdir, tmp_path, model_species
+):
+    species_file = list_file(tmp_path, *SPECIES_LIST)
+    classifiers = {}
+
+    for name, label in (("one", "Parus major_Great Tit"), ("two", "Pica pica_Magpie")):
+        classifiers[name] = tmp_path / f"{name}.tflite"
+        classifiers[name].write_bytes(b"")
+        (tmp_path / f"{name}_Labels.txt").write_text(label, encoding="utf-8")
+
+    tab = build(
+        model_selection_radio=gu.CUSTOM_CLASSIFIER,
+        species_list_radio=gu.CUSTOM_SPECIES,
+        species_list_file=species_file,
+        custom_classifier_file=str(classifiers["one"]),
+    )
+
+    _, _, table = refresh_of(tab)(species_file, str(classifiers["two"]))
+
+    assert skipped_entries(tab.list_table.value["data"]) == ["Foo bar_Baz", "Pica pica"]
+    assert skipped_entries(table["value"]) == ["Parus major_Great Tit", "Foo bar_Baz"]

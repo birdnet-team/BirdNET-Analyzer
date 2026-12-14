@@ -257,7 +257,7 @@ def acoustic_species_list(version: str, language: str = "en_us") -> list[str]:
     Loads the model to read its labels: on a fresh install this downloads the model
     files (hundreds of MB) on first use, exactly as an analysis would - it is only
     cheap once the model is cached. Callers that must not trigger a download (e.g. a
-    GUI preview) should gate on :func:`acoustic_model_downloaded` first. ``language`` is
+    GUI preview) should ask ``model_store.model_files`` first. ``language`` is
     coerced to one the version supports; the backend matches ``run_inference``.
     """
     language = _language_for_version(cast("MODEL_LANGUAGES", language), version)
@@ -273,18 +273,14 @@ def acoustic_species_list(version: str, language: str = "en_us") -> list[str]:
     return list(model.species_list)
 
 
-def acoustic_model_downloaded(version: str) -> bool:
-    """Whether the acoustic model for ``version`` is already fully on disk.
+def perch_species_list() -> list[str]:
+    """The labels of the Perch model, read without loading it into TensorFlow.
 
-    Lets a caller avoid triggering a large model download for a cheap best-effort
-    check (see :func:`acoustic_species_list`). False as well when the library cannot
-    tell, so the caller skips.
+    Downloads the model on a fresh install, like :func:`acoustic_species_list`.
     """
-    from birdnet_analyzer import model_store
+    from birdnet.acoustic.models.perch_v2.pb import AcousticPBDownloaderPerchV2
 
-    files = model_store.model_files(model_store.acoustic_key(version))
-
-    return files is not None and files.downloaded
+    return list(AcousticPBDownloaderPerchV2.get_model_path_and_labels("CPU")[1])
 
 
 # Live sessions, so they can be cancelled from another thread. Lock-guarded: sessions

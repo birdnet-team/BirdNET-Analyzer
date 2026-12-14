@@ -390,6 +390,14 @@ def _species_controls():
     gu.sample_species_model_settings(gs.TabState("single"))
 
 
+def _models_on_disk(monkeypatch):
+    monkeypatch.setattr(
+        gu.model_store,
+        "model_files",
+        lambda key: gu.model_store.ModelFiles(key, True, 0),
+    )
+
+
 def test_a_failing_species_match_is_logged_at_debug_and_swallowed(
     appdir, handler, monkeypatch, caplog, tmp_path
 ):
@@ -397,7 +405,7 @@ def test_a_failing_species_match_is_logged_at_debug_and_swallowed(
 
     species_file = tmp_path / "species.txt"
     species_file.write_text("Turdus merula_Common Blackbird\n")
-    monkeypatch.setattr(model_utils, "acoustic_model_downloaded", lambda version: True)
+    _models_on_disk(monkeypatch)
     monkeypatch.setattr(
         model_utils, "acoustic_species_list", lambda version, locale: ["a"]
     )
@@ -406,13 +414,16 @@ def test_a_failing_species_match_is_logged_at_debug_and_swallowed(
         raise RuntimeError("matcher bug")
 
     monkeypatch.setattr(model_utils, "match_species_to_model", fail)
-    warn = handler(_species_controls, "warn_unmatched_species")
+    on_species_file_change = handler(_species_controls, "on_species_file_change")
 
     with caplog.at_level(logging.DEBUG, logger=gu.logger.name):
-        assert warn(str(species_file), gu.USE_BIRDNET_3_0, "en_us") is None
+        _, summary, _ = on_species_file_change(str(species_file), None)
 
     debug = [r for r in caplog.records if r.levelno == logging.DEBUG and r.exc_info]
     assert [str(r.exc_info[1]) for r in debug] == ["matcher bug"]
+    assert summary["value"] == gu.loc.localize(
+        "species-list-summary-not-compared"
+    ).format(total=1)
 
 
 def test_a_species_named_in_english_is_not_reported_in_another_locale(
@@ -429,17 +440,20 @@ def test_a_species_named_in_english_is_not_reported_in_another_locale(
         "de": ["Nannus troglodytes_Zaunkönig"],
         "en_us": ["Nannus troglodytes_Eurasian Wren"],
     }
-    monkeypatch.setattr(model_utils, "acoustic_model_downloaded", lambda version: True)
+    _models_on_disk(monkeypatch)
     monkeypatch.setattr(
         model_utils, "acoustic_species_list", lambda version, locale: labels[locale]
     )
-    warnings = []
-    monkeypatch.setattr(gr, "Warning", lambda message, **_: warnings.append(message))
-    warn = handler(_species_controls, "warn_unmatched_species")
+    on_locale_change = handler(_species_controls, "on_locale_change")
 
-    warn(str(species_file), gu.USE_BIRDNET_3_0, "de")
+    notice, _, table = on_locale_change("de", str(species_file), None)
 
-    assert warnings == [loc.localize("species-list-unmatched-warning").format(count=1)]
+    assert [entry for entry, note in table["value"] if note] == [
+        "Pekania pennanti_Fisher"
+    ]
+    assert notice["value"] == loc.localize("species-list-unmatched-warning").format(
+        count=1, total=2
+    )
 
 
 def test_an_unreadable_species_list_is_logged_and_shown(appdir, handler, monkeypatch):
@@ -452,7 +466,7 @@ def test_an_unreadable_species_list_is_logged_and_shown(appdir, handler, monkeyp
     monkeypatch.setattr(gu.utils, "read_lines", fail)
 
     with pytest.raises(gr.Error, match="disk"):
-        handler(_species_controls, "on_species_file_change")("species.txt")
+        handler(_species_controls, "on_species_file_change")("species.txt", None)
 
     assert len(logged) == 1
 
