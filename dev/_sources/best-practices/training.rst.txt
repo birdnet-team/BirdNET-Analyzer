@@ -137,7 +137,9 @@ The test data should be structured in the same way as the training data, with ea
 It is only used for this evaluation: autotune and early stopping always validate on the training data, so the test results stay an independent estimate.
 
 Precision, Recall, F1-Score, AUPRC and AUROC will be calculated for the test data.
-The metrics will be calculated for each class as well as a macro-average across all classes.
+The metrics will be calculated for each class as well as a macro-average across the classes.
+A class gets results only if the test data has recordings with it and recordings without it.
+The other classes are listed without results, with the reason in the Note column, and are not part of the macro-average.
 Threshold based metrics will be calculated with the default threshold of 0.5 as well as an optimal threshold.
 
 Results for the default threshold will be shown in the GUI.
