@@ -143,6 +143,13 @@ You need to set paths for the audio file and selection table output. Here is an 
 python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>--lat<span class="w"> </span><span class="m">42</span>.5<span class="w"> </span>--lon<span class="w"> </span>-76.45<span class="w"> </span>--week<span class="w"> </span><span class="m">4</span><span class="w"> </span>--sensitivity<span class="w"> </span><span class="m">1</span>.0
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">--species_min_conf</span></code> takes a file of minimum confidences per species, in the
+format of the <a class="reference internal" href="../best-practices/segment-review.html#segment-review-species-min-conf"><span class="std std-ref">Segments tab</span></a>. Each species it
+names gets its own minimum instead of <code class="docutils literal notranslate"><span class="pre">--min_conf</span></code>, higher or lower, and has to be
+in the model:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze<span class="w"> </span>/path/to/audio/folder<span class="w"> </span>--min_conf<span class="w"> </span><span class="m">0</span>.25<span class="w"> </span>--species_min_conf<span class="w"> </span>/path/to/min_confs.csv
+</pre></div>
+</div>
 <p>Directory analyses are resumable: progress is saved continuously to a
 <code class="docutils literal notranslate"><span class="pre">.birdnet-resume</span></code> folder in the output directory, so an interrupted run (crash,
 power loss, Ctrl+C) can be continued by re-running the same command — files that
@@ -166,7 +173,7 @@ match the interrupted run, otherwise the analysis starts over; see
                                 <span class="p">[</span><span class="o">--</span><span class="n">additional_columns</span> <span class="p">{</span><span class="n">lat</span><span class="p">,</span><span class="n">lon</span><span class="p">,</span><span class="n">week</span><span class="p">,</span><span class="n">overlap</span><span class="p">,</span><span class="n">sensitivity</span><span class="p">,</span><span class="n">min_conf</span><span class="p">,</span><span class="n">species_list</span><span class="p">,</span><span class="n">model</span><span class="p">}</span> <span class="p">[{</span><span class="n">lat</span><span class="p">,</span><span class="n">lon</span><span class="p">,</span><span class="n">week</span><span class="p">,</span><span class="n">overlap</span><span class="p">,</span><span class="n">sensitivity</span><span class="p">,</span><span class="n">min_conf</span><span class="p">,</span><span class="n">species_list</span><span class="p">,</span><span class="n">model</span><span class="p">}</span> <span class="o">...</span><span class="p">]]</span>
                                 <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">CLASSIFIER</span><span class="p">]</span>
                                 <span class="p">[</span><span class="o">--</span><span class="n">cc_species_list</span> <span class="n">CC_SPECIES_LIST</span><span class="p">]</span>
-                                <span class="p">[</span><span class="o">--</span><span class="n">top_n</span> <span class="n">TOP_N</span><span class="p">]</span>
+                                <span class="p">[</span><span class="o">--</span><span class="n">top_n</span> <span class="n">TOP_N</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">species_min_conf</span> <span class="n">FILE</span><span class="p">]</span>
                                 <span class="p">[</span><span class="o">--</span><span class="n">merge_consecutive</span> <span class="n">MERGE_CONSECUTIVE</span><span class="p">]</span>
                                 <span class="p">[</span><span class="o">--</span><span class="n">use_perch</span><span class="p">]</span>
                                 <span class="p">[</span><span class="o">--</span><span class="n">split_tables</span> <span class="o">|</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">split_tables</span><span class="p">]</span>
@@ -279,6 +286,9 @@ match the interrupted run, otherwise the analysis starts over; see
 </dd>
 <dt><kbd>--top_n</kbd></dt>
 <dd><p>Saves at most the top N predictions for each segment. --min_conf still applies.</p>
+</dd>
+<dt><kbd>--species_min_conf</kbd></dt>
+<dd><p>A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. ‘Turdus merula,0.7’. For each species it names, as --slist names them, its minimum confidence replaces --min_conf. Every species it names must be in the model. Values in [0, 1).</p>
 </dd>
 <dt><kbd>--merge_consecutive</kbd></dt>
 <dd><p>Maximum number of consecutive detections above the threshold to merge for each detected species. This will result in fewer entries in the result file with segments longer than 3 seconds. Set to 0 or 1 to disable merging. A merged detection has the mean score of the detections it was made of.</p>
