@@ -237,7 +237,7 @@ def test_result_files_written_in_pieces_equal_those_written_at_once(
         ("parquet", False, [(2, 4), (4, 4)]),
     ],
 )
-def test_writing_the_result_files_reports_the_audio_files_done(
+def test_writing_the_result_files_reports_progress_and_what_was_written(
     env, monkeypatch, rtype, split_tables, reports
 ):
     import importlib
@@ -247,6 +247,7 @@ def test_writing_the_result_files_reports_the_audio_files_done(
     monkeypatch.setattr(core, "_FILES_PER_PIECE", 1)
     fake, _ = make_fake_run_inference()
     seen = []
+    finished = []
 
     with patch("birdnet_analyzer.model_utils.run_inference", fake):
         analyze(
@@ -255,9 +256,11 @@ def test_writing_the_result_files_reports_the_audio_files_done(
             rtype=rtype,
             split_tables=split_tables,
             on_write=lambda *report: seen.append(report),
+            on_finish=finished.append,
         )
 
     assert seen == reports
+    assert finished == [core.WrittenResults(8, 4, 4, str(env["output_dir"]))]
 
 
 def test_merged_detections_keep_the_order_of_the_inputs(env):
