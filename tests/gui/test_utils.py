@@ -88,7 +88,7 @@ def test_a_plot_is_saved_in_the_format_its_name_asks_for(
     ids=["folder", "file", "save"],
 )
 def test_a_dialog_whose_folder_is_gone_opens_in_the_nearest_folder_above_it(
-    dialogs, tmp_path, dialog, picked
+    dialogs, monkeypatch, tmp_path, dialog, picked
 ):
     gone = tmp_path / "project" / "results"
     gone.mkdir(parents=True)
@@ -97,8 +97,10 @@ def test_a_dialog_whose_folder_is_gone_opens_in_the_nearest_folder_above_it(
     dialog(state_key="dialog")
     shutil.rmtree(tmp_path / "project")
     dialog(state_key="dialog")
+    monkeypatch.setattr(os.path, "isdir", lambda path: False)
+    dialog(state_key="dialog")
 
-    assert dialogs.opened == [None, str(tmp_path)]
+    assert dialogs.opened == [None, str(tmp_path), None]
 
 
 def test_one_unreadable_network_shortcut_does_not_hide_the_others(
