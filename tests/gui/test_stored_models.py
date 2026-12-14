@@ -231,22 +231,46 @@ def _name(event) -> str:
 
 
 @pytest.mark.parametrize(
-    ("build", "run"),
+    ("build", "run", "refreshed"),
     [
-        (single_file.build_single_analysis_tab, "run_single_file_analysis"),
-        (multi_file.build_multi_analysis_tab, "run_batch_analysis"),
-        (train.build_train_tab, "train_and_show_metrics"),
-        (embeddings.build_embeddings_tab, "run_embeddings_with_tqdm_tracking"),
+        (
+            single_file.build_single_analysis_tab,
+            "run_single_file_analysis",
+            "refresh_download_note",
+        ),
+        (
+            multi_file.build_multi_analysis_tab,
+            "run_batch_analysis",
+            "refresh_download_note",
+        ),
+        (train.build_train_tab, "train_and_show_metrics", "refresh_download_note"),
+        (
+            embeddings.build_embeddings_tab,
+            "run_embeddings_with_tqdm_tracking",
+            "refresh_download_note",
+        ),
+        (
+            single_file.build_single_analysis_tab,
+            "run_single_file_analysis",
+            "refresh_list_preview",
+        ),
+        (
+            multi_file.build_multi_analysis_tab,
+            "run_batch_analysis",
+            "refresh_list_preview",
+        ),
     ],
 )
-def test_the_note_is_brought_up_to_date_after_a_run(appdir, build, run):
+def test_what_a_download_changes_is_brought_up_to_date_after_a_run(
+    appdir, build, run, refreshed
+):
     with gr.Blocks() as demo:
         build()
 
     ran_before = set()
 
     for refresh in demo.fns.values():
-        if _name(refresh) != "refresh_download_note":
+        if _name(refresh) != refreshed:
             continue
 
         earlier = refresh.trigger_after
@@ -275,14 +299,17 @@ def test_the_note_follows_the_choice_it_depends_on(appdir, build):
     assert "change" in triggers
 
 
-def test_the_note_is_brought_up_to_date_when_its_tab_is_selected(appdir):
+@pytest.mark.parametrize("refreshed", ["refresh_download_note", "refresh_list_preview"])
+def test_what_a_download_changes_is_brought_up_to_date_when_its_tab_is_selected(
+    appdir, refreshed
+):
     with gr.Blocks() as demo:
         single_file.build_single_analysis_tab()
 
     triggers = {
         trigger
         for event in demo.fns.values()
-        if _name(event) == "refresh_download_note"
+        if _name(event) == refreshed
         for _target, trigger in event.targets
     }
 

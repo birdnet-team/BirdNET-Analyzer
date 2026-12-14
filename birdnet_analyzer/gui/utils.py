@@ -14,7 +14,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 from html import escape
-from typing import TYPE_CHECKING, Literal, cast, get_args
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, get_args
 from urllib.parse import urlencode, urlsplit
 
 import gradio as gr
@@ -82,6 +82,9 @@ _SPECIES_KEYS = Literal[
     "yearlong_checkbox",
     "selected_classifier_state",
     "location_download_note",
+    "species_file_picked",
+    "list_preview",
+    "refresh_list_preview",
 ]
 
 _SETTINGS_TAB_ID = "settings"
@@ -1316,8 +1319,19 @@ def sample_species_model_settings(state: TabState, opened=True):
         is_perch=is_perch,
         sensitivity_enabled=model_supports_sensitivity(model_choice),
     )
+    locale_choice = MODEL_LANGUAGE_EN_US
+
+    if is_birdnet_model(model_choice):
+        locale_choice = state.get(
+            "locale_dropdown", locale_choice, choices=model_languages(model_choice)
+        )
+
     species_settings = species_lists(
-        state, opened=opened, is_perch=is_perch, model_choice=model_choice
+        state,
+        opened=opened,
+        is_perch=is_perch,
+        model_choice=model_choice,
+        locale=locale_choice,
     )
     model_settings = model_selection(
         state,
@@ -1387,73 +1401,100 @@ def sample_species_model_settings(state: TabState, opened=True):
     ]
     state.add_fitter(on_model_change, inputs, outputs)
 
+    files = [
+        species_settings["species_file_state"],
+        model_settings["selected_classifier_state"],
+    ]
+    list_preview = species_settings["list_preview"]
+
+    def preview_of(species_file, model_choice, classifier, locale) -> list:
+        return _preview_updates(
+            _read_or_none(
+                lambda file: _species_list_preview(
+                    file, model_choice, classifier, locale
+                ),
+                species_file,
+            )
+        )
+
     # One listener: the frontend runs them one after another, repainting piece by piece.
     @gui_runtime_error_handler
     def on_model_selection_change(
-        value, species_choice, overlap, current_locale, classifier
+        value, species_choice, overlap, current_locale, species_file, classifier
     ):
         shown = state.shown_with("model_selection_radio", value)
         species_choice = shown.get("species_list_radio", species_choice)
         overlap = shown.get("overlap_slider", overlap)
         current_locale = shown.get("locale_dropdown", current_locale)
+        fitted = on_model_change(value, species_choice, overlap, current_locale)
+        locale = fitted[outputs.index(model_settings["locale_dropdown"])]
 
         return [
-            *on_model_change(value, species_choice, overlap, current_locale),
+            *fitted,
             *model_settings["updates_for_model"](value, classifier),
+            *preview_of(
+                species_file, value, classifier, locale.get("value", current_locale)
+            ),
         ]
 
     model_settings["model_selection_radio"].change(
         on_model_selection_change,
-        inputs=[*inputs, model_settings["selected_classifier_state"]],
-        outputs=[*outputs, *model_settings["model_outputs"]],
+        inputs=[*inputs, *files],
+        outputs=[*outputs, *model_settings["model_outputs"], *list_preview],
         show_progress="hidden",
     )
 
-    def warn_unmatched_species(file, model_choice, locale):
-        """Heads-up when a chosen custom list has species the selected model lacks.
+    # Read back, not taken as inputs: those are stale right after a preset load.
+    @gui_runtime_error_handler
+    def on_species_file_change(species_file, classifier):
+        if not species_file:
+            return _preview_updates(None)
 
-        The analysis reconciles a list to the model by scientific/common name and skips
-        the rest (see model_utils.run_inference); this surfaces that at selection time.
-        Best-effort: shown only for a BirdNET model whose files are already downloaded
-        (reading its labels otherwise pulls the model, hundreds of MB), and any failure
-        leaves file selection untouched.
-        """
-        if not file or not is_birdnet_model(model_choice):
-            return
-
-        from birdnet_analyzer import model_utils
-
-        version = birdnet_version(model_choice)
-        # Skip until the model is cached: reading its labels otherwise downloads it, and
-        # an analysis will pull it (and reconcile the list) anyway.
-        if not model_utils.acoustic_model_downloaded(version):
-            return
-
-        try:
-            model_species = model_utils.acoustic_species_list(version, locale)
-            english_species = model_utils.acoustic_species_list(version, "en_us")
-            requested = [s for s in utils.read_lines(file, trim=True) if s]
-            _, unmatched = model_utils.match_species_to_model(
-                requested, model_species, english_species
+        return _preview_updates(
+            _species_list_preview(
+                species_file,
+                state.persisted_value("model_selection_radio"),
+                classifier,
+                state.persisted_value("locale_dropdown"),
             )
-        except Exception:
-            logger.debug("Species list could not be matched", exc_info=True)
-            return
-
-        if unmatched:
-            gr.Warning(
-                loc.localize("species-list-unmatched-warning").format(
-                    count=len(unmatched)
-                )
-            )
+        )
 
     species_settings["species_file_input"].change(
-        warn_unmatched_species,
-        inputs=[
-            species_settings["species_file_input"],
-            model_settings["model_selection_radio"],
-            model_settings["locale_dropdown"],
-        ],
+        on_species_file_change,
+        inputs=files,
+        outputs=list_preview,
+        show_progress="hidden",
+    )
+
+    @gui_runtime_error_handler
+    def refresh_list_preview(species_file, classifier):
+        return preview_of(
+            species_file,
+            state.persisted_value("model_selection_radio"),
+            classifier,
+            state.persisted_value("locale_dropdown"),
+        )
+
+    # A run or the Settings tab may have downloaded the model since.
+    refresh = _refreshed_with_its_tab(refresh_list_preview, files, list_preview)
+    species_settings["refresh_list_preview"] = refresh
+    model_settings["selected_classifier_state"].change(**refresh)
+    # Picking the same path again, after an edit, changes no value.
+    species_settings["species_file_picked"].then(**refresh)
+
+    @gui_runtime_error_handler
+    def on_locale_change(locale, species_file, classifier):
+        return preview_of(
+            species_file,
+            state.persisted_value("model_selection_radio"),
+            classifier,
+            locale,
+        )
+
+    model_settings["locale_dropdown"].change(
+        on_locale_change,
+        inputs=[model_settings["locale_dropdown"], *files],
+        outputs=list_preview,
         show_progress="hidden",
     )
 
@@ -1828,37 +1869,23 @@ def select_file(filetypes=(), state_key=None):
     return None
 
 
-def show_species_choice(choice: str, species_file):
+def show_species_choice(choice: str):
     """Sets the visibility of the species list choices.
 
     Args:
         choice: The currently active choice.
-        species_file: The selected species list file, if any.
 
     Returns:
         A list of [
             Position row update,
             Species file selector update,
-            Species list update,
+            Species list preview update,
         ]
     """
-    if choice == CUSTOM_SPECIES:
-        return [
-            gr.update(visible=False),
-            gr.update(visible=True),
-            gr.update(visible=bool(species_file)),
-        ]
-    if choice == PREDICT_SPECIES:
-        return [
-            gr.update(visible=True),
-            gr.update(visible=False),
-            gr.update(visible=False),
-        ]
-
     return [
-        gr.update(visible=False),
-        gr.update(visible=False),
-        gr.update(visible=False),
+        gr.update(visible=choice == PREDICT_SPECIES),
+        gr.update(visible=choice == CUSTOM_SPECIES),
+        gr.update(visible=choice == CUSTOM_SPECIES),
     ]
 
 
@@ -2302,13 +2329,138 @@ def model_selection(
     }
 
 
-def _read_species_rows(file: str) -> list[list[str]]:
-    return [[species] for species in utils.read_lines(file, fail_on_blank_lines=True)]
+def _read_species_entries(file: str) -> list[str]:
+    return utils.read_lines(file, fail_on_blank_lines=True)
+
+
+def _awaits_download(model_choice: str) -> bool:
+    return any(
+        (files := model_store.model_files(key)) is not None and not files.downloaded
+        for key in _model_choice_files(model_choice)
+    )
+
+
+def _model_species(
+    model_choice: str, classifier_file: str | None, locale: str
+) -> tuple[list[str], list[str] | None] | None:
+    """The labels an analysis matches a species list against, and their English forms.
+
+    None while they cannot be read without downloading the model, or not at all.
+    """
+    from birdnet_analyzer import model_utils
+
+    if model_choice == CUSTOM_CLASSIFIER:
+        if classifier_file is None:
+            return None
+
+        labels = utils.read_classifier_labels(classifier_file)
+
+        return None if labels is None else (labels, None)
+
+    for key in _model_choice_files(model_choice):
+        files = model_store.model_files(key)
+
+        if files is None or not files.downloaded:
+            return None
+
+    if model_choice == USE_PERCH:
+        return model_utils.perch_species_list(), None
+
+    version = birdnet_version(model_choice)
+
+    return (
+        model_utils.acoustic_species_list(version, locale),
+        model_utils.acoustic_species_list(version, MODEL_LANGUAGE_EN_US),
+    )
+
+
+def _unknown_species(
+    requested: list[str], model_choice: str, classifier_file: str | None, locale: str
+) -> set[str] | None:
+    """The entries the analysis will skip; None if that cannot be told."""
+    from birdnet_analyzer import model_utils
+
+    try:
+        labels = _model_species(model_choice, classifier_file, locale)
+
+        if labels is None:
+            return None
+
+        return set(model_utils.match_species_to_model(requested, *labels)[1])
+    except Exception:
+        logger.debug("Species list could not be matched", exc_info=True)
+        return None
+
+
+class _ListPreview(NamedTuple):
+    notice: str
+    summary: str
+    rows: list[list[str]]
+
+
+def _species_list_preview(
+    file: str, model_choice: str, classifier_file: str | None, locale: str
+) -> _ListPreview:
+    """A species list as the analysis with the selected model will use it."""
+    entries = _read_species_entries(file)
+    requested = [name for entry in entries if (name := entry.strip())]
+    compared = _unknown_species(requested, model_choice, classifier_file, locale)
+    unknown = compared or set()
+    note = f"⚠️ {loc.localize('species-list-note-unknown')}"
+    rows = sorted(
+        ([entry, note if entry.strip() in unknown else ""] for entry in entries),
+        key=lambda row: not row[1],
+    )
+    total = len(requested)
+    skipped = sum(name in unknown for name in requested)
+    notice = summary = ""
+
+    if not total:
+        notice = loc.localize("species-list-empty-warning")
+    elif skipped == total:
+        key = "species-list-none-known-warning"
+
+        if total == 1:
+            key += "-one"
+
+        prefix = loc.localize("species-list-refusal-prefix")
+        notice = f"**{prefix}** {loc.localize(key).format(total=total)}"
+    elif skipped:
+        notice = loc.localize("species-list-unmatched-warning").format(
+            count=skipped, total=total
+        )
+    elif compared is None:
+        key = "species-list-summary-not-compared"
+
+        if _awaits_download(model_choice):
+            key += "-download"
+
+        summary = loc.localize(key).format(total=total)
+    else:
+        summary = loc.localize("species-list-summary-all-known").format(total=total)
+
+    return _ListPreview(notice, summary, rows)
+
+
+def _preview_updates(preview: _ListPreview | None) -> list[dict]:
+    """One update per component of the species list preview."""
+    if preview is None:
+        preview = _ListPreview("", "", [])
+
+    return [
+        _note_update(preview.notice),
+        _note_update(preview.summary),
+        gr.update(value=preview.rows, visible=bool(preview.rows)),
+    ]
 
 
 def species_lists(
-    state: TabState, opened=True, is_perch=False, model_choice: str | None = None
-) -> dict[_SPECIES_KEYS, gr.components.Component]:
+    state: TabState,
+    opened=True,
+    is_perch=False,
+    model_choice: str | None = None,
+    locale: str = MODEL_LANGUAGE_EN_US,
+) -> dict[_SPECIES_KEYS, Any]:
     """Creates the gradio accordion for species list selection.
     Args:
         state: The persisted settings of the tab the accordion belongs to.
@@ -2316,8 +2468,10 @@ def species_lists(
         is_perch: If True the choices are limited to what the Perch model supports.
         model_choice: The selected model, which decides the geo model a location
             filter loads. A classifier's is known once its file was inspected.
+        locale: The selected label language of the model.
     Returns:
-        A dict with the created elements.
+        A dict with the created elements, the event of a picked list and the
+        components of the list preview.
     """
     with (
         gr.Group(),
@@ -2370,20 +2524,49 @@ def species_lists(
                 )
                 species_file_state = gr.State(species_file)
 
-        species_rows = _read_or_none(_read_species_rows, species_file)
-        list_df = gr.List(
-            value=species_rows or [],
-            headers=[loc.localize("species-list-header")],
-            max_height=200,
-            show_label=False,
-            buttons=[],
-            visible=selected_species_list == CUSTOM_SPECIES and bool(species_rows),
+        notice, summary, table = _preview_updates(
+            _read_or_none(
+                lambda file: _species_list_preview(
+                    file,
+                    model_choice or default_model(),
+                    state.get_file(CLASSIFIER_FILE_KEY),
+                    locale,
+                ),
+                species_file,
+            )
         )
+
+        with gr.Column(visible=selected_species_list == CUSTOM_SPECIES) as list_column:
+            list_notice = gr.Markdown(
+                notice["value"],
+                visible=notice["visible"],
+                elem_classes="species-list-notice",
+            )
+            list_summary = gr.Markdown(
+                summary["value"],
+                visible=summary["visible"],
+                elem_classes="info-notice",
+            )
+            list_df = gr.Dataframe(
+                value=table["value"],
+                headers=[
+                    loc.localize("species-list-header"),
+                    loc.localize("species-list-note-header"),
+                ],
+                datatype=["str", "str"],
+                type="array",
+                wrap=True,
+                interactive=False,
+                max_height=200,
+                show_label=False,
+                buttons=[],
+                visible=table["visible"],
+            )
 
     species_list_radio.change(
         show_species_choice,
-        inputs=[species_list_radio, species_file_state],
-        outputs=[position_row, species_file_selector, list_df],
+        inputs=species_list_radio,
+        outputs=[position_row, species_file_selector, list_column],
         show_progress="hidden",
     )
 
@@ -2395,28 +2578,14 @@ def species_lists(
             return gr.skip(), gr.skip()
 
         # Raises for a list the analysis could not use, before it is taken.
-        _read_species_rows(file)
+        _read_species_entries(file)
         state.remember({SPECIES_FILE_KEY: file})
 
         return file, gr.update(value=file, visible=True)
 
-    species_file_button.click(
+    species_file_picked = species_file_button.click(
         on_species_file_selection_click,
         outputs=[species_file_state, species_file_input],
-        show_progress="hidden",
-    )
-
-    @gui_runtime_error_handler
-    def on_species_file_change(file):
-        if not file:
-            return gr.update(value=[], visible=False)
-
-        return gr.update(value=_read_species_rows(file), visible=True)
-
-    species_file_input.change(
-        on_species_file_change,
-        inputs=species_file_input,
-        outputs=list_df,
         show_progress="hidden",
     )
 
@@ -2430,6 +2599,8 @@ def species_lists(
         "sf_thresh_number": sf_thresh_number,
         "yearlong_checkbox": yearlong_checkbox,
         "location_download_note": location_download_note,
+        "species_file_picked": species_file_picked,
+        "list_preview": [list_notice, list_summary, list_df],
     }
 
 

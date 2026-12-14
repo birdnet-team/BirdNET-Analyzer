@@ -16,7 +16,7 @@ from birdnet_analyzer.gui import (  # noqa: E402
 from birdnet_analyzer.gui import state as gs  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
-MODEL_CONTROLS = {"on_change", "show_species_choice", "warn_unmatched_species"}
+MODEL_CONTROLS = {"on_change", "show_species_choice"}
 
 TABS = {
     "review": (review.build_review_tab, {"toggle_autoplay"}),

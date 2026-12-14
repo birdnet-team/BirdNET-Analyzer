@@ -849,7 +849,9 @@ def build_single_analysis_tab() -> None:
         ).then(run_single_file_analysis, inputs=inputs, outputs=result_outputs)
         for after_analysis in gu.after_either_outcome(analyzed):
             after_analysis(show_detections, inputs=detection_inputs, outputs=player)
-        analyzed.then(**model_settings["refresh_download_note"])
+        analyzed.then(**model_settings["refresh_download_note"]).then(
+            **species_settings["refresh_list_preview"]
+        )
         rtable_download_button.click(download_rtable, inputs=last_prediction_state)
         csv_download_button.click(download_csv, inputs=last_prediction_state)
         kaleidoscope_download_button.click(

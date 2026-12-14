@@ -32,16 +32,20 @@ def test_slider_disabled_for_perch_and_restored_for_birdnet(appdir):
     assert slider.interactive
     assert slider.value == 1.25
 
-    to_3_0, *_ = on_model_change(gu.USE_BIRDNET_3_0, gu.ALL_SPECIES, 0.0, "en_us", None)
+    to_3_0, *_ = on_model_change(
+        gu.USE_BIRDNET_3_0, gu.ALL_SPECIES, 0.0, "en_us", None, None
+    )
     assert to_3_0["interactive"] is True
     assert to_3_0["value"] == 1.25
 
-    to_perch, *_ = on_model_change(gu.USE_PERCH, gu.ALL_SPECIES, 0.0, "en_us", None)
+    to_perch, *_ = on_model_change(
+        gu.USE_PERCH, gu.ALL_SPECIES, 0.0, "en_us", None, None
+    )
     assert to_perch["interactive"] is False
     assert to_perch["value"] == 1.0
 
     to_custom, *_ = on_model_change(
-        gu.CUSTOM_CLASSIFIER, gu.ALL_SPECIES, 0.0, "en_us", None
+        gu.CUSTOM_CLASSIFIER, gu.ALL_SPECIES, 0.0, "en_us", None, None
     )
     assert to_custom["interactive"] is True
     assert to_custom["value"] == 1.25, "the user's sensitivity comes back"

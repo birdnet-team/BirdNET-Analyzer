@@ -29,6 +29,8 @@ audio.standard-player {
 :root {
     --block-title-text-color: var(--neutral-800);
     --block-info-text-color: var(--neutral-500);
+    /* A group sets --block-radius to 0 for the blocks it holds. */
+    --notice-radius: var(--block-radius);
 }
 
 #single-file-output td:first-of-type span {
@@ -217,17 +219,28 @@ audio.standard-player {
 
 .dark {
     --notice-background-fill: #45171a;
+    --info-notice-background-fill: #12305e;
+    --info-notice-border-color: var(--secondary-500);
 }
 
 .block.model-facts-warning,
-.block.training-refusal {
+.block.training-refusal,
+.block.species-list-notice {
     background: var(--notice-background-fill, var(--error-background-fill));
     border: 1px solid var(--error-border-color);
+    border-radius: var(--notice-radius);
     padding: var(--spacing-lg) var(--spacing-xl);
 }
 
 .block.model-facts-warning .prose {
     color: var(--error-text-color);
+}
+
+.block.info-notice {
+    background: var(--info-notice-background-fill, var(--secondary-50));
+    border: 1px solid var(--info-notice-border-color, var(--secondary-700));
+    border-radius: var(--notice-radius);
+    padding: var(--spacing-lg) var(--spacing-xl);
 }
 
 .block.model-download-note,
