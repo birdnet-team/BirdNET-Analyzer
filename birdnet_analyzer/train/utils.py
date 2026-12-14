@@ -1187,30 +1187,34 @@ def train_model(
                     "False Negatives",
                     "Samples",
                     "Percentage (%)",
+                    "Note",
                 ]
                 writer.writerow(header)
 
                 writer.writerow(
                     [
                         "OVERALL (Macro-avg)",
-                        f"{metrics['macro_precision_default']:.4f}",
-                        f"{metrics['macro_recall_default']:.4f}",
-                        f"{metrics['macro_f1_default']:.4f}",
-                        f"{metrics['macro_precision_opt']:.4f}",
-                        f"{metrics['macro_recall_opt']:.4f}",
-                        f"{metrics['macro_f1_opt']:.4f}",
-                        f"{metrics['macro_auprc']:.4f}",
-                        f"{metrics['macro_auroc']:.4f}",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        # Empty cells for Threshold, TP, FP, TN, FN, Samples, Percentage
+                        *(
+                            "" if np.isnan(average) else f"{average:.4f}"
+                            for average in (
+                                metrics[f"macro_{score}"] for score in _SCORES
+                            )
+                        ),
+                        *[""] * (len(header) - 1 - len(_SCORES)),
                     ]
                 )
+
+                for class_name, reason in metrics["not_scored"].items():
+                    distribution = metrics["class_distribution"][class_name]
+                    writer.writerow(
+                        [
+                            class_name,
+                            *[""] * 13,
+                            distribution["count"],
+                            f"{distribution['percentage']:.2f}",
+                            f"Not evaluated: {_NOT_SCORED[reason]}",
+                        ]
+                    )
 
                 for class_name, class_metrics in metrics["class_metrics"].items():
                     distribution = metrics["class_distribution"].get(
@@ -1234,6 +1238,7 @@ def train_model(
                             class_metrics["fn"],
                             distribution["count"],
                             f"{distribution['percentage']:.2f}",
+                            "",
                         ]
                     )
 
@@ -1273,9 +1278,28 @@ def find_optimal_threshold(y_true, y_pred_prob):
     return best_threshold
 
 
+_SCORES = (
+    "precision_default",
+    "recall_default",
+    "f1_default",
+    "precision_opt",
+    "recall_opt",
+    "f1_opt",
+    "auprc",
+    "auroc",
+)
+_NOT_SCORED = {
+    "untested": "the test data has no samples of this class",
+    "always_present": "the test data has no samples without this class",
+}
+
+
 def evaluate_model(classifier, x_test, y_test, labels, threshold=None):
     """
     Evaluates the trained model on test data and prints detailed metrics.
+
+    A class needs test samples with and without it to be scored. The others are
+    named under ``not_scored`` with the reason and left out of the averages.
 
     Args:
         classifier: The trained model
@@ -1310,16 +1334,10 @@ def evaluate_model(classifier, x_test, y_test, labels, threshold=None):
     logger.info("\nModel Evaluation:")
     logger.info("=================")
 
-    precisions_default = []
-    recalls_default = []
-    f1s_default = []
-    precisions_opt = []
-    recalls_opt = []
-    f1s_opt = []
-    auprcs = []
-    aurocs = []
     class_metrics = {}
     optimal_thresholds = {}
+    not_scored = {}
+    positives = np.count_nonzero(y_test > 0, axis=0)
 
     logger.info(
         "\nNote: The AUPRC and AUROC metrics calculated during post-training evaluation"
@@ -1332,16 +1350,20 @@ def evaluate_model(classifier, x_test, y_test, labels, threshold=None):
     )
 
     for i in range(y_test.shape[1]):
+        if positives[i] in (0, len(y_test)):
+            reason = "untested" if positives[i] == 0 else "always_present"
+            not_scored[labels[i]] = reason
+            logger.warning(
+                "Class %s is not evaluated: %s", labels[i], _NOT_SCORED[reason]
+            )
+            continue
+
         try:
             y_pred_default = (y_pred_prob[:, i] >= 0.5).astype(int)
 
             class_precision_default = precision_score(y_test[:, i], y_pred_default)
             class_recall_default = recall_score(y_test[:, i], y_pred_default)
             class_f1_default = f1_score(y_test[:, i], y_pred_default)
-
-            precisions_default.append(class_precision_default)
-            recalls_default.append(class_recall_default)
-            f1s_default.append(class_f1_default)
 
             if threshold is None:
                 class_threshold = find_optimal_threshold(
@@ -1357,12 +1379,6 @@ def evaluate_model(classifier, x_test, y_test, labels, threshold=None):
             class_f1_opt = f1_score(y_test[:, i], y_pred_opt)
             class_auprc = average_precision_score(y_test[:, i], y_pred_prob[:, i])
             class_auroc = roc_auc_score(y_test[:, i], y_pred_prob[:, i])
-
-            precisions_opt.append(class_precision_opt)
-            recalls_opt.append(class_recall_opt)
-            f1s_opt.append(class_f1_opt)
-            auprcs.append(class_auprc)
-            aurocs.append(class_auroc)
 
             tn, fp, fn, tp = confusion_matrix(y_test[:, i], y_pred_opt).ravel()
             class_metrics[labels[i]] = {
@@ -1403,28 +1419,28 @@ def evaluate_model(classifier, x_test, y_test, labels, threshold=None):
                 f"Error calculating metrics for class {labels[i]}: {e}", exc_info=e
             )
 
-    metrics["macro_precision_default"] = np.mean(precisions_default)
-    metrics["macro_recall_default"] = np.mean(recalls_default)
-    metrics["macro_f1_default"] = np.mean(f1s_default)
-    metrics["macro_precision_opt"] = np.mean(precisions_opt)
-    metrics["macro_recall_opt"] = np.mean(recalls_opt)
-    metrics["macro_f1_opt"] = np.mean(f1s_opt)
-    metrics["macro_auprc"] = np.mean(auprcs)
-    metrics["macro_auroc"] = np.mean(aurocs)
+    for score in _SCORES:
+        values = [scores[score] for scores in class_metrics.values()]
+        metrics[f"macro_{score}"] = np.mean(values) if values else np.nan
+
     metrics["class_metrics"] = class_metrics
+    metrics["not_scored"] = not_scored
     metrics["optimal_thresholds"] = optimal_thresholds
 
-    logger.info("\nMacro-averaged metrics:")
-    logger.info("  Default threshold (0.5):")
-    logger.info(f"    Precision: {metrics['macro_precision_default']:.4f}")
-    logger.info(f"    Recall:    {metrics['macro_recall_default']:.4f}")
-    logger.info(f"    F1 Score:  {metrics['macro_f1_default']:.4f}")
-    logger.info("  Optimized thresholds:")
-    logger.info(f"    Precision: {metrics['macro_precision_opt']:.4f}")
-    logger.info(f"    Recall:    {metrics['macro_recall_opt']:.4f}")
-    logger.info(f"    F1 Score:  {metrics['macro_f1_opt']:.4f}")
-    logger.info(f"  AUPRC:     {metrics['macro_auprc']:.4f}")
-    logger.info(f"  AUROC:     {metrics['macro_auroc']:.4f}")
+    if class_metrics:
+        logger.info("\nMacro-averaged metrics:")
+        logger.info("  Default threshold (0.5):")
+        logger.info(f"    Precision: {metrics['macro_precision_default']:.4f}")
+        logger.info(f"    Recall:    {metrics['macro_recall_default']:.4f}")
+        logger.info(f"    F1 Score:  {metrics['macro_f1_default']:.4f}")
+        logger.info("  Optimized thresholds:")
+        logger.info(f"    Precision: {metrics['macro_precision_opt']:.4f}")
+        logger.info(f"    Recall:    {metrics['macro_recall_opt']:.4f}")
+        logger.info(f"    F1 Score:  {metrics['macro_f1_opt']:.4f}")
+        logger.info(f"  AUPRC:     {metrics['macro_auprc']:.4f}")
+        logger.info(f"  AUROC:     {metrics['macro_auroc']:.4f}")
+    else:
+        logger.warning("No class could be evaluated, so there are no averages.")
 
     class_counts = y_test.sum(axis=0)
     total_samples = len(y_test)

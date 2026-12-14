@@ -342,6 +342,86 @@ def test_picked_training_data_the_training_would_refuse_says_why(
     )
 
 
+def _result_table(handler, monkeypatch, labelled, labels, scores):
+    from birdnet_analyzer.train.utils import evaluate_model
+
+    classifier = SimpleNamespace(
+        predict=lambda rows: np.log(scores / (1 - scores)).astype("float32")
+    )
+    metrics = evaluate_model(classifier, np.zeros((len(labelled), 1)), labelled, labels)
+    monkeypatch.setattr(train, "start_training", lambda *args: ("plot", metrics))
+
+    _, table = handler(train.build_train_tab, "train_and_show_metrics")()
+
+    return table.value["data"]
+
+
+OVERALL = "training-tab-metrics-overall-label"
+UNTESTED = "training-tab-classes-note-untested"
+EVERYWHERE = "training-tab-classes-note-test-only-with-class"
+TESTED = {
+    "a": ([1, 1, 1, 0, 0, 0], [0.9, 0.8, 0.55, 0.6, 0.2, 0.1]),
+    "b": ([0, 0, 0, 1, 1, 1], [0.1, 0.1, 0.1, 0.9, 0.9, 0.9]),
+    "untested": ([0] * 6, [0.5] * 6),
+    "everywhere": ([1] * 6, [0.5] * 6),
+}
+# precision, recall, F1, AUPRC, AUROC
+A = ["0.7500", "1.0000", "0.8571", "0.9167", "0.8889"]
+B = ["1.0000"] * 5
+MEAN = ["0.8750", "1.0000", "0.9286", "0.9583", "0.9444"]
+BLANK = [""] * 5
+
+
+@pytest.mark.parametrize(
+    ("classes", "rows"),
+    [
+        (
+            ["a", "b", "untested", "everywhere"],
+            [
+                [OVERALL, *MEAN, "", ""],
+                ["untested", *BLANK, "0(0.00%)", UNTESTED],
+                ["everywhere", *BLANK, "6(100.00%)", EVERYWHERE],
+                ["a", *A, "3(50.00%)", ""],
+                ["b", *B, "3(50.00%)", ""],
+            ],
+        ),
+        (
+            ["everywhere"],
+            [
+                [OVERALL, *BLANK, "", ""],
+                ["everywhere", *BLANK, "6(100.00%)", EVERYWHERE],
+            ],
+        ),
+        (
+            ["a", "b"],
+            [
+                [OVERALL, *MEAN, ""],
+                ["a", *A, "3(50.00%)"],
+                ["b", *B, "3(50.00%)"],
+            ],
+        ),
+    ],
+    ids=["some classes not scored", "no class scored", "every class scored"],
+)
+def test_the_result_table_has_the_scores_and_names_the_classes_without(
+    appdir, handler, monkeypatch, classes, rows
+):
+    labelled, scores = (
+        np.array([TESTED[name][part] for name in classes], dtype="float32").T
+        for part in (0, 1)
+    )
+
+    def shown(cell):
+        if cell in (UNTESTED, EVERYWHERE):
+            return f"⚠️ {loc.localize(cell)}"
+
+        return loc.localize(cell) if cell == OVERALL else cell
+
+    table = _result_table(handler, monkeypatch, labelled, classes, scores)
+
+    assert table == [[shown(cell) for cell in row] for row in rows]
+
+
 @pytest.mark.parametrize(
     ("version", "width", "learning_rate"), [("3.0", 1280, 0.1), ("2.4", 1024, 0.01)]
 )

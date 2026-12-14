@@ -798,6 +798,50 @@ def test_the_result_tables_take_a_label_outside_the_windows_code_page(
             assert labels[0] in {row[0] for row in csv.reader(f)}
 
 
+@pytest.mark.parametrize("always_a", [False, True])
+def test_the_evaluation_file_lists_a_class_it_could_not_score_without_scores(
+    monkeypatch, tmp_path, caplog, always_a
+):
+    from birdnet_analyzer.train import utils as train_utils
+
+    x, y, *_ = _synthetic_training_data()
+    y_test = y[::4].copy()
+    y_test[:, 1] = 0
+
+    if always_a:
+        y_test[:, 0] = 1
+
+    monkeypatch.setattr(
+        train_utils,
+        "_load_training_data",
+        lambda *a, **k: (x, y, None, x[::4], y_test, ["a", "b"], False, False, "3.0"),
+    )
+
+    train_utils.train_model(
+        "unused", output=str(tmp_path / "cc"), epochs=1, model_formats=[]
+    )
+
+    with open(
+        str(tmp_path / "cc") + "_evaluation.csv", encoding="utf-8", newline=""
+    ) as f:
+        rows = {row[0]: row[1:] for row in csv.reader(f)}
+
+    no_samples = "Not evaluated: the test data has no samples of this class"
+    assert rows["Class"][-1] == "Note"
+    assert rows["b"] == [*[""] * 13, "0", "0.00", no_samples]
+
+    if always_a:
+        assert rows["OVERALL (Macro-avg)"] == [""] * 16
+        assert rows["a"][-1] == (
+            "Not evaluated: the test data has no samples without this class"
+        )
+        assert "No class could be evaluated" in caplog.text
+    else:
+        assert list(rows) == ["Class", "OVERALL (Macro-avg)", "b", "a"]
+        assert rows["OVERALL (Macro-avg)"][:8] == rows["a"][:8]
+        assert rows["a"][-1] == ""
+
+
 @pytest.mark.usefixtures("synthetic_training_data", "export_model_in_place")
 def test_the_params_file_reads_back_as_the_arguments_of_the_training(
     monkeypatch, tmp_path
