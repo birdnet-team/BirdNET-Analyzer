@@ -31,6 +31,7 @@ _PROBLEM_NOTES = {
     "same_folder": "training-tab-classes-note-test-same-folder",
 }
 _REPLACES_ROLE = ("no_class", "negative_untested")
+_RESULT_SCORES = ("precision_default", "recall_default", "f1_default", "auprc", "auroc")
 
 
 def class_rows(classes: list[folders.ClassCount]) -> list[list]:
@@ -53,6 +54,42 @@ def class_rows(classes: list[folders.ClassCount]) -> list[list]:
         rows.append([row.name, row.recordings, "; ".join(notes)])
 
     return rows
+
+
+def result_rows(metrics: dict) -> list[list[str]]:
+    """The result table of a training, with a note column only if a class has one."""
+
+    def samples(name):
+        distribution = metrics["class_distribution"][name]
+
+        return f"{distribution['count']}({distribution['percentage']:.2f}%)"
+
+    blank = [""] * len(_RESULT_SCORES)
+    scored = metrics["class_metrics"]
+    not_scored = metrics["not_scored"]
+    averages = [f"{metrics[f'macro_{score}']:.4f}" for score in _RESULT_SCORES]
+    rows = [
+        [
+            loc.localize("training-tab-metrics-overall-label"),
+            *(averages if scored else blank),
+            "",
+        ]
+    ]
+    rows += [[name, *blank, samples(name)] for name in not_scored]
+    rows += [
+        [name, *(f"{scores[score]:.4f}" for score in _RESULT_SCORES), samples(name)]
+        for name, scores in scored.items()
+    ]
+
+    if not not_scored:
+        return rows
+
+    notes = {
+        name: f"⚠️ {loc.localize(_PROBLEM_NOTES[reason])}"
+        for name, reason in not_scored.items()
+    }
+
+    return [[*row, notes.get(row[0], "")] for row in rows]
 
 
 def _class_table() -> gr.Dataframe:
@@ -1086,16 +1123,18 @@ def build_train_tab() -> None:
         )
 
         train_history_plot = gr.Plot(show_label=False, visible=False)
+        result_headers = [
+            loc.localize("training-tab-metrics-class-header"),
+            loc.localize("training-tab-metrics-precision-header"),
+            loc.localize("training-tab-metrics-recall-header"),
+            loc.localize("training-tab-metrics-f1-header"),
+            loc.localize("training-tab-metrics-auprc-header"),
+            loc.localize("training-tab-metrics-auroc-header"),
+            loc.localize("training-tab-metrics-samples-header"),
+            loc.localize("training-tab-classes-dataframe-column-note-header"),
+        ]
         metrics_table = gr.Dataframe(
-            headers=[
-                loc.localize("training-tab-metrics-class-header"),
-                loc.localize("training-tab-metrics-precision-header"),
-                loc.localize("training-tab-metrics-recall-header"),
-                loc.localize("training-tab-metrics-f1-header"),
-                loc.localize("training-tab-metrics-auprc-header"),
-                loc.localize("training-tab-metrics-auroc-header"),
-                loc.localize("training-tab-metrics-samples-header"),
-            ],
+            headers=result_headers[:-1],
             visible=False,
             label=loc.localize("training-tab-metrics-table-label"),
         )
@@ -1103,41 +1142,13 @@ def build_train_tab() -> None:
         def train_and_show_metrics(*args):
             history, metrics = start_training(*args)
 
-            if metrics:
-                table_data = []
+            if not metrics:
+                return history, gr.Dataframe(visible=False)
 
-                table_data.append(
-                    [
-                        loc.localize("training-tab-metrics-overall-label"),
-                        f"{metrics['macro_precision_default']:.4f}",
-                        f"{metrics['macro_recall_default']:.4f}",
-                        f"{metrics['macro_f1_default']:.4f}",
-                        f"{metrics['macro_auprc']:.4f}",
-                        f"{metrics['macro_auroc']:.4f}",
-                        "",
-                    ]
-                )
+            rows = result_rows(metrics)
+            shown = {"data": rows, "headers": result_headers[: len(rows[0])]}
 
-                for class_name, class_metrics in metrics["class_metrics"].items():
-                    distribution = metrics["class_distribution"].get(
-                        class_name, {"count": 0, "percentage": 0.0}
-                    )
-                    table_data.append(
-                        [
-                            class_name,
-                            f"{class_metrics['precision_default']:.4f}",
-                            f"{class_metrics['recall_default']:.4f}",
-                            f"{class_metrics['f1_default']:.4f}",
-                            f"{class_metrics['auprc']:.4f}",
-                            f"{class_metrics['auroc']:.4f}",
-                            f"{distribution['count']}"
-                            + f"({distribution['percentage']:.2f}%)",
-                        ]
-                    )
-
-                return history, gr.Dataframe(visible=True, value=table_data)
-
-            return history, gr.Dataframe(visible=False)
+            return history, gr.Dataframe(visible=True, value=shown)
 
         start_training_button.click(
             lambda: gr.update(visible=True),
