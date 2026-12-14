@@ -1165,13 +1165,6 @@ def build_train_tab() -> None:
                 *gu.RunSummary.hidden(),
             )
 
-        def clear_result():
-            return (
-                gr.update(value=None, visible=False),
-                gr.update(visible=False),
-                *gu.RunSummary.hidden(),
-            )
-
         result_outputs = [train_history_plot, metrics_table, *summary.outputs]
         gr.on(
             [
@@ -1180,8 +1173,8 @@ def build_train_tab() -> None:
                 output_directory_state.change,
                 cache_file_state.change,
             ],
-            clear_result,
-            outputs=result_outputs,
+            gu.RunSummary.hidden,
+            outputs=summary.outputs,
             show_progress="hidden",
         )
         start_training_button.click(

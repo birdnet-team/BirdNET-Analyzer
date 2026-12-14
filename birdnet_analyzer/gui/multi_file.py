@@ -442,9 +442,6 @@ def build_multi_analysis_tab() -> None:
         def restore_run_ui():
             return gr.update(interactive=True), gr.update(visible=False)
 
-        def clear_result():
-            return gr.update(value=[], visible=False), *gu.RunSummary.hidden()
-
         result_outputs = [result_grid, *summary.outputs]
         run_event = start_batch_analysis_btn.click(
             prepare_run_ui,
@@ -457,8 +454,8 @@ def build_multi_analysis_tab() -> None:
         ).then(run_batch_analysis, inputs=inputs, outputs=result_outputs)
         gr.on(
             [input_directory_state.change, output_directory_predict_state.change],
-            clear_result,
-            outputs=result_outputs,
+            gu.RunSummary.hidden,
+            outputs=summary.outputs,
             show_progress="hidden",
         )
 

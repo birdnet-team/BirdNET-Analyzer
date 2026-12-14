@@ -593,9 +593,6 @@ def build_segments_tab() -> None:
                 value=[], headers=[""], visible=True
             ), *gu.RunSummary.hidden()
 
-        def clear_result():
-            return gr.update(value=[], visible=False), *gu.RunSummary.hidden()
-
         extract_segments_btn.click(
             prepare_run_ui, outputs=result_outputs, show_progress="hidden"
         ).then(
@@ -626,8 +623,8 @@ def build_segments_tab() -> None:
                 result_directory_state.change,
                 output_directory_state.change,
             ],
-            clear_result,
-            outputs=result_outputs,
+            gu.RunSummary.hidden,
+            outputs=summary.outputs,
             show_progress="hidden",
         )
 

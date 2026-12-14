@@ -480,11 +480,11 @@ def test_an_extraction_that_found_nothing_is_reported_instead_of_called_a_succes
     assert raised.value.message == loc.LANGUAGE_LOOKUP["segments-tab-no-segments-error"]
 
 
-def _extract(audio, results):
+def _extract(audio, results, output=None):
     return gui_segments._extract_segments(
         audio,
         results,
-        None,
+        output,
         0.25,
         1.0,
         100,
@@ -593,12 +593,17 @@ def test_a_recording_on_another_drive_that_could_not_be_cut_is_listed(
     assert listed["value"] == [skipped]
 
 
-@pytest.mark.parametrize("cut", [[True, False], [False]], ids=["some", "none"])
+@pytest.mark.parametrize(
+    ("cut", "output"),
+    [([True, False], None), ([True], "segments"), ([False], None)],
+    ids=["some, next to the recordings", "some, into a folder", "none"],
+)
 def test_the_end_says_where_the_segments_are_unless_none_were_cut(
-    monkeypatch, tmp_path, cut
+    monkeypatch, tmp_path, cut, output
 ):
     audio = str(tmp_path / "May & June")
     os.mkdir(audio)
+    output = output and str(tmp_path / output)
     monkeypatch.setattr(
         gui_segments,
         "segments",
@@ -606,12 +611,13 @@ def test_the_end_says_where_the_segments_are_unless_none_were_cut(
             (os.path.join(audio, f"{i}.wav"), done) for i, done in enumerate(cut)
         ],
     )
+    written_to = output or audio
     line = loc.localize("segments-tab-result-summary").format(
-        folder=gu.markdown_path(audio)
+        folder=gu.markdown_path(written_to)
     )
 
-    _, row, text, folder = _extract(audio, None)
+    _, row, text, folder = _extract(audio, None, output)
 
     assert (row["visible"], text, folder) == (
-        (True, line, audio) if any(cut) else (False, "", None)
+        (True, line, written_to) if any(cut) else (False, "", None)
     )

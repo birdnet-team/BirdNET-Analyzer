@@ -255,12 +255,13 @@ def test_writing_the_result_files_reports_progress_and_what_was_written(
             str(env["output_dir"]),
             rtype=rtype,
             split_tables=split_tables,
+            merge_consecutive=2,
             on_write=lambda *report: seen.append(report),
             on_finish=finished.append,
         )
 
     assert seen == reports
-    assert finished == [core.WrittenResults(8, 4, 4, str(env["output_dir"]))]
+    assert finished == [core.WrittenResults(4, 4, 4, str(env["output_dir"]))]
 
 
 def test_merged_detections_keep_the_order_of_the_inputs(env):

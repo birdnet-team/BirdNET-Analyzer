@@ -119,10 +119,14 @@ def test_the_end_of_a_training_says_where_the_classifier_is_and_when_it_stopped(
     )
     monkeypatch.setattr(train_utils, "train_model", lambda **kwargs: (history, None))
 
-    *_, (row, text, folder) = train.start_training(**_training_arguments(tmp_path))
+    output = str(tmp_path / "classifiers")
 
-    assert (row["visible"], folder) == (True, str(tmp_path))
-    assert gu.markdown_path(str(tmp_path)) in text
+    *_, (row, text, folder) = train.start_training(
+        **_training_arguments(tmp_path) | {"output_dir": output}
+    )
+
+    assert (row["visible"], folder) == (True, output)
+    assert gu.markdown_path(output) in text
     assert (
         loc.localize("training-tab-result-stopped-early").format(
             epochs=7, max_epochs=cfg.TRAIN_EPOCHS

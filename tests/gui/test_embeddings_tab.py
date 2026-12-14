@@ -306,3 +306,33 @@ def test_files_the_embedding_could_not_read_are_named_in_a_notice_that_stays(
             {"duration": None},
         )
     ]
+
+
+@pytest.mark.parametrize(
+    "unreadable", [["b.wav"], ["a.wav", "b.wav"]], ids=["one of two", "all"]
+)
+def test_the_end_says_where_the_database_is_unless_no_recording_was_read(
+    monkeypatch, tmp_path, unreadable
+):
+    recordings = tmp_path / "recordings"
+    recordings.mkdir()
+
+    for name in ("a.wav", "b.wav"):
+        (recordings / name).touch()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gr, "Warning", lambda *a, **k: None)
+    monkeypatch.setattr(
+        embeddings_core,
+        "embeddings",
+        lambda *a, **k: [str(recordings / name) for name in unreadable],
+    )
+    database = str(tmp_path / "new_db")
+    read_some = len(unreadable) < 2
+
+    *_, row, text, folder = _run(database)
+
+    assert (row["visible"], folder) == (
+        (True, database) if read_some else (False, None)
+    )
+    assert (gu.markdown_path(database) in text) == read_some

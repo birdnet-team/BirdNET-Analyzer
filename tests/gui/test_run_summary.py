@@ -44,7 +44,7 @@ def _name(event) -> str:
     ],
     ids=["batch analysis", "segments", "training", "embeddings"],
 )
-def test_the_result_line_goes_when_a_run_starts_or_another_folder_is_picked(
+def test_a_new_run_or_folder_pick_takes_the_result_line_away_but_not_a_runs_progress(
     appdir, build, run_name, pick_names
 ):
     with gr.Blocks() as demo:
@@ -55,6 +55,8 @@ def test_the_result_line_goes_when_a_run_starts_or_another_folder_is_picked(
     opener = next(e for e in events if _name(e) == "_open_run_folder")
     (folder,) = opener.inputs
     row = next(c for c in run.outputs if isinstance(c, gr.Row))
+    line = next(c for c in run.outputs if isinstance(c, gr.Markdown))
+    progress_shown_on = set(run.outputs) - {row, line, folder}
 
     def hides_the_line(event):
         updates = dict(zip(event.outputs, event.fn(), strict=True))
@@ -78,3 +80,6 @@ def test_the_result_line_goes_when_a_run_starts_or_another_folder_is_picked(
     assert hides_the_line(demo.fns[run.trigger_after])
     assert picked_folders <= clears.keys()
     assert all(hides_the_line(clears[target]) for target in picked_folders)
+    assert not any(
+        progress_shown_on & set(clears[target].outputs) for target in picked_folders
+    )

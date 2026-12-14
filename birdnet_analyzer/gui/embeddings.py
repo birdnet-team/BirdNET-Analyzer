@@ -111,6 +111,16 @@ def run_embeddings(
         header = loc.localize("multi-tab-result-dataframe-column-invalid-file-header")
         gr.Warning(f"{header} ({len(skipped)}): {', '.join(names)}", duration=None)
 
+    settings_locked = (
+        gr.update(),
+        gr.Slider(interactive=False),
+        gr.Number(interactive=False),
+        gr.Number(interactive=False),
+    )
+
+    if skipped and len(skipped) >= _audio_file_count(input_path):
+        return *settings_locked, *gu.RunSummary.hidden()
+
     done = loc.localize("embeddings-tab-result-summary").format(
         folder=gu.markdown_path(db_directory)
     )
@@ -120,13 +130,18 @@ def run_embeddings(
             file=gu.markdown_path(file_output)
         )
 
-    return (
-        gr.update(),
-        gr.Slider(interactive=False),
-        gr.Number(interactive=False),
-        gr.Number(interactive=False),
-        *gu.RunSummary.shown(done, db_directory),
-    )
+    return *settings_locked, *gu.RunSummary.shown(done, db_directory)
+
+
+def _audio_file_count(path: str) -> int:
+    from pathlib import Path
+
+    from birdnet.utils.audio_files import get_supported_audio_files_recursive
+
+    if not os.path.isdir(path):
+        return 1
+
+    return sum(1 for _ in get_supported_audio_files_recursive(Path(path)))
 
 
 def build_embeddings_tab() -> None:

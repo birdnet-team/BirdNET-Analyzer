@@ -35,7 +35,7 @@ TABS = {
             "<lambda>",
             "prepare_run_ui",
             "restore_run_ui",
-            "clear_result",
+            "hidden",
             "show_additional_columns",
             *MODEL_CONTROLS,
         },
@@ -45,7 +45,7 @@ TABS = {
         {
             "<lambda>",
             "prepare_run_ui",
-            "clear_result",
+            "hidden",
             "on_collection_mode_change",
             "on_limit_change",
             "_no_species_listed",
@@ -57,7 +57,7 @@ TABS = {
         train.build_train_tab,
         {
             "prepare_run_ui",
-            "clear_result",
+            "hidden",
             "on_cache_mode_change",
             "on_crop_or_cache_mode_change",
             "train_and_show_metrics",
