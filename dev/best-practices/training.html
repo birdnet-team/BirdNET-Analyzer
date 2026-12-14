@@ -218,7 +218,7 @@ You can choose between BirdNET 3.0 (the default) and BirdNET 2.4 with the “Bas
 <h3>3.2 Training Settings<a class="headerlink" href="#training-settings" title="Link to this heading">#</a></h3>
 <p>The training uses fixed settings that were chosen by comparing training runs on real recordings with both base models.
 The learning rate depends on the base model, 0.1 for BirdNET 3.0 and 0.01 for BirdNET 2.4, and the classifier trains for up to 50 epochs.
-Training stops early once the validation score no longer improves, so most trainings end well before epoch 50 with a “Stopped early” message. That is expected.</p>
+Training stops early once the validation score no longer improves, so most trainings end well before epoch 50. That is expected; the line shown after the training says after how many epochs it stopped.</p>
 <p>Changing the other hyperparameters rarely improved a classifier in that comparison. Autotune, which tries 50 combinations of settings, was compared on BirdNET 3.0 only and matched the fixed settings on most datasets at many times the training time.
 The GUI therefore trains with the fixed settings only. The hyperparameters and autotune remain available on the command line and in the Python API; they are described <a class="reference internal" href="../implementation-details/training-hyperparameters.html"><span class="doc">here</span></a>.</p>
 <p>The parameters used for training are saved alongside the resulting classifier.</p>
