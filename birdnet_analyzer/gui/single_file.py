@@ -21,6 +21,7 @@ from birdnet_analyzer.analyze.core import (
 from birdnet_analyzer.gui.state import TabState
 
 MAX_TABLE_ROWS = 50
+_SPECIES_TABLE_HEIGHT = 240
 _HEADER_LABELS = {
     "HEADER_START_LBL": "single-tab-output-header-start",
     "HEADER_END_LBL": "single-tab-output-header-end",
@@ -39,6 +40,49 @@ def __getattr__(name: str) -> str:
         return loc.localize(_HEADER_LABELS[name])
 
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def species_rows(detections) -> list[list]:
+    """A row per species of a result: its names, its detections and their highest
+    confidence, the species with the highest confidence first."""
+    if detections.empty:
+        return []
+
+    found = detections.groupby("species_name")["confidence"].agg(["size", "max"])
+    # A sort by two columns cannot take float16.
+    found = found.astype({"max": "float32"})
+    found = found.sort_values(["max", "size"], ascending=False, kind="stable")
+    rows = []
+
+    for name, detected, highest in found.itertuples():
+        scientific, _, common = name.partition("_")
+        rows.append([scientific, common, int(detected), f"{highest:0.3f}"])
+
+    return rows
+
+
+def _summary(detections: int, species: int) -> str:
+    if not detections:
+        return loc.localize("single-tab-result-empty")
+
+    key = "single-tab-result-summary"
+
+    if detections == 1:
+        key += "-one-detection"
+    elif species == 1:
+        key += "-one-species"
+
+    text = loc.localize(key).format(detections=detections, species=species)
+
+    if detections > MAX_TABLE_ROWS:
+        key = "single-tab-result-truncated"
+
+        if species > MAX_TABLE_ROWS:
+            key += "-both"
+
+        text += " " + loc.localize(key).format(shown=MAX_TABLE_ROWS)
+
+    return text
 
 
 # What every embedded browser plays; WebKit before macOS 15.4 has no Ogg.
@@ -253,11 +297,6 @@ def run_single_file_analysis(
         table = table.nlargest(MAX_TABLE_ROWS, "confidence").sort_values(
             ["start_time", "end_time"]
         )
-        gr.Warning(
-            loc.localize("single-tab-results-truncated-warning").format(
-                shown=MAX_TABLE_ROWS, total=n_total
-            )
-        )
 
     # The player marks what the table lists: thousands of labels slow it down.
     shown = table.reset_index(drop=True)
@@ -296,9 +335,10 @@ def run_single_file_analysis(
         ]
     ]
     table[confidence_lbl] = table[confidence_lbl].apply(lambda x: f"{x:0.3f}")
+    species = species_rows(detections)
 
     return (
-        table,
+        gr.update(value=table, visible=n_total > 0),
         gr.update(visible=True),
         {
             "predictions": predictions,
@@ -312,6 +352,8 @@ def run_single_file_analysis(
             "lon": lon,
             "week": week,
         },
+        gr.update(value=_summary(n_total, len(species)), visible=True),
+        gr.update(value=species[:MAX_TABLE_ROWS], visible=bool(species)),
     )
 
 
@@ -434,6 +476,23 @@ def build_single_analysis_tab() -> None:
                 visible=False,
             )
 
+        result_summary = gr.Markdown(visible=False, elem_classes="info-notice")
+        _, _, sci_name_lbl, common_name_lbl, _ = _header_labels()
+        species_table = gr.Dataframe(
+            headers=[
+                sci_name_lbl,
+                common_name_lbl,
+                loc.localize("single-tab-species-header-detections"),
+                loc.localize("single-tab-species-header-highest-confidence"),
+            ],
+            datatype=["str", "str", "number", "str"],
+            type="array",
+            interactive=False,
+            buttons=[],
+            visible=False,
+            show_label=False,
+            max_height=_SPECIES_TABLE_HEIGHT,
+        )
         output_dataframe = gr.Dataframe(
             type="pandas",
             headers=[" ", *_header_labels()],
@@ -454,7 +513,7 @@ def build_single_analysis_tab() -> None:
             # The last value is the selection request: None tells the
             # steps chained below that the dialog was cancelled.
             if not file_path:
-                return (*(gr.skip(),) * 13, None)
+                return (*(gr.skip(),) * 15, None)
 
             import soundfile as sf
 
@@ -480,6 +539,8 @@ def build_single_analysis_tab() -> None:
                 None,
                 # The results of the last recording go with its predictions.
                 gr.update(visible=False, value=None),
+                gr.update(visible=False),
+                gr.update(visible=False),
                 gr.update(visible=False),
                 gr.update(visible=False, value=None),
                 None,
@@ -580,6 +641,8 @@ def build_single_analysis_tab() -> None:
                     last_prediction_state,
                     output_dataframe,
                     action_row,
+                    result_summary,
+                    species_table,
                     segment_audio,
                     clip_state,
                     clip_download_button,
@@ -831,12 +894,20 @@ def build_single_analysis_tab() -> None:
                 gr.update(visible=True, value=None),
                 gr.update(visible=False),
                 None,
+                gr.update(visible=False),
+                gr.update(visible=False),
                 gr.update(visible=False, value=None),
                 None,
                 gr.update(interactive=False),
             )
 
-        result_outputs = [output_dataframe, action_row, last_prediction_state]
+        result_outputs = [
+            output_dataframe,
+            action_row,
+            last_prediction_state,
+            result_summary,
+            species_table,
+        ]
         analyzed = single_file_analyze.click(
             prepare_run_ui,
             outputs=[

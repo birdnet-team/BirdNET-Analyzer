@@ -138,7 +138,7 @@ def test_cancelling_the_dialog_changes_nothing(appdir, handler, monkeypatch):
         single_file.build_single_analysis_tab, "select_and_load_audio_file"
     )(False)
 
-    assert list(result) == [gr.skip()] * 13 + [None]
+    assert list(result) == [gr.skip()] * 15 + [None]
 
 
 def test_a_cancelled_dialog_stops_the_chained_steps(appdir, handler):
@@ -165,6 +165,8 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
         predictions,
         table,
         actions,
+        summary,
+        species,
         segment,
         clip_selection,
         clip_button,
@@ -182,6 +184,7 @@ def test_the_player_gets_the_file_itself(appdir, handler, monkeypatch, tmp_path)
     assert table["visible"] is False
     assert table["value"] is None
     assert actions["visible"] is False
+    assert summary["visible"] is species["visible"] is False
     assert clip_selection is None
     assert clip_button["interactive"] is False
     assert selection == str(clip)
@@ -558,26 +561,34 @@ def test_a_damaged_recording_is_reported_in_plain_words_when_it_is_picked(
 
 
 def test_an_analysis_starts_without_the_results_of_the_file_before(appdir, handler):
-    table, downloads, predictions, segment, clip, clip_button = handler(
-        single_file.build_single_analysis_tab, "prepare_run_ui"
-    )()
+    table, downloads, predictions, summary, species, segment, clip, clip_button = (
+        handler(single_file.build_single_analysis_tab, "prepare_run_ui")()
+    )
 
     assert (table["value"], table["visible"]) == (None, True)
     assert downloads["visible"] is False
     assert predictions is None
+    assert summary["visible"] is False
+    assert species["visible"] is False
     assert (segment["value"], segment["visible"]) == (None, False)
     assert clip is None
     assert clip_button["interactive"] is False
 
 
-def test_the_reset_before_an_analysis_goes_to_the_table_the_downloads_and_the_results(
-    appdir,
-):
+def test_a_new_analysis_and_a_new_file_reset_everything_an_analysis_shows(appdir):
     with gr.Blocks() as demo:
         single_file.build_single_analysis_tab()
 
     events = {getattr(e.fn, "__name__", None): e for e in demo.fns.values()}
     reset, run = events["prepare_run_ui"], events["run_single_file_analysis"]
+    picked = events["select_and_load_audio_file"]
 
-    assert [type(c) for c in run.outputs] == [gr.Dataframe, gr.Row, gr.State]
-    assert reset.outputs[:3] == run.outputs
+    assert [type(c) for c in run.outputs] == [
+        gr.Dataframe,
+        gr.Row,
+        gr.State,
+        gr.Markdown,
+        gr.Dataframe,
+    ]
+    assert reset.outputs[:5] == run.outputs
+    assert all(component in picked.outputs for component in run.outputs)
