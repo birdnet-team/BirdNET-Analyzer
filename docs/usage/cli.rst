@@ -25,6 +25,15 @@ birdnet_analyzer.analyze
 
       python -m birdnet_analyzer.analyze /path/to/audio/folder --lat 42.5 --lon -76.45 --week 4 --sensitivity 1.0
 
+   ``--species_min_conf`` takes a file of minimum confidences per species, in the
+   format of the :ref:`Segments tab <segment-review-species-min-conf>`. Each species it
+   names gets its own minimum instead of ``--min_conf``, higher or lower, and has to be
+   in the model:
+
+   .. code:: bash
+
+      python -m birdnet_analyzer.analyze /path/to/audio/folder --min_conf 0.25 --species_min_conf /path/to/min_confs.csv
+
    Directory analyses are resumable: progress is saved continuously to a
    ``.birdnet-resume`` folder in the output directory, so an interrupted run (crash,
    power loss, Ctrl+C) can be continued by re-running the same command — files that

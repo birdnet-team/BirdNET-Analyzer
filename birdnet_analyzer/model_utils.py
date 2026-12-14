@@ -183,6 +183,51 @@ def _reconcile_species_list(
     return matched
 
 
+def _model_min_confs(
+    min_confs: dict[str, float],
+    model_species: Collection[str],
+    english_species: Collection[str] | None = None,
+) -> dict[str, float]:
+    """The minimum confidences per species by the model's own labels.
+
+    Each entry is matched as a species list entry is (see
+    :func:`match_species_to_model`).
+
+    Raises:
+        ValueError: If an entry names no species of the model, or two entries
+            name one species with different minimum confidences.
+    """
+    by_label: dict[str, tuple[str, float]] = {}
+    unmatched = []
+
+    for entry, min_conf in min_confs.items():
+        matched, _ = match_species_to_model([entry], model_species, english_species)
+
+        if not matched:
+            unmatched.append(entry)
+
+        for label in matched:
+            earlier, earlier_conf = by_label.setdefault(label, (entry, min_conf))
+
+            if earlier_conf != min_conf:
+                raise ValueError(
+                    f"{earlier} and {entry} in the minimum confidences per species "
+                    f"name the same species, {label}, with different minimum "
+                    "confidences."
+                )
+
+    if unmatched:
+        listing = "\n  ".join(unmatched)
+        raise ValueError(
+            "These species of the minimum confidences per species are not in the "
+            f"model:\n  {listing}\n"
+            'Name a species by its "Scientific name_Common name" label as in the '
+            "species lists, by its scientific name or by its common name."
+        )
+
+    return {label: min_conf for label, (_, min_conf) in by_label.items()}
+
+
 def acoustic_species_list(version: str, language: str = "en_us") -> list[str]:
     """The species labels of a BirdNET acoustic model version, in ``language``.
 
@@ -587,6 +632,7 @@ def run_inference(
     speed=1.0,
     min_confidence=0.1,
     custom_species_list=None,
+    species_min_conf: dict[str, float] | None = None,
     label_language: MODEL_LANGUAGES = "en_us",
     classifier: str | None = None,
     cc_species_list: str | None = None,
@@ -628,7 +674,7 @@ def run_inference(
                 "acoustic", version, "tf", lang=cast("MODEL_LANGUAGES_V2_4", lang)
             )
 
-        if custom_species_list is not None and lang != "en_us":
+        if (custom_species_list is not None or species_min_conf) and lang != "en_us":
             english_species = acoustic_species_list(version)
     elif model == "perch":
         acoustic_model = birdnet.load_perch_v2("CPU")
@@ -649,6 +695,11 @@ def run_inference(
             english_species=english_species,
         )
 
+    if species_min_conf:
+        species_min_conf = _model_min_confs(
+            species_min_conf, acoustic_model.species_list, english_species
+        )
+
     from birdnet.acoustic.inference.configs import InferenceConfig
 
     input_files = InferenceConfig.validate_input_files(path)
@@ -665,6 +716,7 @@ def run_inference(
         sigmoid_sensitivity=sigmoid_sensitivity,
         speed=speed,
         default_confidence_threshold=min_confidence,
+        custom_confidence_thresholds=species_min_conf or None,
         custom_species_list=custom_species_list,
         progress_callback=callback,
         show_stats="progress",

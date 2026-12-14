@@ -775,6 +775,76 @@ def test_the_example_soundscape_is_analysed_to_every_result_type(env):
     assert len(audacity.splitlines()) == len(detections)
 
 
+def test_a_species_min_conf_file_replaces_min_conf_for_its_species(env):
+    min_confs = Path(env["test_dir"]) / "min_confs.csv"
+    min_confs.write_text(
+        "Haemorhous mexicanus,0.6\nNorthern Cardinal;0.1\n", encoding="utf-8"
+    )
+
+    analyze(SOUNDSCAPE, env["output_dir"], rtype="csv", species_min_conf=min_confs)
+
+    detections = pd.read_csv(Path(env["output_dir"]) / cfg.OUTPUT_CSV_FILENAME)
+    lowest = detections.groupby("Scientific name")["Confidence"].min()
+
+    assert lowest.pop("Haemorhous mexicanus") >= 0.6
+    assert lowest.pop("Cardinalis cardinalis") < 0.25
+    assert (lowest >= 0.25).all()
+
+
+def test_species_min_conf_entries_are_matched_to_the_labels_of_the_model():
+    from birdnet_analyzer.model_utils import _model_min_confs
+
+    model_species = [
+        "Turdus merula_Eurasian Blackbird",
+        "Cyanocitta cristata_Blue Jay",
+        "Haemorhous mexicanus_House Finch",
+    ]
+
+    assert _model_min_confs(
+        {
+            "Turdus merula": 0.7,
+            "Cyanocitta cristata_Blue Jay": 0.5,
+            "house finch": 0.1,
+        },
+        model_species,
+    ) == {
+        "Turdus merula_Eurasian Blackbird": 0.7,
+        "Cyanocitta cristata_Blue Jay": 0.5,
+        "Haemorhous mexicanus_House Finch": 0.1,
+    }
+
+    with pytest.raises(ValueError, match="not in the model:\n  Turdus merulaa\n"):
+        _model_min_confs({"Turdus merulaa": 0.7, "Blue Jay": 0.5}, model_species)
+
+    with pytest.raises(ValueError, match="same species, Turdus merula_Eurasian"):
+        _model_min_confs(
+            {"Turdus merula": 0.7, "Eurasian Blackbird": 0.5}, model_species
+        )
+
+
+@pytest.mark.parametrize(
+    ("species_min_conf", "message"),
+    [
+        ("", "name no species"),
+        ("Turdus merula 0.7\n", "is not a species followed by"),
+        ("Turdus merula,1\n", r"outside \[0, 1\)"),
+        ({"Turdus merula": -0.1}, "out of range"),
+    ],
+    ids=["empty file", "malformed line", "file value of 1", "negative value"],
+)
+@patch("birdnet_analyzer.model_utils.run_inference", _no_analysis)
+def test_unusable_species_min_confs_stop_the_analysis_before_it_starts(
+    env, species_min_conf, message
+):
+    if isinstance(species_min_conf, str):
+        path = Path(env["test_dir"]) / "min_confs.csv"
+        path.write_text(species_min_conf, encoding="utf-8")
+        species_min_conf = path
+
+    with pytest.raises(ValueError, match=message):
+        analyze(SOUNDSCAPE, env["output_dir"], species_min_conf=species_min_conf)
+
+
 def test_split_tables_of_a_relative_input_mirror_it_inside_the_output(
     tmp_path, monkeypatch
 ):

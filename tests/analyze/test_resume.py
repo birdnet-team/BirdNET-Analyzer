@@ -478,6 +478,11 @@ def test_analyze_all_files_already_completed(env):
     ("before", "after", "started_over"),
     [
         ({"min_conf": 0.25}, {"min_conf": 0.5}, True),
+        (
+            {"species_min_conf": {"Turdus merula": 0.5}},
+            {"species_min_conf": {"Turdus merula": 0.7}},
+            True,
+        ),
         ({"batch_size": 1}, {"batch_size": 16}, False),
         ({"overlap": 0}, {"overlap": 0.0}, False),
         ({"device": "GPU"}, {}, True),
@@ -489,6 +494,7 @@ def test_analyze_all_files_already_completed(env):
     ],
     ids=[
         "min_conf",
+        "species_min_conf",
         "batch size on the CPU",
         "the same overlap as another type of number",
         "device",

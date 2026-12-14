@@ -648,6 +648,11 @@ def analyzer_parser():
         help="Saves at most the top N predictions for each segment. --min_conf still applies.",
     )
     parser.add_argument(
+        "--species_min_conf",
+        metavar="FILE",
+        help="A file with a species and its minimum confidence on each line, separated by a comma, semicolon or tab, e.g. 'Turdus merula,0.7'. For each species it names, as --slist names them, its minimum confidence replaces --min_conf. Every species it names must be in the model. Values in [0, 1).",
+    )
+    parser.add_argument(
         "--merge_consecutive",
         type=_whole_number,
         default=1,

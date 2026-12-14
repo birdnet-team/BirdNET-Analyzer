@@ -116,6 +116,7 @@ ANALYSIS_PARAMS: dict[str, _Param] = {
     "Week": _Param("week", _to_int),
     "Species filter threshold": _Param("sf_thresh", float),
     "Species list file": _Param("slist", str),
+    "Minimum confidence per species file": _Param("species_min_conf", str),
     "Locale": _Param("locale", str),
     "Custom classifier path": _Param("classifier", str),
     "Custom classifier species list": _Param("cc_species_list", str),

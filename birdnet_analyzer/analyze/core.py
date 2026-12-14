@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import birdnet_analyzer.config as cfg
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Sequence
+    from collections.abc import Callable, Collection, Mapping, Sequence
 
     import pandas as pd
     from birdnet.acoustic.inference.core.perf_tracker import (
@@ -81,6 +81,7 @@ def analyze(
     lon: float | None = None,
     week: int | None = None,
     slist: str | Path | Collection[str] | None = None,
+    species_min_conf: str | Path | Mapping[str, float] | None = None,
     sensitivity: float = 1.0,
     overlap: float = 0,
     fmin: int = 0,
@@ -131,6 +132,12 @@ def analyze(
         slist (str | Path | Collection[str] | None, optional): Species to limit the
             detections to: a species list file, a folder holding "species_list.txt",
             or the labels themselves. Defaults to None.
+        species_min_conf (str | Path | Mapping[str, float] | None, optional): Minimum
+            confidences that replace ``min_conf`` for the species they name: a file
+            with a species and its minimum confidence on each line, separated by a
+            comma, semicolon or tab (e.g. "Turdus merula,0.7"), or the species and
+            their minimum confidences themselves. A species is named as in ``slist``.
+            Values in [0, 1). Defaults to None.
         sensitivity (float, optional): Sensitivity of the detection algorithm;
             applies to every BirdNET model and custom classifier, ignored (with a
             warning) for Perch. Defaults to 1.0.
@@ -193,8 +200,10 @@ def analyze(
             ``model`` is unknown, ``audio_input`` does not exist or holds no supported
             audio file, ``device`` is unknown, a model other than BirdNET 3.0 is to
             run on a GPU, BirdNET 3.0 is to run on a GPU that the installed ONNX
-            Runtime cannot use, or none of the species in an ``slist`` file (with
-            ``strict_species_list``, not all of them) are in the model.
+            Runtime cannot use, none of the species in an ``slist`` file (with
+            ``strict_species_list``, not all of them) are in the model, or
+            ``species_min_conf`` names no species, a species the model does not have
+            or one species with different values, or holds a value outside [0, 1).
         FileNotFoundError: If the ``slist`` file or ``classifier`` does not exist.
         NotADirectoryError: If ``output`` or a folder above it is a file.
         PermissionError: If no file may be created in ``output``, or in the folder it
@@ -240,6 +249,7 @@ def analyze(
     sensitivity = effective_sensitivity(sensitivity, model)
     device = effective_device(device, model, birdnet, classifier)
     validate_min_conf(min_conf)
+    min_confs = _read_species_min_conf(species_min_conf)
 
     species_from_location = lat is not None and lon is not None
     geo_version = None
@@ -264,6 +274,7 @@ def analyze(
         lon=lon,
         week=week,
         slist=slist,
+        species_min_conf=min_confs,
         sensitivity=sensitivity,
         overlap=overlap,
         fmin=fmin,
@@ -347,6 +358,7 @@ def analyze(
             speed=audio_speed,
             min_confidence=min_conf,
             custom_species_list=slist,
+            species_min_conf=min_confs,
             label_language=locale,
             classifier=classifier,
             cc_species_list=cc_species_list,
@@ -477,6 +489,9 @@ def analyze(
                     "week": "" if week is None else week,
                     "sf_thresh": sf_thresh,
                     "slist": species_list_file or "",
+                    "species_min_conf": species_min_conf
+                    if isinstance(species_min_conf, (str, Path))
+                    else "",
                     "locale": locale,
                     "classifier": classifier or "",
                     "cc_species_list": cc_species_list or "",
@@ -535,6 +550,29 @@ def _check_audio_format(audio_input: str) -> None:
         )
 
 
+def _read_species_min_conf(
+    species_min_conf: str | Path | Mapping[str, float] | None,
+) -> dict[str, float] | None:
+    from birdnet_analyzer.model_utils import validate_min_conf
+    from birdnet_analyzer.utils import read_species_min_conf
+
+    if species_min_conf is None:
+        return None
+
+    if isinstance(species_min_conf, (str, Path)):
+        min_confs = read_species_min_conf(species_min_conf)
+    else:
+        min_confs = dict(species_min_conf)
+
+    if not min_confs:
+        raise ValueError("The minimum confidences per species name no species.")
+
+    for min_conf in min_confs.values():
+        validate_min_conf(min_conf)
+
+    return min_confs
+
+
 def _resume_fingerprint_params(**params) -> dict:
     """Normalize the parameters that identify a resumable run.
 
@@ -550,6 +588,9 @@ def _resume_fingerprint_params(**params) -> dict:
     if params["geo_model"] in (None, "2.4"):
         # 3.0.0 filtered these runs the same way, so its journals stay valid.
         del params["geo_model"]
+
+    if params["species_min_conf"] is None:
+        del params["species_min_conf"]
 
     slist = params["slist"]
 
