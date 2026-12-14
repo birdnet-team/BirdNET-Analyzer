@@ -478,6 +478,11 @@ def test_analyze_all_files_already_completed(env):
     ("before", "after", "started_over"),
     [
         ({"min_conf": 0.25}, {"min_conf": 0.5}, True),
+        (
+            {"species_min_conf": {"Turdus merula": 0.5}},
+            {"species_min_conf": {"Turdus merula": 0.7}},
+            True,
+        ),
         ({"batch_size": 1}, {"batch_size": 16}, False),
         ({"overlap": 0}, {"overlap": 0.0}, False),
         ({"device": "GPU"}, {}, True),
@@ -489,6 +494,7 @@ def test_analyze_all_files_already_completed(env):
     ],
     ids=[
         "min_conf",
+        "species_min_conf",
         "batch size on the CPU",
         "the same overlap as another type of number",
         "device",
@@ -545,6 +551,13 @@ def test_an_interrupted_analysis_survives_a_run_with_other_settings(env, caplog)
         in (caplog.messages[0])
     )
     assert "The results of the 2 audio files" in caplog.messages[0]
+
+    caplog.clear()
+
+    with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
+        interrupted_after(1, species_min_conf={"Turdus merula": 0.5})
+
+    assert "species_min_conf differs" in caplog.messages[0]
 
     fake, calls = make_fake_run_inference()
 

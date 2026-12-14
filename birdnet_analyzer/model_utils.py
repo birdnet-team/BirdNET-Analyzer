@@ -72,6 +72,29 @@ def match_species_to_model(
         ``(matched, unmatched)``: the set of model labels to use, and the requested
         entries that matched nothing (order preserved, for reporting to the user).
     """
+    match = _species_matcher(model_species, english_species)
+    matched: set[str] = set()
+    unmatched: list[str] = []
+
+    for requested in requested_species:
+        label = match(requested)
+
+        if label is None:
+            unmatched.append(requested)
+        else:
+            matched.add(label)
+
+    return matched, unmatched
+
+
+def _species_matcher(
+    model_species: Collection[str],
+    english_species: Collection[str] | None = None,
+) -> Callable[[str], str | None]:
+    """The model label an entry names, as :func:`match_species_to_model` matches it.
+
+    The name indexes are built once, so a long list is matched in linear time.
+    """
     labels = set(model_species)
     by_scientific: dict[str, str] = {}
     by_common: dict[str, str] = {}
@@ -88,29 +111,29 @@ def match_species_to_model(
             else:
                 by_common.setdefault(key, label)
 
-    matched: set[str] = set()
-    unmatched: list[str] = []
-    for requested in requested_species:
+    in_english = None
+
+    if english_species is not None:
+        in_english = _species_matcher(english_species)
+        model_label = dict(zip(english_species, model_species, strict=True))
+
+    def match(requested: str) -> str | None:
         if requested in labels:
-            matched.add(requested)
-            continue
+            return requested
         scientific, _, common = requested.partition("_")
         if scientific in by_scientific:
-            matched.add(by_scientific[scientific])
-            continue
+            return by_scientific[scientific]
         # With no underscore the whole entry may be a bare common name.
         key = (common or scientific).casefold()
         if key in by_common and key not in ambiguous_common:
-            matched.add(by_common[key])
-            continue
-        unmatched.append(requested)
+            return by_common[key]
+        if in_english is not None:
+            label = in_english(requested)
+            if label is not None:
+                return model_label[label]
+        return None
 
-    if english_species is not None and unmatched:
-        in_english, unmatched = match_species_to_model(unmatched, english_species)
-        model_label = dict(zip(english_species, model_species, strict=True))
-        matched.update(model_label[label] for label in in_english)
-
-    return matched, unmatched
+    return match
 
 
 def _reconcile_species_list(
@@ -181,6 +204,51 @@ def _reconcile_species_list(
         )
 
     return matched
+
+
+def _model_min_confs(
+    min_confs: dict[str, float],
+    model_species: Collection[str],
+    english_species: Collection[str] | None = None,
+) -> dict[str, float]:
+    """The minimum confidences per species by the model's own labels.
+
+    Each entry is matched as a species list entry is (see
+    :func:`match_species_to_model`).
+
+    Raises:
+        ValueError: If an entry names no species of the model, or two entries
+            name one species with different minimum confidences.
+    """
+    match = _species_matcher(model_species, english_species)
+    by_label: dict[str, tuple[str, float]] = {}
+    unmatched = []
+
+    for entry, min_conf in min_confs.items():
+        label = match(entry)
+
+        if label is None:
+            unmatched.append(entry)
+        else:
+            earlier, earlier_conf = by_label.setdefault(label, (entry, min_conf))
+
+            if earlier_conf != min_conf:
+                raise ValueError(
+                    f"{earlier} and {entry} in the minimum confidences per species "
+                    f"name the same species, {label}, with different minimum "
+                    "confidences."
+                )
+
+    if unmatched:
+        listing = "\n  ".join(unmatched)
+        raise ValueError(
+            "These species of the minimum confidences per species are not in the "
+            f"model:\n  {listing}\n"
+            'Name a species by its "Scientific name_Common name" label as in the '
+            "species lists, by its scientific name or by its common name."
+        )
+
+    return {label: min_conf for label, (_, min_conf) in by_label.items()}
 
 
 def acoustic_species_list(version: str, language: str = "en_us") -> list[str]:
@@ -587,6 +655,7 @@ def run_inference(
     speed=1.0,
     min_confidence=0.1,
     custom_species_list=None,
+    species_min_conf: dict[str, float] | None = None,
     label_language: MODEL_LANGUAGES = "en_us",
     classifier: str | None = None,
     cc_species_list: str | None = None,
@@ -628,7 +697,7 @@ def run_inference(
                 "acoustic", version, "tf", lang=cast("MODEL_LANGUAGES_V2_4", lang)
             )
 
-        if custom_species_list is not None and lang != "en_us":
+        if (custom_species_list is not None or species_min_conf) and lang != "en_us":
             english_species = acoustic_species_list(version)
     elif model == "perch":
         acoustic_model = birdnet.load_perch_v2("CPU")
@@ -649,6 +718,11 @@ def run_inference(
             english_species=english_species,
         )
 
+    if species_min_conf:
+        species_min_conf = _model_min_confs(
+            species_min_conf, acoustic_model.species_list, english_species
+        )
+
     from birdnet.acoustic.inference.configs import InferenceConfig
 
     input_files = InferenceConfig.validate_input_files(path)
@@ -665,6 +739,7 @@ def run_inference(
         sigmoid_sensitivity=sigmoid_sensitivity,
         speed=speed,
         default_confidence_threshold=min_confidence,
+        custom_confidence_thresholds=species_min_conf,
         custom_species_list=custom_species_list,
         progress_callback=callback,
         show_stats="progress",
