@@ -161,23 +161,27 @@ def _paused(**kwargs):
 
 
 @pytest.mark.parametrize(
-    ("analysis", "done"),
+    ("analysis", "key"),
     [
-        (_finished(WrittenResults(1234, 56, 40, "results")), True),
-        (_finished(WrittenResults(0, 0, 0, "results")), False),
-        (_paused, False),
+        (
+            _finished(WrittenResults(1234, 56, 40, "results")),
+            "multi-tab-result-summary",
+        ),
+        (_finished(WrittenResults(0, 0, 40, "results")), "multi-tab-result-empty"),
+        (_finished(WrittenResults(0, 0, 0, "results")), None),
+        (_paused, None),
     ],
-    ids=["finished", "no recording readable", "paused"],
+    ids=["finished", "nothing detected", "no recording readable", "paused"],
 )
 def test_the_end_of_a_run_says_what_it_found_and_offers_its_folder_only_when_done(
-    appdir, monkeypatch, analysis, done
+    appdir, monkeypatch, analysis, key
 ):
-    line = loc.localize("multi-tab-result-summary").format(
-        detections=1234, species=56, folder="` results `"
-    )
-
     _, row, text, folder = _run_tab_analysis(monkeypatch, analysis)
 
-    assert (row["visible"], text, folder) == (
-        (True, line, "results") if done else (False, "", None)
-    )
+    if key is None:
+        assert (row["visible"], text, folder) == (False, "", None)
+    else:
+        line = loc.localize(key).format(
+            detections=1234, species=56, folder="` results `"
+        )
+        assert (row["visible"], text, folder) == (True, line, "results")

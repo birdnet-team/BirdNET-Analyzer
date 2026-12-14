@@ -563,8 +563,10 @@ class RunSummary:
     def __init__(self) -> None:
         self.folder = gr.State()
 
-        with gr.Row(visible=False, equal_height=True) as self.row:
-            self.line = gr.Markdown(elem_classes="info-notice", scale=4)
+        with gr.Row(visible=False) as self.row:
+            self.line = gr.Markdown(
+                elem_classes=["info-notice", "run-summary"], scale=4
+            )
             button = gr.Button(
                 loc.localize("result-folder-open-button"), scale=0, min_width=160
             )
