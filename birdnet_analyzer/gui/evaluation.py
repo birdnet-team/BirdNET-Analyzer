@@ -422,7 +422,11 @@ def _analysis_settings(directory) -> _Settings:
             else:
                 model = f"BirdNET {values.get('birdnet', '')}".strip()
 
-            found.append(_Settings(model, segment, values.get("min_conf")))
+            # A minimum per species can be below min_conf, so min_conf is no floor.
+            min_conf = values.get("min_conf")
+            if values.get("species_min_conf"):
+                min_conf = None
+            found.append(_Settings(model, segment, min_conf))
 
     if not found:
         return _Settings()

@@ -892,8 +892,13 @@ def test_a_class_detected_everywhere_is_not_suggested_for_a_renamed_one(tmp_path
         ("Minimum confidence,0.25\n", 0.25),
         ("Minimum confidence,0.25\nTop N,3\n", 0.25),
         ("Minimum confidence,0\nTop N,3\n", None),
+        (
+            "Minimum confidence,0.25\n"
+            "Minimum confidence per species file,min_confs.csv\n",
+            None,
+        ),
     ],
-    ids=["minimum confidence", "top N as well", "top N alone"],
+    ids=["minimum confidence", "top N as well", "top N alone", "per species"],
 )
 def test_the_analysis_settings_of_the_prediction_folder_are_applied_on_a_pick(
     folders, monkeypatch, rows, threshold

@@ -136,7 +136,7 @@ def _changed_settings(then, now: dict) -> dict[str, tuple]:
 def _described(changed: dict[str, tuple]) -> str:
     return ", ".join(
         f"{name} differs"
-        if isinstance(then, list) or isinstance(now, list)
+        if isinstance(then, (list, dict)) or isinstance(now, (list, dict))
         else f"{name} was {then} and is {now}"
         for name, (then, now) in changed.items()
     )

@@ -552,6 +552,13 @@ def test_an_interrupted_analysis_survives_a_run_with_other_settings(env, caplog)
     )
     assert "The results of the 2 audio files" in caplog.messages[0]
 
+    caplog.clear()
+
+    with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
+        interrupted_after(1, species_min_conf={"Turdus merula": 0.5})
+
+    assert "species_min_conf differs" in caplog.messages[0]
+
     fake, calls = make_fake_run_inference()
 
     with patch("birdnet_analyzer.model_utils.run_inference", fake):
