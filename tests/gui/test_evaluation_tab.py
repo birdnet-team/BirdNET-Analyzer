@@ -1019,17 +1019,20 @@ def test_the_recording_selection_limits_the_tensors_and_none_means_all(
     assert result.labels.shape == (rows, 2)
 
 
+@pytest.mark.parametrize(("name", "separator"), [("data.csv", ","), ("d.TSV", "\t")])
 def test_the_data_table_is_exported_for_the_current_values(
-    folders, monkeypatch, tmp_path
+    folders, monkeypatch, tmp_path, name, separator
 ):
-    target = tmp_path / "data.csv"
+    target = tmp_path / name
     monkeypatch.setattr(gu, "save_file_dialog", lambda **k: str(target))
     stale = _refresh(None, _values(folders)).proc_state
 
     evaluation.download_data_table(stale, *_values(folders, "60"))
 
     with open(target, newline="") as f:
-        assert len(list(csv.DictReader(f))) == len(RECORDINGS) * 20
+        rows = list(csv.DictReader(f, delimiter=separator))
+    assert len(rows) == len(RECORDINGS) * 20
+    assert "filename" in rows[0]
 
 
 @pytest.mark.parametrize(("name", "separator"), [("results.csv", ","), ("r.TSV", "\t")])
@@ -1128,13 +1131,10 @@ def test_a_failed_data_table_export_is_logged_with_its_step(
 ):
     logged = []
     monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-    monkeypatch.setattr(gu, "save_file_dialog", lambda **k: str(tmp_path / "data.csv"))
+    monkeypatch.setattr(
+        gu, "save_file_dialog", lambda **k: str(tmp_path / "missing" / "data.csv")
+    )
     state = _refresh(None, _values(folders)).proc_state
-
-    def fail():
-        raise OSError("disk")
-
-    state.processor.get_sample_data = fail
 
     with pytest.raises(gr.Error) as raised:
         evaluation.download_data_table(state, *_values(folders))
@@ -1142,7 +1142,7 @@ def test_a_failed_data_table_export_is_logged_with_its_step(
     assert raised.value.message.startswith(
         loc.localize("eval-tab-error-saving-data-table")
     )
-    assert "disk" in raised.value.message
+    assert "missing" in raised.value.message
     assert len(logged) == 1
 
 

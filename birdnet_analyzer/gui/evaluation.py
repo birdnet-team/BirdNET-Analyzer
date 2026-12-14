@@ -1166,12 +1166,13 @@ def download_data_table(proc_state: ProcessorState | None, *processor_values):
             default_filename="data_table.csv",
         )
         if file_location:
-            data_df = proc_state.processor.get_sample_data()
+            from birdnet_analyzer.evaluation import write_data_table
 
-            if file_location.split(".")[-1].lower() == "tsv":
-                data_df.to_csv(file_location, sep="\t", index=False)
-            else:
-                data_df.to_csv(file_location, index=False)
+            write_data_table(
+                proc_state.processor.samples_df,
+                file_location,
+                "\t" if file_location.split(".")[-1].lower() == "tsv" else ",",
+            )
 
             gr.Info(loc.localize("eval-tab-info-data-table-saved"))
     except Exception as e:

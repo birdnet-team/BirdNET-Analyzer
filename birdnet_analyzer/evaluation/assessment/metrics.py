@@ -16,6 +16,10 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
+# The 0/1 copies of scores and labels have a value per window and class, so they take
+# one byte each instead of eight.
+INDICATOR_DTYPE = np.int8
+
 
 def _check_inputs(
     predictions: np.ndarray,
@@ -74,14 +78,14 @@ def calculate_accuracy(
     _check_inputs(predictions, labels, threshold)
 
     if task == "binary":
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         acc = accuracy_score(y_true, y_pred)
         acc = np.array([acc])
 
     elif task == "multilabel":
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
 
         if averaging_method == "micro":
             correct = (y_pred == y_true).sum()
@@ -153,13 +157,13 @@ def calculate_recall(
 
     if task == "binary":
         averaging = averaging or "binary"
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         recall = recall_score(y_true, y_pred, average=averaging, zero_division=0)
 
     elif task == "multilabel":
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         recall = recall_score(y_true, y_pred, average=averaging, zero_division=0)
 
     else:
@@ -202,13 +206,13 @@ def calculate_precision(
 
     if task == "binary":
         averaging = averaging or "binary"
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         precision = precision_score(y_true, y_pred, average=averaging, zero_division=0)
 
     elif task == "multilabel":
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         precision = precision_score(y_true, y_pred, average=averaging, zero_division=0)
 
     else:
@@ -251,13 +255,13 @@ def calculate_f1_score(
 
     if task == "binary":
         averaging = averaging or "binary"
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         f1 = f1_score(y_true, y_pred, average=averaging, zero_division=0)
 
     elif task == "multilabel":
-        y_pred = (predictions >= threshold).astype(int)
-        y_true = labels.astype(int)
+        y_pred = (predictions >= threshold).astype(INDICATOR_DTYPE)
+        y_true = labels.astype(INDICATOR_DTYPE)
         f1 = f1_score(y_true, y_pred, average=averaging, zero_division=0)
 
     else:
@@ -297,7 +301,7 @@ def calculate_average_precision(
     averaging = None if averaging_method == "none" else averaging_method
 
     if task in ("binary", "multilabel"):
-        y_true = labels.astype(int)
+        y_true = labels.astype(INDICATOR_DTYPE)
         y_scores = predictions
         ap = average_precision_score(y_true, y_scores, average=averaging)
 
@@ -338,7 +342,7 @@ def calculate_auroc(
         raise ValueError(f"Unsupported task type: {task}")
 
     averaging = None if averaging_method == "none" else averaging_method
-    y_true = labels.astype(int)
+    y_true = labels.astype(INDICATOR_DTYPE)
     # Undefined for a class whose labels are all the same; scikit-learn warns there.
     undefined = y_true.min(axis=0) == y_true.max(axis=0)
 
