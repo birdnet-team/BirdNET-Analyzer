@@ -15,7 +15,7 @@
 
 [![Docker](https://github.com/birdnet-team/BirdNET-Analyzer/actions/workflows/docker-build.yml/badge.svg)](https://github.com/birdnet-team/BirdNET-Analyzer/actions/workflows/docker-build.yml)
 [![Reddit](https://img.shields.io/badge/Reddit-FF4500?style=flat&logo=reddit&logoColor=white)](https://www.reddit.com/r/BirdNET_Analyzer/)
-![GitHub stars)](https://img.shields.io/github/stars/birdnet-team/BirdNET-Analyzer)
+![GitHub stars](https://img.shields.io/github/stars/birdnet-team/BirdNET-Analyzer)
 
 [![GitHub release](https://img.shields.io/github/v/release/birdnet-team/BirdNET-Analyzer)](https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest)
 [![PyPI - Version](https://img.shields.io/pypi/v/birdnet_analyzer?logo=pypi)](https://pypi.org/project/birdnet-analyzer/)
@@ -24,40 +24,61 @@
 
 </div>
 
-This repo contains BirdNET scripts for processing large amounts of audio data or single audio files.
-This is the most advanced version of BirdNET for acoustic analyses and we will keep this repository up-to-date with new models and improved interfaces to enable scientists with no CS background to run the analysis.
+BirdNET-Analyzer finds birds and other animals in sound recordings.
+It runs the [BirdNET](https://birdnet.cornell.edu) models on your own computer, as an application for Windows, macOS and Linux or from the command line.
+It is made for people who work with large collections of recordings, with or without programming experience.
 
-Feel free to use BirdNET for your acoustic analyses and research.
-If you do, please cite as:
+<div align="center">
+    <a href="https://birdnet-team.github.io/BirdNET-Analyzer/">
+        <img src="https://github.com/birdnet-team/BirdNET-Analyzer/blob/main/docs/_static/gui-hero.png?raw=true" width="720" alt="The Single analysis tab after the analysis of a recording: the audio player and the table of detections with species and confidence scores" />
+    </a>
+</div>
 
-```bibtex
-@article{kahl2021birdnet,
-  title={BirdNET: A deep learning solution for avian diversity monitoring},
-  author={Kahl, Stefan and Wood, Connor M and Eibl, Maximilian and Klinck, Holger},
-  journal={Ecological Informatics},
-  volume={61},
-  pages={101236},
-  year={2021},
-  publisher={Elsevier}
-}
-```
+## What you can do with it
 
-## Documentation
+- **Analyze** single recordings or whole folders. A long analysis can be paused and continued, and the results are written as Raven selection tables, Audacity labels, Kaleidoscope tables, CSV or Parquet files.
+- **Limit the species** to the ones you expect, from your own list or from a location and week of the year.
+- **Check the detections**: cut out the detected segments, listen to them, mark them right or wrong and choose a confidence threshold for each species.
+- **Train a custom classifier** for species or sounds BirdNET does not know, from your own labeled recordings.
+- **Evaluate** how well a model works on your recordings by comparing its detections with your annotations.
+- **Search** large collections for sounds similar to an example.
 
-You can access documentation for this project [here](https://birdnet-team.github.io/BirdNET-Analyzer/).
+The analysis runs on your computer, and recordings and results stay there.
+
+## Models
+
+| Model | Classes | |
+| --- | --- | --- |
+| BirdNET 3.0 | 11,725 | The default. 9,788 bird species, about 1,900 other animals (insects, amphibians, mammals, fish and reptiles) and 16 other sounds such as engines and sirens. |
+| BirdNET 2.4 | 6,522 | The model of BirdNET-Analyzer 2.x, to continue a project that was started with it. |
+| Perch v2 | 14,795 | A bioacoustics model by Google, with 5-second segments and scientific names only. |
+
+On the WABAD benchmark, expert-annotated soundscape recordings from 66 sites, BirdNET 3.0 reaches about twice the average precision of BirdNET 2.4 (0.552 and 0.272).
+[What's new in 3.0](https://birdnet-team.github.io/BirdNET-Analyzer/stable/whats-new.html) has the comparison, the [models page](https://birdnet-team.github.io/BirdNET-Analyzer/stable/models.html) the details of each model.
+
+The model files are on Zenodo: [BirdNET 3.0](https://zenodo.org/records/24362980) and [BirdNET 2.4](https://zenodo.org/records/15050749).
 
 ## Download
 
-You can download installers for Windows and macOS, and an AppImage or `.deb` package for Linux, from the [releases page](https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest).
+Installers and packages are attached to each release on the [releases page](https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest):
+
+| System | File | Needs |
+| --- | --- | --- |
+| Windows | `BirdNET-Analyzer-<version>-win_amd64.exe` | Windows 10 or 11, 64-bit |
+| macOS | `BirdNET-Analyzer-<version>-mac_arm64.dmg` | a Mac with Apple silicon (M1 or newer) and macOS 15 or later |
+| Linux | `BirdNET-Analyzer-<version>-linux_x86_64.AppImage` or `birdnet-analyzer_<version>_amd64.deb` | x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 |
+
+They contain BirdNET 3.0, so the first analysis needs no internet connection. The other models are downloaded the first time they are used.
+
 On Windows, once the package is listed in the Windows Package Manager, you can also install it with:
 
 ```powershell
 winget install BirdNETTeam.BirdNETAnalyzer
 ```
 
-Models can be found on Zenodo: [BirdNET 3.0](https://zenodo.org/records/24362980) and [BirdNET 2.4](https://zenodo.org/records/15050749).
+The [installation documentation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/installation.html) describes each system, and [Upgrading from 2.4](https://birdnet-team.github.io/BirdNET-Analyzer/stable/upgrading.html) what changes for the results and files of an earlier version.
 
-## Installation
+## Python package and command line
 
 Install the package from PyPI (Python 3.11 to 3.14):
 
@@ -79,7 +100,78 @@ Additional feature sets are available as extras:
 pip install "birdnet_analyzer[all]"
 ```
 
-For the standalone installers or a source installation, see the [installation documentation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/installation.html), for the Docker image the [Docker documentation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/docker.html).
+Analyze a folder of recordings. The first analysis downloads the BirdNET 3.0 model, about 380 MB:
+
+```bash
+birdnet-analyze /path/to/recordings -o /path/to/results
+```
+
+Keep only the species expected at a location in a week of the year, with a confidence of 0.5 or more:
+
+```bash
+birdnet-analyze /path/to/recordings -o /path/to/results --lat 42.5 --lon -76.45 --week 4 --min_conf 0.5
+```
+
+The same analysis from Python. It starts worker processes, which is why the call belongs under the `__main__` guard:
+
+```python
+from birdnet_analyzer import analyze
+
+if __name__ == "__main__":
+    analyze("/path/to/recordings", "/path/to/results", min_conf=0.5)
+```
+
+`--help` lists the options of each command, and the [command line documentation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/cli.html) describes them.
+
+### Docker
+
+An image with the command line tools of the base package and BirdNET 3.0 is published for each release, for `linux/amd64` and `linux/arm64`:
+
+```bash
+docker run --rm -v "$PWD:/audio" ghcr.io/birdnet-team/birdnet-analyzer -m birdnet_analyzer.analyze /audio -o /audio/output
+```
+
+See the [Docker documentation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/docker.html).
+
+## Documentation
+
+The [documentation](https://birdnet-team.github.io/BirdNET-Analyzer/) covers the application, the command line and the work after an analysis:
+
+- [Installation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/installation.html), also for computers without internet access
+- [Using the GUI](https://birdnet-team.github.io/BirdNET-Analyzer/stable/usage/gui.html)
+- Guides for [species lists](https://birdnet-team.github.io/BirdNET-Analyzer/stable/best-practices/species-lists.html), [segment review](https://birdnet-team.github.io/BirdNET-Analyzer/stable/best-practices/segment-review.html), [training custom classifiers](https://birdnet-team.github.io/BirdNET-Analyzer/stable/best-practices/training.html), [evaluation](https://birdnet-team.github.io/BirdNET-Analyzer/stable/best-practices/evaluation-tool.html) and [embeddings and search](https://birdnet-team.github.io/BirdNET-Analyzer/stable/best-practices/embeddings.html)
+- [FAQ](https://birdnet-team.github.io/BirdNET-Analyzer/stable/faq.html)
+
+## Other BirdNET tools
+
+BirdNET-Analyzer is the program for analyzing recordings on a computer. For other uses:
+
+| Project | |
+| --- | --- |
+| [birdnet](https://github.com/birdnet-team/birdnet) | The Python library BirdNET-Analyzer runs its analyses with, to use the models in your own code (`pip install birdnet`). |
+| [birdnetR](https://birdnet-team.github.io/birdnetR/) | BirdNET in R. |
+| [birdnet-V3.0-dev](https://github.com/birdnet-team/birdnet-V3.0-dev) | The BirdNET 3.0 model: architecture, training, code examples and benchmarks. |
+| [BirdNET-Tiny Forge](https://github.com/birdnet-team/BirdNET-Tiny-Forge) | Training and deployment of small models for microcontrollers. |
+| [Showroom](https://birdnet-team.github.io/BirdNET-Analyzer/stable/showroom.html) | Community projects and devices that use the BirdNET models, such as BirdNET-Pi, BirdNET-Go and BirdWeather. They are separate projects with their own releases. |
+
+## Citation
+
+Feel free to use BirdNET for your acoustic analyses and research.
+If you do, please cite as:
+
+```bibtex
+@article{kahl2021birdnet,
+  title={BirdNET: A deep learning solution for avian diversity monitoring},
+  author={Kahl, Stefan and Wood, Connor M and Eibl, Maximilian and Klinck, Holger},
+  journal={Ecological Informatics},
+  volume={61},
+  pages={101236},
+  year={2021},
+  publisher={Elsevier}
+}
+```
+
+Please also state the version of BirdNET-Analyzer and the model you used, which are two different numbers, for example "BirdNET-Analyzer 3.0.0 with the BirdNET 3.0 model".
 
 ## About
 
@@ -94,7 +186,7 @@ Questions are welcome in the [discussions](https://github.com/birdnet-team/BirdN
 ## License
 
 - **Source Code**: The source code for this project is licensed under the [MIT License](https://opensource.org/licenses/MIT).
-- **Models**: The BirdNET 3.0 models, the acoustic model and its geolocation model, are licensed under the [Apache License 2.0](https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md) and come with an [acceptable use policy](https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md). BirdNET 2.4 and the older BirdNET models are licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- **Models**: The BirdNET 3.0 models, the acoustic model and its geolocation model, are licensed under the [Apache License 2.0](https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md) and come with an [acceptable use policy](https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md). BirdNET 2.4 and the older BirdNET models are licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/). Perch v2 has its own license, which its [model page](https://www.kaggle.com/models/google/bird-vocalization-classifier) states.
 
 Please ensure you review and adhere to the specific license terms provided with each model.
 
