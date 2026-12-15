@@ -83,7 +83,8 @@ the model that training needs to
 export a custom classifier as a TFLite or Raven model (about 320 MB for BirdNET 3.0, about 125 MB for 2.4). The first
 training with one of these exports downloads it as soon as the training data are loaded. An analysis never does, and
 neither does a training that saves only the detached classifier. A pip installation contains no model and downloads
-the default one the same way, about 380 MB, on the first analysis or training.
+the default one the same way, about 350 MB, on the first analysis or training, and its species range model, about
+115 MB, with the first location filter.
 
 The settings tab of the GUI lists every model, whether it is on the computer and how large its download is. Where a
 model is chosen, a line below the choice says so when the first use is going to download it, and the location
@@ -186,6 +187,9 @@ and ``birdnet-evaluate``. Additional feature sets are available as extras:
    pip install "birdnet_analyzer[all]"
 
 On Linux, the ``gui`` extra needs the system libraries listed under `Command line installation`_.
+
+The package cannot be installed on a Mac with an Intel processor, because TensorFlow publishes no builds for it.
+Use the :doc:`Docker image <usage/docker>` there.
 
 To analyze or train with BirdNET 3.0 on an NVIDIA graphics card, install the GPU build of ONNX Runtime as
 :doc:`usage/gpu` describes.
