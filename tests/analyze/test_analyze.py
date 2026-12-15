@@ -1342,6 +1342,7 @@ def test_an_analysis_names_the_files_it_could_not_read(
         ({"split_tables": True}, {}, "kept"),
         ({}, {"split_tables": True}, "kept"),
         ({}, {"split_tables": True, "site": "c"}, "kept"),
+        ({"split_tables": True, "site": "c"}, {"site": "c"}, "kept"),
     ],
     ids=[
         "same-types",
@@ -1354,6 +1355,7 @@ def test_an_analysis_names_the_files_it_could_not_read(
         "one-table-per-recording-then-combined",
         "combined-then-one-table-per-recording",
         "combined-then-one-table-per-recording-in-subfolders",
+        "one-table-per-recording-in-subfolders-then-combined",
     ],
 )
 @patch("birdnet_analyzer.model_utils.run_inference")
@@ -1396,13 +1398,10 @@ def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_k
     analyze(**second_args, **second_settings, save_params=True)
 
     untouched = {p for p in marked if p.is_file() and p.read_bytes() == earlier}
-    written_to = {p.parent for p in files() - untouched}
     assert {Path(p) for p in found.replaced} == (
         marked - untouched - {root / cfg.ANALYSIS_PARAMS_FILENAME}
     )
-    assert {Path(p) for p in found.kept} == {
-        p for p in untouched if p.parent in written_to and p.name != "notes.txt"
-    }
+    assert {Path(p) for p in found.kept} == untouched - {root / "notes.txt"}
     assert named == ", ".join(name for name, paths in vars(found).items() if paths)
 
 

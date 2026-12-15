@@ -393,7 +393,7 @@ def earlier_classifier_notice(
         _classifier_path(output_dir, classifier_name), model_formats or []
     )
 
-    if not (found.replaced or found.kept) or _refused(data_dir, cache_mode):
+    if not found.replaced or _refused(data_dir, cache_mode):
         return None
 
     if found.kept:

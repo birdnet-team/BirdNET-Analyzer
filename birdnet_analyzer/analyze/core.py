@@ -680,9 +680,7 @@ def _combined_paths(output: Path) -> dict[str, Path]:
 
 
 def _split_paths(input_file, input_root: Path | None, output: Path) -> dict[str, Path]:
-    rpath = Path(os.path.abspath(input_file))
-    rpath = rpath.relative_to(input_root) if input_root else Path(rpath.name)
-    file_shorthand = str(rpath.with_suffix(""))
+    file_shorthand = _split_shorthand(input_file, input_root)
 
     return {
         rtype: output / (file_shorthand + suffix)
@@ -690,10 +688,18 @@ def _split_paths(input_file, input_root: Path | None, output: Path) -> dict[str,
     }
 
 
+def _split_shorthand(input_file, input_root: Path | None) -> str:
+    rpath = Path(os.path.abspath(input_file))
+    rpath = rpath.relative_to(input_root) if input_root else Path(rpath.name)
+
+    return str(rpath.with_suffix(""))
+
+
 @dataclass(frozen=True)
 class EarlierResults:
-    """Result files of an earlier analysis in the folders an analysis writes into:
-    those it writes again and those of other names, which it leaves beside its own."""
+    """Result files of an earlier analysis in the folder an analysis writes into and
+    its subfolders: those it writes again and those of other names, which it leaves
+    beside its own."""
 
     replaced: list[str]
     kept: list[str]
@@ -706,7 +712,7 @@ def earlier_results(
     split_tables: bool = False,
 ) -> EarlierResults:
     """The result files that ``analyze`` with these arguments would find in its
-    output folder and the folders it writes its result files into.
+    output folder and its subfolders.
 
     One table per recording needs a readable ``audio_input`` to name the tables;
     without it, nothing is found.
@@ -714,8 +720,8 @@ def earlier_results(
     rtypes = [rtype] if isinstance(rtype, str) else rtype
 
     if not output and audio_input:
-        is_folder = os.path.isdir(audio_input)
-        output = audio_input if is_folder else os.path.dirname(audio_input)
+        is_file = os.path.isfile(audio_input)
+        output = os.path.dirname(audio_input) if is_file else audio_input
 
     result = EarlierResults([], [])
     written = output and _result_paths(audio_input, Path(output), rtypes, split_tables)
@@ -725,10 +731,9 @@ def earlier_results(
 
     keys = {os.path.normcase(path) for path in written}
 
-    for folder in dict.fromkeys([Path(output), *(path.parent for path in written)]):
-        for path in _result_files_in(folder):
-            rewritten = os.path.normcase(path) in keys
-            (result.replaced if rewritten else result.kept).append(path)
+    for path in _result_files_under(Path(output)):
+        rewritten = os.path.normcase(path) in keys
+        (result.replaced if rewritten else result.kept).append(path)
 
     return result
 
@@ -753,11 +758,13 @@ def _result_paths(
     else:
         return []
 
+    suffixes = [sfx for rtype, (_, sfx) in _RESULT_FILES.items() if rtype in rtypes]
+
     return [
-        path
+        output / (shorthand + suffix)
         for input_file in inputs
-        for rtype, path in _split_paths(input_file, root, output).items()
-        if rtype in rtypes
+        for shorthand in [_split_shorthand(input_file, root)]
+        for suffix in suffixes
     ]
 
 
@@ -765,20 +772,26 @@ _RESULT_NAMES = {os.path.normcase(name) for name, _ in _RESULT_FILES.values()}
 _RESULT_SUFFIXES = tuple(os.path.normcase(sfx) for _, sfx in _RESULT_FILES.values())
 
 
-def _result_files_in(folder: Path) -> list[str]:
-    try:
-        with os.scandir(folder) as entries:
-            return [
-                entry.path
-                for entry in entries
-                if (
-                    os.path.normcase(entry.name) in _RESULT_NAMES
-                    or os.path.normcase(entry.name).endswith(_RESULT_SUFFIXES)
-                )
-                and entry.is_file()
-            ]
-    except OSError:
-        return []
+# About 0.3 s on a local disk; the scan of a whole drive picked as output stops here.
+_SCAN_LIMIT = 1_000_000
+
+
+def _result_files_under(folder: Path) -> list[str]:
+    found, seen = [], 0
+
+    for root, dirs, files in os.walk(folder):
+        found += [
+            os.path.join(root, name)
+            for name in files
+            if os.path.normcase(name) in _RESULT_NAMES
+            or os.path.normcase(name).endswith(_RESULT_SUFFIXES)
+        ]
+        seen += len(dirs) + len(files)
+
+        if seen > _SCAN_LIMIT:
+            break
+
+    return found
 
 
 def _write_outputs(

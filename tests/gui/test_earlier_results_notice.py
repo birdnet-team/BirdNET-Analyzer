@@ -50,6 +50,13 @@ def _text(key, **fields):
             "multi-tab-earlier-results-replaced",
         ),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"paused": True}, None),
+        (
+            ["a.BirdNET.results.csv"],
+            {"split_tables": True},
+            "multi-tab-earlier-results-kept",
+        ),
+        (["d1/x.BirdNET.selection.table.txt"], {}, "multi-tab-earlier-results-kept"),
+        ([cfg.OUTPUT_RAVEN_FILENAME], {"beside": True, "vanished": True}, None),
     ],
     ids=[
         "unrelated files",
@@ -60,14 +67,22 @@ def _text(key, **fields):
         "one table per recording, mixed",
         "beside the recordings",
         "an analysis paused there",
+        "one table per recording of another type",
+        "tables per recording in a subfolder",
+        "beside recordings that are gone",
     ],
 )
 def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     tmp_path, present, settings, key
 ):
     recordings, output = tmp_path / "recordings", tmp_path / "results"
-    _touch(recordings, "a.wav")
-    folder = recordings if settings.get("beside") else output
+
+    if settings.get("vanished"):
+        folder = tmp_path
+    else:
+        _touch(recordings, "a.wav")
+        folder = recordings if settings.get("beside") else output
+
     folder.mkdir(exist_ok=True)
     _touch(folder, *present)
 
@@ -110,12 +125,14 @@ _CLASSES = ["A/1.wav", "A/2.wav", "B/1.wav", "B/2.wav"]
             None,
             "training-tab-earlier-classifier-partly-replaced",
         ),
+        (["CustomClassifier_detached.tflite"], ["tflite"], None, None),
         (
-            ["CustomClassifier_detached.tflite"],
+            ["CustomClassifier_detached.tflite", "CustomClassifier_sample_counts.csv"],
             ["tflite"],
             None,
             "training-tab-earlier-classifier-partly-replaced",
         ),
+        (["CustomClassifier/notes.txt"], ["raven"], None, None),
         (
             _REPLACED,
             ["tflite"],
@@ -137,6 +154,8 @@ _CLASSES = ["A/1.wav", "A/2.wav", "B/1.wav", "B/2.wav"]
         "replaced in two formats",
         "partly replaced",
         "another format",
+        "another format, with the sample counts of its training",
+        "a folder of the name without a model",
         "training data picked",
         "training data refused",
         "training data refused, trained from a cache",
@@ -274,14 +293,19 @@ def test_the_notice_follows_every_pick_change_and_run_but_not_a_finished_one(
     def shown(updates):
         return updates[box].get("visible") is True
 
+    def refreshed(updates):
+        return shown(updates) and [v for c, v in updates.items() if c is not box] == [
+            False
+        ]
+
     assert {_name(e) for e in picks} == pick_names
-    assert all(shown(_call(after(pick._id), values)) for pick in picks)
+    assert all(refreshed(_call(after(pick._id), values)) for pick in picks)
     assert all(
-        shown(_call(on_change(component), values))
+        refreshed(_call(on_change(component), values))
         for component in run.inputs
         if component not in folders
     )
-    assert shown(_call(after(run._id, on_failure=True), values))
+    assert refreshed(_call(after(run._id, on_failure=True), values))
 
     finished = {c: str(tmp_path) for c in run.outputs if isinstance(c, gr.State)}
     done = _call(after(run._id), {**values, **finished})
