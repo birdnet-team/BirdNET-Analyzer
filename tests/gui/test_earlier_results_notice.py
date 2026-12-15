@@ -88,30 +88,46 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
         assert notice == (_text(key, folder=folder), warns)
 
 
+_REPLACED = ["CustomClassifier.tflite", "CustomClassifier_Labels.txt"]
+_CLASSES = ["A/1.wav", "A/2.wav", "B/1.wav", "B/2.wav"]
+
+
 @pytest.mark.parametrize(
-    ("present", "formats", "key"),
+    ("present", "formats", "data", "key"),
     [
-        (["Other.tflite", "CustomClassifier_notes.txt"], ["tflite"], None),
-        (["CustomClassifier_Labels.txt"], ["tflite"], None),
-        (
-            ["CustomClassifier.tflite", "CustomClassifier_Labels.txt"],
-            ["tflite"],
-            "training-tab-earlier-classifier-replaced",
-        ),
+        (["Other.tflite", "CustomClassifier_notes.txt"], ["tflite"], None, None),
+        (["CustomClassifier_Labels.txt"], ["tflite"], None, None),
+        (_REPLACED, ["tflite"], None, "training-tab-earlier-classifier-replaced"),
         (
             ["CustomClassifier/saved_model.pb", "CustomClassifier_Labels.txt"],
             ["tflite", "raven"],
+            None,
             "training-tab-earlier-classifier-replaced",
         ),
         (
             ["CustomClassifier.tflite", "CustomClassifier/saved_model.pb"],
             ["tflite"],
+            None,
             "training-tab-earlier-classifier-partly-replaced",
         ),
         (
             ["CustomClassifier_detached.tflite"],
             ["tflite"],
+            None,
             "training-tab-earlier-classifier-partly-replaced",
+        ),
+        (
+            _REPLACED,
+            ["tflite"],
+            (_CLASSES, "none"),
+            "training-tab-earlier-classifier-replaced",
+        ),
+        (_REPLACED, ["tflite"], (["1.wav", "2.wav"], "none"), None),
+        (
+            _REPLACED,
+            ["tflite"],
+            (["1.wav", "2.wav"], "load"),
+            "training-tab-earlier-classifier-replaced",
         ),
     ],
     ids=[
@@ -121,19 +137,32 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
         "replaced in two formats",
         "partly replaced",
         "another format",
+        "training data picked",
+        "training data refused",
+        "training data refused, trained from a cache",
     ],
 )
 def test_a_training_names_an_earlier_classifier_of_its_name(
-    tmp_path, present, formats, key
+    tmp_path, present, formats, data, key
 ):
-    _touch(tmp_path, *present)
+    output = tmp_path / "classifiers"
+    output.mkdir()
+    _touch(output, *present)
+    data_dir, cache_mode = None, "none"
 
-    notice = train.earlier_classifier_notice(str(tmp_path), "CustomClassifier", formats)
+    if data:
+        recordings, cache_mode = data
+        data_dir = tmp_path / "data"
+        _touch(data_dir, *recordings)
+
+    notice = train.earlier_classifier_notice(
+        str(output), data_dir and str(data_dir), "CustomClassifier", formats, cache_mode
+    )
 
     if key is None:
         assert notice is None
     else:
-        expected = _text(key, name="CustomClassifier", folder=tmp_path)
+        expected = _text(key, name="CustomClassifier", folder=output)
         assert notice == (expected, True)
 
 

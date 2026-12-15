@@ -366,9 +366,26 @@ def _classifier_path(output_dir: str, classifier_name: str) -> str:
     return str(Path(output_dir) / classifier_name)
 
 
-def earlier_classifier_notice(output_dir, classifier_name, model_formats):
+def _refused(data_dir, cache_mode) -> bool:
+    if cache_mode == "load" or not data_dir:
+        return False
+
+    try:
+        recordings = folders.recordings_per_folder(data_dir)
+    except OSError:
+        return False
+
+    return folders.training_refusal(data_dir, recordings) is not None
+
+
+def earlier_classifier_notice(
+    output_dir, data_dir, classifier_name, model_formats, cache_mode
+):
     """The notice of an earlier classifier that a training with these settings would
-    replace in whole or in part."""
+    replace in whole or in part.
+
+    None while the refusal note says that the training would not start.
+    """
     if not (output_dir and classifier_name):
         return None
 
@@ -376,12 +393,13 @@ def earlier_classifier_notice(output_dir, classifier_name, model_formats):
         _classifier_path(output_dir, classifier_name), model_formats or []
     )
 
+    if not (found.replaced or found.kept) or _refused(data_dir, cache_mode):
+        return None
+
     if found.kept:
         key = "training-tab-earlier-classifier-partly-replaced"
-    elif found.replaced:
-        key = "training-tab-earlier-classifier-replaced"
     else:
-        return None
+        key = "training-tab-earlier-classifier-replaced"
 
     text = loc.localize(key).format(
         name=gu.markdown_path(classifier_name), folder=gu.markdown_path(output_dir)
@@ -1159,9 +1177,13 @@ def build_train_tab() -> None:
         named_by = {
             "classifier_name_textbox": classifier_name,
             "output_format_checkboxgroup": output_formats,
+            "cache_mode_radio": cache_mode,
         }
         notice = gu.EarlierResultsNotice(
-            state, earlier_classifier_notice, [output_directory_state], named_by
+            state,
+            earlier_classifier_notice,
+            [output_directory_state, input_directory_state],
+            named_by,
         )
         start_training_button = gr.Button(
             loc.localize("training-tab-start-training-button-label"),

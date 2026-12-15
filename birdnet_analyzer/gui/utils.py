@@ -611,8 +611,8 @@ class EarlierResultsNotice:
             notice_of: Takes the values of ``folders`` and of ``named_by``, returns
                 the text and whether it warns of a loss, or None.
             folders: The folders the run reads and writes.
-            named_by: The persisted components, by setting key, that decide which
-                files the run writes.
+            named_by: The persisted components, by setting key, that the notice
+                depends on.
         """
         self._state = state
         self._notice_of = notice_of
@@ -667,10 +667,14 @@ class EarlierResultsNotice:
         for key, component in self._named_by.items():
 
             @gui_runtime_error_handler
-            def on_change(value, *folders, key=key):
+            def refresh_earlier_results_on_change(value, *folders, key=key):
                 return self._shown(folders, **{key: value}), False
 
-            component.change(on_change, inputs=[component, *self._folders], **listener)
+            component.change(
+                refresh_earlier_results_on_change,
+                inputs=[component, *self._folders],
+                **listener,
+            )
 
         gr.on(
             [component.change for component in others],
