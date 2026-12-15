@@ -586,6 +586,131 @@ class RunSummary:
         return gr.update(visible=False), "", None
 
 
+class EarlierResultsNotice:
+    """The box above a start button that says what a run would do to the results of
+    an earlier one where it writes.
+
+    It is worked out again after a folder pick, a change of a run setting, a failed
+    run and when its tab is selected. A finished run hides it until the next pick or
+    change, so that it does not read as a complaint about that run.
+    """
+
+    _WARNING = ("earlier-results", "earlier-results-warning")
+    _INFO = ("earlier-results", "info-notice")
+
+    def __init__(
+        self,
+        state: TabState,
+        notice_of: Callable[..., tuple[str, bool] | None],
+        folders: list[gr.State],
+        named_by: dict[str, gr.components.Component],
+    ) -> None:
+        """
+        Args:
+            state: The persisted settings of the tab.
+            notice_of: Takes the values of ``folders`` and of ``named_by``, returns
+                the text and whether it warns of a loss, or None.
+            folders: The folders the run reads and writes.
+            named_by: The persisted components, by setting key, that decide which
+                files the run writes.
+        """
+        self._state = state
+        self._notice_of = notice_of
+        self._folders = folders
+        self._named_by = named_by
+        self.box = gr.Markdown(visible=False, elem_classes=list(self._WARNING))
+        self._held = gr.State(False)
+
+    def _shown(self, folders, **values) -> dict:
+        notice = self._notice_of(
+            *folders,
+            *(
+                values[key] if key in values else self._state.persisted_value(key)
+                for key in self._named_by
+            ),
+        )
+
+        if notice is None:
+            return gr.update(visible=False)
+
+        text, warns = notice
+        classes = self._WARNING if warns else self._INFO
+
+        return gr.update(value=text, visible=True, elem_classes=list(classes))
+
+    def wire(
+        self,
+        picks: list,
+        others: list[gr.components.Component],
+        run_event,
+        done_folder: gr.State | None = None,
+    ) -> None:
+        """
+        Args:
+            picks: The events of the folder picks.
+            others: The other inputs of the run.
+            run_event: The event of the run.
+            done_folder: The state a run that finished sets to its folder, if one
+                that returns may also have been paused or have written nothing.
+        """
+        listener = {
+            "outputs": [self.box, self._held],
+            "show_progress": "hidden",
+            "trigger_mode": "always_last",
+            "concurrency_id": f"earlier-results-{self._state.tab}",
+        }
+
+        @gui_runtime_error_handler
+        def refresh_earlier_results(*folders):
+            return self._shown(folders), False
+
+        for key, component in self._named_by.items():
+
+            @gui_runtime_error_handler
+            def on_change(value, *folders, key=key):
+                return self._shown(folders, **{key: value}), False
+
+            component.change(on_change, inputs=[component, *self._folders], **listener)
+
+        gr.on(
+            [component.change for component in others],
+            refresh_earlier_results,
+            inputs=self._folders,
+            **listener,
+        )
+
+        for pick in picks:
+            pick.then(refresh_earlier_results, inputs=self._folders, **listener)
+
+        @gui_runtime_error_handler
+        def unless_held(held, *folders):
+            return gr.update(visible=False) if held else self._shown(folders)
+
+        tab = _enclosing_tab()
+
+        if tab is not None:
+            tab.select(
+                unless_held,
+                inputs=[self._held, *self._folders],
+                **{**listener, "outputs": self.box},
+            )
+
+        @gui_runtime_error_handler
+        def after_run(*values):
+            if done_folder is not None:
+                done, *folders = values
+
+                if not done:
+                    return refresh_earlier_results(*folders)
+
+            return gr.update(visible=False), True
+
+        done = [done_folder] if done_folder is not None else []
+        then, failure = after_either_outcome(run_event)
+        then(after_run, inputs=[*done, *self._folders], **listener)
+        failure(refresh_earlier_results, inputs=self._folders, **listener)
+
+
 # Download sinks by the thread that runs birdnet.load; the library's callback fires
 # synchronously on that thread. One dispatcher is registered with the library while
 # any sink is active, so overlapping GUI events neither misroute nor clobber each

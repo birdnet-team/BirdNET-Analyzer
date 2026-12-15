@@ -20,6 +20,7 @@ from birdnet_analyzer.analyze import cli as analyze_cli
 from birdnet_analyzer.analyze.core import (
     _split_tables,
     analyze,
+    earlier_results,
     save_as_audacity,
     save_as_csv,
     save_as_kaleidoscope,
@@ -1090,8 +1091,8 @@ def test_split_tables_keep_files_reached_through_a_link_under_the_link(tmp_path)
     assert (tmp_path / "out" / "linked" / "b.BirdNET.results.csv").is_file()
 
 
-def _detections_in_three_files(input_dir):
-    files = [input_dir / "a.wav", input_dir / "b.wav", input_dir / "sub" / "c.wav"]
+def _detections_in_three_files(input_dir, names=("a.wav", "b.wav", "sub/c.wav")):
+    files = [input_dir / name for name in names]
     for afile in files:
         afile.parent.mkdir(parents=True, exist_ok=True)
         sf.write(afile, np.zeros(6 * 48000, dtype="float32"), 48000)
@@ -1326,6 +1327,78 @@ def test_an_analysis_names_the_files_it_could_not_read(
     assert [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING] == [
         f"1 of 3 audio files could not be read and were skipped:\n  {b}"
     ]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "named"),
+    [
+        ({}, {}, "replaced"),
+        ({}, {"site": "b"}, "replaced"),
+        ({"beside": True}, {"beside": True, "min_conf": 0.5}, "replaced"),
+        ({"rtype": ["table", "csv"]}, {}, "replaced, kept"),
+        ({"rtype": "csv"}, {}, "kept"),
+        ({"split_tables": True}, {"split_tables": True}, "replaced"),
+        ({"split_tables": True}, {"split_tables": True, "site": "b"}, "kept"),
+        ({"split_tables": True}, {}, "kept"),
+        ({}, {"split_tables": True}, "kept"),
+    ],
+    ids=[
+        "same-types",
+        "another-input-folder",
+        "beside-the-recordings",
+        "fewer-types",
+        "another-type",
+        "one-table-per-recording",
+        "one-table-per-recording-of-another-input-folder",
+        "one-table-per-recording-then-combined",
+        "combined-then-one-table-per-recording",
+    ],
+)
+@patch("birdnet_analyzer.model_utils.run_inference")
+def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_keeps(
+    mock_run_inference, tmp_path, first, second, named
+):
+    earlier = b"earlier"
+    sites = [
+        _detections_in_three_files(tmp_path / "a"),
+        _detections_in_three_files(tmp_path / "b", ("x.wav", "y.wav", "sub/z.wav")),
+    ]
+    _mock_result(mock_run_inference, pd.concat(sites, ignore_index=True))
+
+    def arguments(site="a", beside=False, rtype="table", split_tables=False, **kw):
+        return {
+            "audio_input": str(tmp_path / site),
+            "output": None if beside else str(tmp_path / "out"),
+            "rtype": rtype,
+            "split_tables": split_tables,
+        }, kw
+
+    first_args, first_settings = arguments(**first)
+    second_args, second_settings = arguments(**second)
+    root = Path(second_args["output"] or second_args["audio_input"])
+
+    def files():
+        return {p for p in root.rglob("*") if p.is_file() and p.suffix != ".wav"}
+
+    analyze(**first_args, **first_settings, save_params=True)
+    (root / "notes.txt").touch()
+
+    for path in files():
+        path.write_bytes(earlier)
+
+    marked = files()
+    found = earlier_results(**second_args)
+    analyze(**second_args, **second_settings, save_params=True)
+
+    untouched = {p for p in marked if p.is_file() and p.read_bytes() == earlier}
+    written_to = {p.parent for p in files() - untouched}
+    assert {Path(p) for p in found.replaced} == (
+        marked - untouched - {root / cfg.ANALYSIS_PARAMS_FILENAME}
+    )
+    assert {Path(p) for p in found.kept} == {
+        p for p in untouched if p.parent in written_to and p.name != "notes.txt"
+    }
+    assert named == ", ".join(name for name, paths in vars(found).items() if paths)
 
 
 def test_split_tables_write_nothing_for_an_unused_input_category(tmp_path):

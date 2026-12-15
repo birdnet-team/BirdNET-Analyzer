@@ -221,7 +221,8 @@ audio.standard-player {
 
 .block.model-facts-warning,
 .block.training-refusal,
-.block.species-list-notice {
+.block.species-list-notice,
+.block.earlier-results-warning {
     background: var(--notice-background-fill, var(--error-background-fill));
     border: 1px solid var(--error-border-color);
     border-radius: var(--notice-radius);
@@ -239,7 +240,8 @@ audio.standard-player {
     padding: var(--spacing-lg) var(--spacing-xl);
 }
 
-.block.run-summary .md code {
+.block.run-summary .md code,
+.block.earlier-results .md code {
     display: inline;
     overflow-wrap: anywhere;
     -webkit-box-decoration-break: clone;

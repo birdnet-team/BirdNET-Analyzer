@@ -14,6 +14,7 @@ from birdnet_analyzer import model_store
 from birdnet_analyzer.gui.presets import PresetControls, load_train_params
 from birdnet_analyzer.gui.state import TabState
 from birdnet_analyzer.train import folders
+from birdnet_analyzer.train.files import earlier_classifier
 
 _GRID_MAX_HEIGHT = 240
 _ROLE_NOTES = {
@@ -361,6 +362,34 @@ def extract_training_data(
     return output_dir, output_dir, refusal, table, test_table
 
 
+def _classifier_path(output_dir: str, classifier_name: str) -> str:
+    return str(Path(output_dir) / classifier_name)
+
+
+def earlier_classifier_notice(output_dir, classifier_name, model_formats):
+    """The notice of an earlier classifier that a training with these settings would
+    replace in whole or in part."""
+    if not (output_dir and classifier_name):
+        return None
+
+    found = earlier_classifier(
+        _classifier_path(output_dir, classifier_name), model_formats or []
+    )
+
+    if found.kept:
+        key = "training-tab-earlier-classifier-partly-replaced"
+    elif found.replaced:
+        key = "training-tab-earlier-classifier-replaced"
+    else:
+        return None
+
+    text = loc.localize(key).format(
+        name=gu.markdown_path(classifier_name), folder=gu.markdown_path(output_dir)
+    )
+
+    return text, True
+
+
 @gu.gui_runtime_error_handler
 def start_training(
     data_dir,
@@ -423,7 +452,7 @@ def start_training(
     )
     gu.validate(classifier_name, loc.localize("validation-no-valid-classifier-name"))
 
-    cc_output_path = str(Path(output_dir) / classifier_name)
+    cc_output_path = _classifier_path(output_dir, classifier_name)
     epochs = cfg.TRAIN_EPOCHS
 
     if fmin < 0 or fmax > 15000 or fmin > fmax:
@@ -768,7 +797,7 @@ def build_train_tab() -> None:
 
             return gr.update(), gr.update(), gr.update(), gr.update()
 
-        select_classifier_directory_btn.click(
+        classifier_directory_picked = select_classifier_directory_btn.click(
             select_classifier_directory_and_update_tb,
             outputs=[
                 output_directory_state,
@@ -1127,6 +1156,13 @@ def build_train_tab() -> None:
             info=loc.localize("training-tab-model-save-mode-radio-info"),
         )
 
+        named_by = {
+            "classifier_name_textbox": classifier_name,
+            "output_format_checkboxgroup": output_formats,
+        }
+        notice = gu.EarlierResultsNotice(
+            state, earlier_classifier_notice, [output_directory_state], named_by
+        )
         start_training_button = gr.Button(
             loc.localize("training-tab-start-training-button-label"),
             variant="primary",
@@ -1180,30 +1216,38 @@ def build_train_tab() -> None:
             outputs=summary.outputs,
             show_progress="hidden",
         )
-        start_training_button.click(
+        run_inputs = [
+            input_directory_state,
+            test_data_dir_state,
+            crop_mode,
+            crop_overlap,
+            fmin_number,
+            fmax_number,
+            output_directory_state,
+            classifier_name,
+            model_save_mode,
+            base_model_radio,
+            cache_mode,
+            cache_file_state,
+            cache_file_name,
+            output_formats,
+            audio_speed_slider,
+            threads_number,
+        ]
+        run_event = start_training_button.click(
             prepare_run_ui, outputs=result_outputs, show_progress="hidden"
-        ).then(
-            train_and_show_metrics,
-            inputs=[
-                input_directory_state,
-                test_data_dir_state,
-                crop_mode,
-                crop_overlap,
-                fmin_number,
-                fmax_number,
-                output_directory_state,
-                classifier_name,
-                model_save_mode,
-                base_model_radio,
-                cache_mode,
-                cache_file_state,
-                cache_file_name,
-                output_formats,
-                audio_speed_slider,
-                threads_number,
+        ).then(train_and_show_metrics, inputs=run_inputs, outputs=result_outputs)
+        run_event.then(**refresh_download_note)
+        notice.wire(
+            picks=[classifier_directory_picked],
+            others=[
+                c
+                for c in run_inputs
+                if c is not output_directory_state and c not in named_by.values()
             ],
-            outputs=result_outputs,
-        ).then(**refresh_download_note)
+            run_event=run_event,
+            done_folder=summary.folder,
+        )
 
         extract_button.click(
             extract_training_data,

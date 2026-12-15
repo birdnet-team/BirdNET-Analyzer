@@ -23,7 +23,7 @@ def run_species_list(
     from birdnet_analyzer.species.core import species
 
     gu.validate(out_path, loc.localize("validation-no-directory-selected"))
-    output = os.path.join(out_path, filename or "species_list.txt")
+    output = _list_output(out_path, filename)
 
     with gu.download_progress(progress):
         species(
@@ -40,6 +40,31 @@ def run_species_list(
     gr.Info(f"{loc.localize('species-tab-finish-info')} {out_path}")
 
     return gr.update()
+
+
+def _list_output(out_path: str, filename: str | None) -> str:
+    return os.path.join(out_path, filename or "species_list.txt")
+
+
+def earlier_list_notice(out_path, filename):
+    """The notice of an earlier species list that the list made with these settings
+    would replace."""
+    from birdnet_analyzer.species.core import list_file
+
+    if not out_path:
+        return None
+
+    path = list_file(_list_output(out_path, filename))
+
+    if not os.path.isfile(path):
+        return None
+
+    text = loc.localize("species-tab-earlier-list-replaced").format(
+        name=gu.markdown_path(os.path.basename(path)),
+        folder=gu.markdown_path(os.path.dirname(path)),
+    )
+
+    return text, True
 
 
 def build_species_tab() -> None:
@@ -92,7 +117,7 @@ def build_species_tab() -> None:
 
             return gr.update(), gr.update(), name_tb
 
-        select_directory_btn.click(
+        directory_picked = select_directory_btn.click(
             select_directory_and_update_tb,
             inputs=classifier_name,
             outputs=[output_directory_state, selected_output_textbox, classifier_name],
@@ -112,34 +137,41 @@ def build_species_tab() -> None:
         # unsupported locale is coerced to English at load time anyway.
         locale = gu.locale(state, config.GEO_MODEL_LANGUAGES)
 
+        notice = gu.EarlierResultsNotice(
+            state,
+            earlier_list_notice,
+            [output_directory_state],
+            {"filename_textbox": classifier_name},
+        )
         start_btn = gr.Button(
             loc.localize("species-tab-start-button-label"), variant="primary"
         )
         progress_placeholder = gr.Plot(
             show_label=False, visible=False, elem_id="species-progress-placeholder"
         )
-        start_btn.click(
+        list_settings = [
+            lat_number,
+            lon_number,
+            week_number,
+            yearlong_checkbox,
+            sf_thresh_number,
+            locale,
+        ]
+        run_event = start_btn.click(
             lambda: gr.update(visible=True),
             outputs=progress_placeholder,
             show_progress="hidden",
         ).then(
             run_species_list,
-            inputs=[
-                output_directory_state,
-                classifier_name,
-                lat_number,
-                lon_number,
-                week_number,
-                yearlong_checkbox,
-                sf_thresh_number,
-                locale,
-            ],
+            inputs=[output_directory_state, classifier_name, *list_settings],
             outputs=progress_placeholder,
-        ).then(
+        )
+        run_event.then(
             lambda: gr.update(visible=False),
             outputs=progress_placeholder,
             show_progress="hidden",
         )
+        notice.wire(picks=[directory_picked], others=list_settings, run_event=run_event)
 
     species_tab.select(
         lambda lat, lon: gu.plot_map_scatter_mapbox(lat, lon, zoom=3),

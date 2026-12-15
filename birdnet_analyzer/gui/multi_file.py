@@ -163,6 +163,27 @@ def _written_text(written: WrittenResults) -> str:
     )
 
 
+def earlier_results_notice(input_dir, output_dir, output_types, split_tables):
+    """The notice of the result files of an earlier analysis that an analysis with
+    these settings would replace or write its own beside."""
+    from birdnet_analyzer.analyze.core import earlier_results
+
+    found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
+
+    if found.replaced and found.kept:
+        key = "multi-tab-earlier-results-partly-replaced"
+    elif found.replaced:
+        key = "multi-tab-earlier-results-replaced"
+    elif found.kept:
+        key = "multi-tab-earlier-results-kept"
+    else:
+        return None
+
+    folder = gu.markdown_path(output_dir or input_dir)
+
+    return loc.localize(key).format(folder=folder), bool(found.replaced)
+
+
 @gu.gui_runtime_error_handler
 def pause_batch_analysis():
     """Cancel the running analysis while keeping its resume journal."""
@@ -378,6 +399,14 @@ def build_multi_analysis_tab() -> None:
         bs_number, producers_number, workers_auto_checkbox, workers_number = (
             gu.computing_settings(state)
         )
+        folders = [input_directory_state, output_directory_predict_state]
+        named_by = {
+            "output_type_checkboxgroup": output_type_radio,
+            "split_tables_checkbox": split_tables_checkbox,
+        }
+        notice = gu.EarlierResultsNotice(
+            state, earlier_results_notice, folders, named_by
+        )
         resume_status_md = gr.Markdown(visible=False)
 
         with gr.Row(equal_height=True):
@@ -492,6 +521,12 @@ def build_multi_analysis_tab() -> None:
             inputs=output_type_radio,
             outputs=additional_columns_,
             show_progress="hidden",
+        )
+        notice.wire(
+            picks=[input_select_event, output_select_event],
+            others=[c for c in inputs if c not in folders + list(named_by.values())],
+            run_event=run_event,
+            done_folder=summary.folder,
         )
         preset_controls.wire(
             state,

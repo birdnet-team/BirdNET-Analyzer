@@ -338,9 +338,7 @@ def analyze(
     inference_input = audio_input
 
     if not _return_only and os.path.isdir(audio_input):
-        from birdnet.acoustic.inference.configs import InferenceConfig
-
-        input_files = InferenceConfig.validate_input_files(audio_input)
+        input_files = _audio_files(audio_input)
         try:
             journal = ResumeJournal.open(
                 output, resume_params, n_files_total=len(input_files)
@@ -446,10 +444,7 @@ def analyze(
         if not split_tables:
             combined = stack.enter_context(
                 _Tables(
-                    {
-                        rtype: Path(output) / name
-                        for rtype, (name, _) in _RESULT_FILES.items()
-                    },
+                    _combined_paths(Path(output)),
                     rtypes,
                     len(inputs) > 1,
                     **write_options,
@@ -665,20 +660,125 @@ def _split_tables(
         frames[_path_key(input_file)] = (input_file, df_file)
 
     for input_file, df_file in frames.values():
-        rpath = Path(os.path.abspath(input_file))
-        rpath = rpath.relative_to(input_root) if input_root else Path(rpath.name)
-        file_shorthand = str(rpath.with_suffix(""))
-
         _write_outputs(
             df_file,
-            {
-                rtype: output / (file_shorthand + suffix)
-                for rtype, (_, suffix) in _RESULT_FILES.items()
-            },
+            _split_paths(input_file, input_root, output),
             rtypes,
             [input_file],
             **write_options,
         )
+
+
+def _audio_files(folder) -> list[Path]:
+    from birdnet.acoustic.inference.configs import InferenceConfig
+
+    return InferenceConfig.validate_input_files(folder)
+
+
+def _combined_paths(output: Path) -> dict[str, Path]:
+    return {rtype: output / name for rtype, (name, _) in _RESULT_FILES.items()}
+
+
+def _split_paths(input_file, input_root: Path | None, output: Path) -> dict[str, Path]:
+    rpath = Path(os.path.abspath(input_file))
+    rpath = rpath.relative_to(input_root) if input_root else Path(rpath.name)
+    file_shorthand = str(rpath.with_suffix(""))
+
+    return {
+        rtype: output / (file_shorthand + suffix)
+        for rtype, (_, suffix) in _RESULT_FILES.items()
+    }
+
+
+@dataclass(frozen=True)
+class EarlierResults:
+    """Result files of an earlier analysis in the folders an analysis writes into:
+    those it writes again and those of other names, which it leaves beside its own."""
+
+    replaced: list[str]
+    kept: list[str]
+
+
+def earlier_results(
+    audio_input: str | None,
+    output: str | None,
+    rtype: RESULT_TYPES | list[RESULT_TYPES],
+    split_tables: bool = False,
+) -> EarlierResults:
+    """The result files that ``analyze`` with these arguments would find in its
+    output folder and the folders it writes its result files into.
+
+    One table per recording needs a readable ``audio_input`` to name the tables;
+    without it, nothing is found.
+    """
+    rtypes = [rtype] if isinstance(rtype, str) else rtype
+
+    if not output and audio_input:
+        is_folder = os.path.isdir(audio_input)
+        output = audio_input if is_folder else os.path.dirname(audio_input)
+
+    result = EarlierResults([], [])
+    written = output and _result_paths(audio_input, Path(output), rtypes, split_tables)
+
+    if not written:
+        return result
+
+    keys = {os.path.normcase(path) for path in written}
+
+    for folder in dict.fromkeys([Path(output), *(path.parent for path in written)]):
+        for path in _result_files_in(folder):
+            rewritten = os.path.normcase(path) in keys
+            (result.replaced if rewritten else result.kept).append(path)
+
+    return result
+
+
+def _result_paths(
+    audio_input: str | None, output: Path, rtypes: Collection[str], split_tables: bool
+) -> list[Path]:
+    if not split_tables:
+        paths = _combined_paths(output)
+
+        return [paths[rtype] for rtype in rtypes]
+
+    if audio_input and os.path.isdir(audio_input):
+        root = Path(os.path.abspath(audio_input))
+
+        try:
+            inputs = _audio_files(root)
+        except (ValueError, OSError):
+            return []
+    elif audio_input and os.path.isfile(audio_input):
+        root, inputs = None, [audio_input]
+    else:
+        return []
+
+    return [
+        path
+        for input_file in inputs
+        for rtype, path in _split_paths(input_file, root, output).items()
+        if rtype in rtypes
+    ]
+
+
+_RESULT_NAMES = {os.path.normcase(name) for name, _ in _RESULT_FILES.values()}
+_RESULT_SUFFIXES = tuple(os.path.normcase(sfx) for _, sfx in _RESULT_FILES.values())
+
+
+def _result_files_in(folder: Path) -> list[str]:
+    try:
+        with os.scandir(folder) as entries:
+            return [
+                entry.path
+                for entry in entries
+                if (
+                    os.path.normcase(entry.name) in _RESULT_NAMES
+                    or os.path.normcase(entry.name).endswith(_RESULT_SUFFIXES)
+                )
+                and entry.is_file()
+            ]
+    except OSError:
+        return []
 
 
 def _write_outputs(

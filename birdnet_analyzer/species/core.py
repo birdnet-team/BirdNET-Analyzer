@@ -62,8 +62,13 @@ def species(
             lat=lat, lon=lon, week=week, threshold=sf_thresh, lang=locale
         )
 
-    if os.path.isdir(output):
-        output = os.path.join(output, "species_list.txt")
-
-    with open(output, "w", encoding="utf-8") as f:
+    with open(list_file(output), "w", encoding="utf-8") as f:
         f.writelines(s + "\n" for s in species_list)
+
+
+def list_file(output: str) -> str:
+    """The file `species` writes for ``output``."""
+    if os.path.isdir(output):
+        return os.path.join(output, "species_list.txt")
+
+    return output

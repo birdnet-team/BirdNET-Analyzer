@@ -641,6 +641,7 @@ def test_a_cache_mode_switch_is_a_single_update(appdir):
         event
         for event in demo.fns.values()
         if (cache_mode._id, "change") in event.targets
+        and event.fn.__name__ != "refresh_earlier_results"
     ]
 
     assert len(listeners) == 1
