@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, NamedTuple
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-# The model of each format first, then its labels.
 _FORMAT_FILES = {
     "tflite": (".tflite", "_Labels.txt"),
     "raven": ("", "_Labels.txt"),

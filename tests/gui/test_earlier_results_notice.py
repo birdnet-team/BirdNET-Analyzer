@@ -4,6 +4,7 @@ gr = pytest.importorskip("gradio")
 
 import birdnet_analyzer.config as cfg  # noqa: E402
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
+from birdnet_analyzer.analyze.resume import ResumeJournal  # noqa: E402
 from birdnet_analyzer.gui import multi_file, species, train  # noqa: E402
 from birdnet_analyzer.gui import state as gs  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
@@ -48,6 +49,7 @@ def _text(key, **fields):
             {"beside": True},
             "multi-tab-earlier-results-replaced",
         ),
+        ([cfg.OUTPUT_RAVEN_FILENAME], {"paused": True}, None),
     ],
     ids=[
         "unrelated files",
@@ -57,6 +59,7 @@ def _text(key, **fields):
         "one table per recording, partly replaced",
         "one table per recording, mixed",
         "beside the recordings",
+        "an analysis paused there",
     ],
 )
 def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
@@ -67,6 +70,9 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     folder = recordings if settings.get("beside") else output
     folder.mkdir(exist_ok=True)
     _touch(folder, *present)
+
+    if settings.get("paused"):
+        ResumeJournal.open(folder, {}, n_files_total=2)
 
     notice = multi_file.earlier_results_notice(
         str(recordings),

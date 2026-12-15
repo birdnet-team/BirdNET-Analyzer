@@ -591,8 +591,8 @@ class EarlierResultsNotice:
     an earlier one where it writes.
 
     It is worked out again after a folder pick, a change of a run setting, a failed
-    run and when its tab is selected. A finished run hides it until the next pick or
-    change, so that it does not read as a complaint about that run.
+    or paused run and when its tab is selected. A finished run hides it until the
+    next pick or change, so that it does not read as a complaint about that run.
     """
 
     _WARNING = ("earlier-results", "earlier-results-warning")

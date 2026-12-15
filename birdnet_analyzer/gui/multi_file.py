@@ -165,23 +165,31 @@ def _written_text(written: WrittenResults) -> str:
 
 def earlier_results_notice(input_dir, output_dir, output_types, split_tables):
     """The notice of the result files of an earlier analysis that an analysis with
-    these settings would replace or write its own beside."""
+    these settings would replace or write its own beside.
+
+    None while an analysis is paused there: beside its status, the notice would read
+    as if that analysis started over.
+    """
     from birdnet_analyzer.analyze.core import earlier_results
+    from birdnet_analyzer.analyze.resume import ResumeJournal
 
     found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
+    folder = output_dir or input_dir
+
+    if not (found.replaced or found.kept) or ResumeJournal.inspect(folder):
+        return None
 
     if found.replaced and found.kept:
         key = "multi-tab-earlier-results-partly-replaced"
     elif found.replaced:
         key = "multi-tab-earlier-results-replaced"
-    elif found.kept:
-        key = "multi-tab-earlier-results-kept"
     else:
-        return None
+        key = "multi-tab-earlier-results-kept"
 
-    folder = gu.markdown_path(output_dir or input_dir)
-
-    return loc.localize(key).format(folder=folder), bool(found.replaced)
+    return (
+        loc.localize(key).format(folder=gu.markdown_path(folder)),
+        bool(found.replaced),
+    )
 
 
 @gu.gui_runtime_error_handler
