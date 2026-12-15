@@ -1341,6 +1341,7 @@ def test_an_analysis_names_the_files_it_could_not_read(
         ({"split_tables": True}, {"split_tables": True, "site": "b"}, "kept"),
         ({"split_tables": True}, {}, "kept"),
         ({}, {"split_tables": True}, "kept"),
+        ({}, {"split_tables": True, "site": "c"}, "kept"),
     ],
     ids=[
         "same-types",
@@ -1352,6 +1353,7 @@ def test_an_analysis_names_the_files_it_could_not_read(
         "one-table-per-recording-of-another-input-folder",
         "one-table-per-recording-then-combined",
         "combined-then-one-table-per-recording",
+        "combined-then-one-table-per-recording-in-subfolders",
     ],
 )
 @patch("birdnet_analyzer.model_utils.run_inference")
@@ -1362,6 +1364,9 @@ def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_k
     sites = [
         _detections_in_three_files(tmp_path / "a"),
         _detections_in_three_files(tmp_path / "b", ("x.wav", "y.wav", "sub/z.wav")),
+        _detections_in_three_files(
+            tmp_path / "c", ("d1/x.wav", "d1/y.wav", "d2/z.wav")
+        ),
     ]
     _mock_result(mock_run_inference, pd.concat(sites, ignore_index=True))
 
