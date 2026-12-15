@@ -704,18 +704,18 @@ def select_folder(state_key=None):
     """
     import webview
 
+    initial_dir = _start_folder(state_key)
+
     if sys.platform == "win32":
         from tkinter import Tk, filedialog
 
         tk = Tk()
         tk.withdraw()
 
-        initial_dir = settings.get_state(state_key, None) if state_key else None
-        folder_selected = filedialog.askdirectory(initialdir=initial_dir)
+        folder_selected = filedialog.askdirectory(initialdir=initial_dir or None)
 
         tk.destroy()
     else:
-        initial_dir = settings.get_state(state_key, "") if state_key else ""
         dirname = _WINDOW.create_file_dialog(
             webview.FileDialog.FOLDER, directory=initial_dir
         )
@@ -725,6 +725,27 @@ def select_folder(state_key=None):
         settings.set_state(state_key, folder_selected)
 
     return folder_selected.replace("/", os.sep) if folder_selected else folder_selected
+
+
+def _start_folder(state_key: str | None) -> str:
+    """The folder remembered for a dialog, or the nearest one above it that is still
+    there."""
+    folder = settings.get_state(state_key, "") if state_key else ""
+
+    if not isinstance(folder, str):
+        return ""
+
+    while folder and not os.path.isdir(folder):
+        parent = os.path.dirname(folder)
+        folder = "" if parent == folder else parent
+
+    return folder
+
+
+def set_dialog_start_folders(folders: dict[str, str]) -> None:
+    """Makes the dialogs of these state keys start in these folders, as if each had
+    been picked there."""
+    settings.update_state(folders)
 
 
 def get_audio_files_and_durations(folder, max_files=None):
@@ -1872,11 +1893,10 @@ def save_file_dialog(filetypes=(), state_key=None, default_filename=""):
     """
     import webview
 
-    initial_selection = settings.get_state(state_key, "") if state_key else ""
     file = _create_file_dialog(
         webview.FileDialog.SAVE,
         file_types=filetypes,
-        directory=initial_selection,
+        directory=_start_folder(state_key),
         save_filename=default_filename,
     )
 
@@ -1902,9 +1922,10 @@ def select_file(filetypes=(), state_key=None):
     """
     import webview
 
-    initial_selection = settings.get_state(state_key, "") if state_key else ""
     files = _create_file_dialog(
-        webview.FileDialog.OPEN, file_types=filetypes, directory=initial_selection
+        webview.FileDialog.OPEN,
+        file_types=filetypes,
+        directory=_start_folder(state_key),
     )
 
     if files:

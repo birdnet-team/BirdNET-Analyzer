@@ -4,6 +4,7 @@ import inspect
 import io
 import logging
 import os
+import shutil
 import sys
 import webbrowser
 from pathlib import Path
@@ -75,6 +76,31 @@ def test_a_plot_is_saved_in_the_format_its_name_asks_for(
 
     assert os.listdir(tmp_path) == [saved]
     assert Image.open(tmp_path / saved).format == image_format
+
+
+@pytest.mark.parametrize(
+    ("dialog", "picked"),
+    [
+        (gu.select_folder, ""),
+        (gu.select_file, "list.txt"),
+        (gu.save_file_dialog, "table.csv"),
+    ],
+    ids=["folder", "file", "save"],
+)
+def test_a_dialog_whose_folder_is_gone_opens_in_the_nearest_folder_above_it(
+    dialogs, monkeypatch, tmp_path, dialog, picked
+):
+    gone = tmp_path / "project" / "results"
+    gone.mkdir(parents=True)
+    dialogs.answers.append(str(gone / picked) if picked else str(gone))
+
+    dialog(state_key="dialog")
+    shutil.rmtree(tmp_path / "project")
+    dialog(state_key="dialog")
+    monkeypatch.setattr(os.path, "isdir", lambda path: False)
+    dialog(state_key="dialog")
+
+    assert dialogs.opened == [None, str(tmp_path), None]
 
 
 def test_one_unreadable_network_shortcut_does_not_hide_the_others(

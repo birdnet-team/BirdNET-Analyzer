@@ -133,7 +133,17 @@ def run_batch_analysis(
     if not written or not written[-1].files:
         return listed, *gu.RunSummary.hidden()
 
-    return listed, *gu.RunSummary.shown(_written_text(written[-1]), written[-1].folder)
+    folder = written[-1].folder
+    gu.set_dialog_start_folders(
+        {
+            "segments-audio-dir": input_dir,
+            "segments-result-dir": folder,
+            "segments-output-dir": folder,
+            "eval-predictions-dir": folder,
+        }
+    )
+
+    return listed, *gu.RunSummary.shown(_written_text(written[-1]), folder)
 
 
 def _written_text(written: WrittenResults) -> str:

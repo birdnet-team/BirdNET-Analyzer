@@ -110,8 +110,9 @@ def _training_arguments(tmp_path):
 
 
 def test_the_end_of_a_training_says_where_the_classifier_is_and_when_it_stopped(
-    monkeypatch, tmp_path
+    appdir, dialogs, click, monkeypatch, tmp_path
 ):
+    from birdnet_analyzer.gui import multi_file
     from birdnet_analyzer.train import utils as train_utils
 
     history = SimpleNamespace(
@@ -120,11 +121,17 @@ def test_the_end_of_a_training_says_where_the_classifier_is_and_when_it_stopped(
     monkeypatch.setattr(train_utils, "train_model", lambda **kwargs: (history, None))
 
     output = str(tmp_path / "classifiers")
+    os.mkdir(output)
 
     *_, (row, text, folder) = train.start_training(
         **_training_arguments(tmp_path) | {"output_dir": output}
     )
+    click(
+        multi_file.build_multi_analysis_tab,
+        "species-list-custom-classifier-selection-button-label",
+    )
 
+    assert dialogs.opened == [output]
     assert (row["visible"], folder) == (True, output)
     assert gu.markdown_path(output) in text
     assert (

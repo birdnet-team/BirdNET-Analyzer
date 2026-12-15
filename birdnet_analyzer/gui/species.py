@@ -23,10 +23,11 @@ def run_species_list(
     from birdnet_analyzer.species.core import species
 
     gu.validate(out_path, loc.localize("validation-no-directory-selected"))
+    output = os.path.join(out_path, filename or "species_list.txt")
 
     with gu.download_progress(progress):
         species(
-            output=os.path.join(out_path, filename or "species_list.txt"),
+            output=output,
             lat=lat,
             lon=lon,
             week=None if use_yearlong else week,
@@ -34,6 +35,8 @@ def run_species_list(
             locale=locale,
         )
 
+    folder = output if os.path.isdir(output) else os.path.dirname(output)
+    gu.set_dialog_start_folders({"species_list_file": folder})
     gr.Info(f"{loc.localize('species-tab-finish-info')} {out_path}")
 
     return gr.update()

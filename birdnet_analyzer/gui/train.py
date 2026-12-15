@@ -506,6 +506,9 @@ def start_training(
 
         raise gr.Error(text) from None
 
+    gu.set_dialog_start_folders(
+        {"custom_classifier_file": os.path.dirname(cc_output_path)}
+    )
     done = loc.localize("training-tab-result-summary").format(
         name=gu.markdown_path(classifier_name), folder=gu.markdown_path(output_dir)
     )

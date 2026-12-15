@@ -10,6 +10,7 @@ gr = pytest.importorskip("gradio")
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
 from birdnet_analyzer.embeddings import core as embeddings_core  # noqa: E402
 from birdnet_analyzer.gui import embeddings as gui_embeddings  # noqa: E402
+from birdnet_analyzer.gui import search  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
 DB_SETTINGS = {
@@ -311,8 +312,8 @@ def test_files_the_embedding_could_not_read_are_named_in_a_notice_that_stays(
 @pytest.mark.parametrize(
     "unreadable", [["b.wav"], ["a.wav", "b.wav"]], ids=["one of two", "all"]
 )
-def test_the_end_says_where_the_database_is_unless_no_recording_was_read(
-    monkeypatch, tmp_path, unreadable
+def test_the_end_names_the_database_and_the_search_dialog_starts_there_if_any_read(
+    appdir, dialogs, click, monkeypatch, tmp_path, unreadable
 ):
     recordings = tmp_path / "recordings"
     recordings.mkdir()
@@ -328,10 +329,13 @@ def test_the_end_says_where_the_database_is_unless_no_recording_was_read(
         lambda *a, **k: [str(recordings / name) for name in unreadable],
     )
     database = str(tmp_path / "new_db")
+    os.mkdir(database)
     read_some = len(unreadable) < 2
 
     *_, row, text, folder = _run(database)
+    click(search.build_search_tab, "embeddings-search-db-selection-button-label")
 
+    assert dialogs.opened == [database if read_some else None]
     assert (row["visible"], folder) == (
         (True, database) if read_some else (False, None)
     )
