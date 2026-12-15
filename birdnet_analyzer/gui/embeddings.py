@@ -121,7 +121,7 @@ def run_embeddings(
     if skipped and len(skipped) >= _audio_file_count(input_path):
         return *settings_locked, *gu.RunSummary.hidden()
 
-    gu.open_dialogs_at({"embeddings_search_db": db_directory})
+    gu.set_dialog_start_folders({"embeddings_search_db": db_directory})
     done = loc.localize("embeddings-tab-result-summary").format(
         folder=gu.markdown_path(db_directory)
     )

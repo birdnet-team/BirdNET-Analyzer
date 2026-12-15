@@ -175,7 +175,7 @@ def _paused(**kwargs):
     ],
     ids=["finished", "nothing detected", "no recording readable", "paused"],
 )
-def test_only_a_done_run_says_what_it_found_and_opens_the_next_dialogs_at_its_folders(
+def test_only_a_done_run_says_what_it_found_and_the_next_dialogs_start_in_its_folders(
     appdir, dialogs, click, monkeypatch, tmp_path, analysis, key
 ):
     monkeypatch.chdir(tmp_path)

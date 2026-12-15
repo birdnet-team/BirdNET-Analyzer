@@ -36,7 +36,7 @@ def run_species_list(
         )
 
     folder = output if os.path.isdir(output) else os.path.dirname(output)
-    gu.open_dialogs_at({"species_list_file": folder})
+    gu.set_dialog_start_folders({"species_list_file": folder})
     gr.Info(f"{loc.localize('species-tab-finish-info')} {out_path}")
 
     return gr.update()

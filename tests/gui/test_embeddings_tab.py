@@ -312,7 +312,7 @@ def test_files_the_embedding_could_not_read_are_named_in_a_notice_that_stays(
 @pytest.mark.parametrize(
     "unreadable", [["b.wav"], ["a.wav", "b.wav"]], ids=["one of two", "all"]
 )
-def test_the_end_says_where_the_database_is_and_search_opens_it_unless_none_was_read(
+def test_the_end_names_the_database_and_the_search_dialog_starts_there_if_any_read(
     appdir, dialogs, click, monkeypatch, tmp_path, unreadable
 ):
     recordings = tmp_path / "recordings"

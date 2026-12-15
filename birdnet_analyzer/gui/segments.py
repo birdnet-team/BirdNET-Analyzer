@@ -300,7 +300,7 @@ def _extract_segments(
         return listed, *gu.RunSummary.hidden()
 
     folder = output_dir or audio_dir
-    gu.open_dialogs_at({"review-input-dir": folder})
+    gu.set_dialog_start_folders({"review-input-dir": folder})
     text = loc.localize("segments-tab-result-summary").format(
         folder=gu.markdown_path(folder)
     )

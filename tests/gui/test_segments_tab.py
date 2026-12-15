@@ -599,7 +599,7 @@ def test_a_recording_on_another_drive_that_could_not_be_cut_is_listed(
     [([True, False], None), ([True], "segments"), ([False], None)],
     ids=["some, next to the recordings", "some, into a folder", "none"],
 )
-def test_the_end_says_where_segments_are_and_review_opens_there_unless_none_were_cut(
+def test_the_end_says_where_segments_are_and_the_review_dialog_starts_there_if_any_cut(
     appdir, dialogs, click, monkeypatch, tmp_path, cut, output
 ):
     audio = str(tmp_path / "May & June")

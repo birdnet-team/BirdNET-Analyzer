@@ -134,7 +134,7 @@ def run_batch_analysis(
         return listed, *gu.RunSummary.hidden()
 
     folder = written[-1].folder
-    gu.open_dialogs_at(
+    gu.set_dialog_start_folders(
         {
             "segments-audio-dir": input_dir,
             "segments-result-dir": folder,

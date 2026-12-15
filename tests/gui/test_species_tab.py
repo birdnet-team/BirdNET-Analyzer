@@ -32,7 +32,7 @@ def test_a_failing_folder_pick_is_logged_and_shown(
     [("lists/mine.txt", "lists"), ("lists", "lists")],
     ids=["file name", "folder name"],
 )
-def test_the_species_list_dialog_opens_where_the_tab_wrote_the_list(
+def test_the_species_list_dialog_starts_where_the_tab_wrote_the_list(
     appdir, dialogs, click, monkeypatch, tmp_path, name, written_into
 ):
     from birdnet_analyzer.gui import multi_file

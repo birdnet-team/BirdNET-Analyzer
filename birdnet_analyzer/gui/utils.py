@@ -742,7 +742,7 @@ def _start_folder(state_key: str | None) -> str:
     return folder
 
 
-def open_dialogs_at(folders: dict[str, str]) -> None:
+def set_dialog_start_folders(folders: dict[str, str]) -> None:
     """Makes the dialogs of these state keys start in these folders, as if each had
     been picked there."""
     settings.update_state(folders)
