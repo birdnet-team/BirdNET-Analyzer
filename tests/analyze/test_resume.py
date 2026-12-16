@@ -1,7 +1,10 @@
+import hashlib
+import importlib
 import logging
 import os
+import shutil
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -101,6 +104,53 @@ def read_combined_csv(env):
     return pd.read_csv(env["output_dir"] / "BirdNET_CombinedTable.csv")
 
 
+def interrupted_after(env, n_files, **settings):
+    fake, calls = make_fake_run_inference(crash_after=n_files)
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        pytest.raises(RuntimeError, match="simulated crash"),
+    ):
+        run_analyze(env, **settings)
+
+    return calls[0]
+
+
+def interrupted_by_3_0_0(env, n_files, **settings):
+    """What 3.0.0 left after ``n_files`` audio files: a file for each result."""
+    audio_input = os.path.normcase(os.path.normpath(os.path.abspath(env["input_dir"])))
+    ResumeJournal.open(
+        env["output_dir"],
+        {**_DEFAULT_PARAMS_OF_3_0_0, **settings, "audio_input": audio_input},
+        n_files_total=len(env["files"]),
+    )
+    results = env["output_dir"] / JOURNAL_DIRNAME / "results"
+    results.mkdir(exist_ok=True)
+    stored = []
+
+    for file in env["files"][:n_files]:
+        stat = os.stat(file)
+        path = os.path.normcase(os.path.normpath(file))
+        identity = f"{path}\0{stat.st_size}\0{stat.st_mtime_ns}"
+        key = hashlib.sha1(identity.encode()).hexdigest()[:24]
+        stored.append(results / f"{key}.parquet")
+        pd.DataFrame(detection_rows(file), columns=RESULT_COLUMNS).astype(
+            dict.fromkeys(("start_time", "end_time", "confidence"), "float32")
+        ).to_parquet(stored[-1], index=False)
+
+    return stored
+
+
+def journal_files_opened_with(monkeypatch, mode, opened):
+    """Has the journal open its files of ``mode`` through ``opened``."""
+    resume = importlib.import_module("birdnet_analyzer.analyze.resume")
+
+    def open_as(path, as_mode="r", **kwargs):
+        return (opened if as_mode == mode else open)(path, as_mode, **kwargs)
+
+    monkeypatch.setattr(resume, "open", open_as, raising=False)
+
+
 def test_journal_persistence_and_inspect(env):
     files = env["files"]
     params = {"min_conf": 0.25, "model": "birdnet"}
@@ -126,6 +176,7 @@ def test_journal_persistence_and_inspect(env):
     )
     assert journal.completed_subset(files) == set()
 
+    journal.on_file_complete(FakeResult([files[2]], detection_rows(files[2])))
     journal.finalize()
     assert not (env["output_dir"] / JOURNAL_DIRNAME).exists()
     assert ResumeJournal.inspect(env["output_dir"]) is None
@@ -283,17 +334,41 @@ def test_merged_detections_keep_the_order_of_the_inputs(env):
     assert read_combined_csv(env)["File"].tolist() == [str(f) for f in calls[0]]
 
 
-def test_an_analysis_stops_when_a_result_cannot_be_stored(env):
+def test_an_analysis_stops_when_a_result_cannot_be_stored(env, monkeypatch):
+    def on_a_full_disk(*args, **kwargs):
+        file = MagicMock(wraps=open(*args, **kwargs))  # noqa: SIM115
+        file.write.side_effect = OSError("disk full")
+        return file
+
+    journal_files_opened_with(monkeypatch, "ab", on_a_full_disk)
     fake, _ = make_fake_run_inference()
 
     with (
         patch("birdnet_analyzer.model_utils.run_inference", fake),
-        patch.object(pd.DataFrame, "to_parquet", side_effect=OSError("disk full")),
         pytest.raises(RuntimeError, match=r"rec_0\.wav could not be stored.*disk full"),
     ):
         run_analyze(env)
 
     assert not (env["output_dir"] / "BirdNET_CombinedTable.csv").exists()
+
+
+def test_an_analysis_stops_when_the_stored_results_cannot_be_read(env, monkeypatch):
+    interrupted_after(env, 2)
+
+    def held_by_another_program(path, *_, **__):
+        raise PermissionError(13, "Permission denied", str(path))
+
+    journal_files_opened_with(monkeypatch, "rb", held_by_another_program)
+    fake, calls = make_fake_run_inference()
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        pytest.raises(PermissionError),
+    ):
+        run_analyze(env)
+
+    assert calls == []
+    assert ResumeJournal.inspect(env["output_dir"]) is None
 
 
 def _with_a_zeroed_footer(content: bytes) -> bytes:
@@ -307,27 +382,36 @@ def _with_a_column_name_that_is_no_text(content: bytes) -> bytes:
     return content[:name] + b"\xff\xfe" + content[name + 2 :]
 
 
+def _with_another_species_in_the_first_result(content: bytes) -> bytes:
+    return content.replace(b"Scirec_0", b"Otherc_0", 1)
+
+
 @pytest.mark.parametrize(
-    ("damage", "runs_needed"),
+    ("stored_by_3_0_0", "damage", "runs_needed"),
     [
-        (lambda _: b"", 1),
-        (lambda _: b"not a parquet file", 2),
-        (_with_a_zeroed_footer, 2),
-        (_with_a_column_name_that_is_no_text, 2),
+        (True, lambda _: b"", 1),
+        (True, lambda _: b"not a parquet file", 2),
+        (True, _with_a_zeroed_footer, 2),
+        (True, _with_a_column_name_that_is_no_text, 2),
+        (False, _with_another_species_in_the_first_result, 2),
     ],
-    ids=["empty", "no parquet file", "zeroed footer", "column name that is no text"],
+    ids=[
+        "of 3.0.0, empty",
+        "of 3.0.0, no parquet file",
+        "of 3.0.0, zeroed footer",
+        "of 3.0.0, column name that is no text",
+        "another species in a result",
+    ],
 )
-def test_a_damaged_stored_result_is_analysed_again(env, damage, runs_needed):
-    fake, _ = make_fake_run_inference(crash_after=2)
+def test_a_damaged_stored_result_is_analysed_again(
+    env, stored_by_3_0_0, damage, runs_needed
+):
+    if stored_by_3_0_0:
+        damaged = interrupted_by_3_0_0(env, 2)[0]
+    else:
+        interrupted_after(env, 2)
+        (damaged,) = (env["output_dir"] / JOURNAL_DIRNAME).glob("results-*")
 
-    with (
-        patch("birdnet_analyzer.model_utils.run_inference", fake),
-        pytest.raises(RuntimeError, match="simulated crash"),
-    ):
-        run_analyze(env)
-
-    results = env["output_dir"] / JOURNAL_DIRNAME / "results"
-    damaged = next(p for p in sorted(results.iterdir()) if p.suffix == ".parquet")
     damaged.write_bytes(damage(damaged.read_bytes()))
     analysed_again = []
 
@@ -353,6 +437,79 @@ def test_a_damaged_stored_result_is_analysed_again(env, damage, runs_needed):
     }
 
 
+@pytest.mark.parametrize(
+    ("after_the_crash", "results_kept"),
+    [(lambda content: content[:-10], 1), (lambda content: content + bytes(1000), 2)],
+    ids=["last result cut off", "zeros after the last result"],
+)
+def test_a_result_stored_after_what_a_crash_left_behind_is_found(
+    env, after_the_crash, results_kept
+):
+    interrupted_after(env, 2)
+    (pack,) = (env["output_dir"] / JOURNAL_DIRNAME).glob("results-*")
+    pack.write_bytes(after_the_crash(pack.read_bytes()))
+
+    assert ResumeJournal.inspect(env["output_dir"]).n_completed == results_kept
+    assert set(interrupted_after(env, 1)) == set(env["files"][results_kept:])
+
+    fake, calls = make_fake_run_inference()
+
+    with patch("birdnet_analyzer.model_utils.run_inference", fake):
+        run_analyze(env)
+
+    assert set(calls[0]) == set(env["files"][results_kept + 1 :])
+    assert len(read_combined_csv(env)) == 8
+
+
+@pytest.mark.parametrize(
+    ("failing", "error"),
+    [
+        ("the inference", "simulated crash"),
+        ("a stored result", "missing or damaged"),
+        ("writing the result file", "disk full"),
+    ],
+)
+def test_the_journal_of_a_failed_analysis_can_be_removed_at_once(
+    env, monkeypatch, failing, error
+):
+    journal = env["output_dir"] / JOURNAL_DIRNAME
+
+    if failing == "a stored result":
+        interrupted_after(env, 2)
+        (pack,) = journal.glob("results-*")
+        pack.write_bytes(_with_another_species_in_the_first_result(pack.read_bytes()))
+    elif failing == "writing the result file":
+        monkeypatch.setattr(
+            pd.DataFrame, "to_csv", MagicMock(side_effect=OSError("disk full"))
+        )
+
+    fake, _ = make_fake_run_inference(
+        crash_after=2 if failing == "the inference" else None
+    )
+
+    # The failure keeps the journal object of the analysis alive.
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", fake),
+        pytest.raises((RuntimeError, OSError), match=error) as failure,
+    ):
+        run_analyze(env)
+
+    shutil.rmtree(journal)
+    assert failure.traceback
+
+
+def test_a_result_that_arrives_after_the_storing_ended_is_left_out(env):
+    files = env["files"]
+    journal = ResumeJournal.open(env["output_dir"], {"p": 1}, n_files_total=4)
+
+    journal.on_file_complete(FakeResult([files[0]], detection_rows(files[0])))
+    journal.close()
+    journal.on_file_complete(FakeResult([files[1]], detection_rows(files[1])))
+
+    journal = ResumeJournal.open(env["output_dir"], {"p": 1}, n_files_total=4)
+    assert journal.completed_subset(files) == {files[0]}
+
+
 def test_stored_results_are_kept_when_reading_them_runs_out_of_memory(env):
     fake, _ = make_fake_run_inference()
 
@@ -370,23 +527,18 @@ def test_an_analysis_continues_with_results_stored_under_another_pandas(env):
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    fake, _ = make_fake_run_inference(crash_after=2)
+    def as_the_other_pandas(df, target, **_):
+        table = pa.Table.from_pandas(df, preserve_index=False)
+        # pandas 2 stores text as string, pandas 3 as large_string.
+        other = {pa.string(): pa.large_string(), pa.large_string(): pa.string()}
+        fields = [f.with_type(other.get(f.type, f.type)) for f in table.schema]
+        pq.write_table(
+            table.cast(pa.schema(fields, metadata=table.schema.metadata)), target
+        )
 
-    with (
-        patch("birdnet_analyzer.model_utils.run_inference", fake),
-        pytest.raises(RuntimeError, match="simulated crash"),
-    ):
-        run_analyze(env)
+    with patch.object(pd.DataFrame, "to_parquet", as_the_other_pandas):
+        interrupted_after(env, 2)
 
-    results = env["output_dir"] / JOURNAL_DIRNAME / "results"
-    stored = next(p for p in sorted(results.iterdir()) if p.suffix == ".parquet")
-    table = pq.read_table(pa.BufferReader(stored.read_bytes()))
-    # pandas 2 stores text as string, pandas 3 as large_string.
-    other = {pa.string(): pa.large_string(), pa.large_string(): pa.string()}
-    fields = [f.with_type(other.get(f.type, f.type)) for f in table.schema]
-    pq.write_table(
-        table.cast(pa.schema(fields, metadata=table.schema.metadata)), stored
-    )
     fake, calls = make_fake_run_inference()
 
     with patch("birdnet_analyzer.model_utils.run_inference", fake):
@@ -420,17 +572,22 @@ def test_an_analysis_waits_for_a_file_another_program_holds_for_a_moment(
     assert len(read_combined_csv(env)) == 8
 
 
-def test_analyze_resumes_after_crash(env, caplog):
-    fake, calls = make_fake_run_inference(crash_after=2)
+@pytest.mark.parametrize(
+    ("bytes_per_pack", "journal_files"),
+    [(None, 2), (1, 3)],
+    ids=["results in one file", "a file per result"],
+)
+def test_analyze_resumes_after_crash(
+    env, caplog, monkeypatch, bytes_per_pack, journal_files
+):
+    if bytes_per_pack:
+        resume = importlib.import_module("birdnet_analyzer.analyze.resume")
+        monkeypatch.setattr(resume, "_PACK_BYTES", bytes_per_pack)
 
-    with (
-        patch("birdnet_analyzer.model_utils.run_inference", fake),
-        pytest.raises(RuntimeError, match="simulated crash"),
-    ):
-        run_analyze(env)
+    interrupted_after(env, 2)
 
     journal_dir = env["output_dir"] / JOURNAL_DIRNAME
-    assert journal_dir.exists()
+    assert len([p for p in journal_dir.rglob("*") if p.is_file()]) == journal_files
     assert ResumeJournal.inspect(env["output_dir"]).n_completed == 2
 
     fake, calls = make_fake_run_inference()
@@ -533,21 +690,10 @@ def test_only_settings_that_change_the_scores_invalidate_resume_state(
 
 
 def test_an_interrupted_analysis_survives_a_run_with_other_settings(env, caplog):
-    def interrupted_after(n_files, **settings):
-        fake, calls = make_fake_run_inference(crash_after=n_files)
-
-        with (
-            patch("birdnet_analyzer.model_utils.run_inference", fake),
-            pytest.raises(RuntimeError, match="simulated crash"),
-        ):
-            run_analyze(env, **settings)
-
-        return calls[0]
-
-    interrupted_after(2)
+    interrupted_after(env, 2)
 
     with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
-        assert len(interrupted_after(1, min_conf=0.5)) == 4
+        assert len(interrupted_after(env, 1, min_conf=0.5)) == 4
 
     assert len(caplog.messages) == 1
     assert (
@@ -559,7 +705,7 @@ def test_an_interrupted_analysis_survives_a_run_with_other_settings(env, caplog)
     caplog.clear()
 
     with caplog.at_level(logging.WARNING, logger="birdnet_analyzer"):
-        interrupted_after(1, species_min_conf={"Turdus merula": 0.5})
+        interrupted_after(env, 1, species_min_conf={"Turdus merula": 0.5})
 
     assert "species_min_conf differs" in caplog.messages[0]
 
@@ -606,16 +752,7 @@ _DEFAULT_PARAMS_OF_3_0_0 = {
 def test_a_3_0_0_journal_continues_unless_the_geo_model_changed(
     env, settings, started_over
 ):
-    audio_input = os.path.normcase(os.path.normpath(os.path.abspath(env["input_dir"])))
-    journal = ResumeJournal.open(
-        env["output_dir"],
-        {**_DEFAULT_PARAMS_OF_3_0_0, **settings, "audio_input": audio_input},
-        n_files_total=4,
-    )
-
-    for file in env["files"][:2]:
-        journal.on_file_complete(FakeResult([file], detection_rows(file)))
-
+    interrupted_by_3_0_0(env, 2, **settings)
     fake, calls = make_fake_run_inference()
 
     with (
@@ -625,6 +762,7 @@ def test_a_3_0_0_journal_continues_unless_the_geo_model_changed(
         run_analyze(env, **settings)
 
     assert set(calls[0]) == set(env["files"][0 if started_over else 2 :])
+    assert len(read_combined_csv(env)) == 8
 
 
 def test_analyze_with_invalid_file_completes_and_cleans_up(env):

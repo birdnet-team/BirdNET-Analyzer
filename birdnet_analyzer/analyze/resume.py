@@ -14,13 +14,16 @@ Layout of the journal directory:
 - ``manifest.json``: parameter fingerprint, a human-readable parameter
   snapshot, total file count and the run metadata needed to write outputs
   when no new inference happens (all files were already completed).
-- ``results/<key>.parquet``: one file per completed input file, holding that
-  file's detection dataframe. ``<key>`` is a hash of the input path plus its size
-  and mtime, so a file edited in place gets a new key and is re-analyzed. Files the
-  library reported as unprocessable are stored with a
-  ``.invalid.parquet`` suffix instead. Partials are written to a temp name and
-  moved into place with :func:`os.replace`, so their presence is an atomic
-  "this file is done" marker — no separate completed-list is needed.
+- ``results-<number>.pack``: the results of the completed input files, one
+  appended after the other: 41 bytes (a mark, the file's key, what kind of result,
+  the length and the CRC-32 of the content), then the detection dataframe as
+  parquet. ``<key>`` is a hash of the input path plus its size and mtime, so a file
+  edited in place gets a new key and is re-analyzed. A file the library reported as
+  unprocessable is stored without content, and a result that turned out damaged is
+  followed by one that takes it back. A result is stored once all of it is in the
+  pack: one a crash cut off ends its pack, and the next goes to a new pack.
+- ``results/<key>.parquet``: where 3.0.0 stored the results, one file each. They
+  are read, never written.
 
 The completion callback runs on the library's dispatcher thread, off the
 inference hot path. It raises when a result cannot be stored, which cancels the
@@ -29,20 +32,25 @@ analysis: the journal is the only place the detections are kept.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 import logging
 import os
 import re
 import shutil
+import struct
+import threading
+import zlib
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
 from birdnet_analyzer.utils import replace_file
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
 
     import pandas as pd
 
@@ -54,6 +62,16 @@ RESULTS_DIRNAME = "results"
 COMPLETED_SUFFIX = ".parquet"
 INVALID_SUFFIX = ".invalid.parquet"
 MANIFEST_VERSION = 1
+PACK_NAME = "results-{:06d}.pack"
+_PACK = re.compile(r"results-(\d{6})\.pack")
+# FAT32 holds no file above 4 GiB.
+_PACK_BYTES = 1 << 30
+_MARK = b"BNR1"
+_HEAD = struct.Struct("<4s24sBQI")
+_STORED, _INVALID, _DROPPED = range(3)
+# 100,000 results in the file cache are listed in 0.3 s with it and in 0.5 s with
+# Python's 8 KiB.
+_READ_BUFFER = 1 << 20
 OTHER_SETTINGS_DIRNAME = JOURNAL_DIRNAME + "-other-settings"
 # The log record attribute that holds the settings in which an analysis differs from
 # the interrupted one, as name -> (then, now).
@@ -154,15 +172,10 @@ def _as_dataframe(tables: list) -> pd.DataFrame:
     return pa.concat_tables(tables, promote_options="permissive").to_pandas()
 
 
-def _stored_table(path: Path):
-    """The table of a stored result, or None after removing a damaged one."""
+def _parsed(content: bytes):
+    """The table a stored result holds, or None if it is damaged."""
     import pyarrow as pa
     import pyarrow.parquet as pq
-
-    try:
-        content = path.read_bytes()
-    except FileNotFoundError:
-        return None
 
     try:
         # Parsed from memory: an error is then one of the content, and no handle
@@ -171,8 +184,211 @@ def _stored_table(path: Path):
     except MemoryError:
         raise
     except Exception:
-        path.unlink()
         return None
+
+
+class _Stored(NamedTuple):
+    path: Path
+    offset: int
+    length: int
+    # None for a file of its own, which holds nothing but the content.
+    crc: int | None
+    invalid: bool
+
+
+def _read_pack(path: Path, stored: dict[str, _Stored]) -> int | None:
+    """Adds the results of a pack to ``stored``.
+
+    Returns the size of the pack, or None if a result cannot follow its last.
+    """
+    with open(path, "rb", buffering=_READ_BUFFER) as pack:
+        size = os.fstat(pack.fileno()).st_size
+        offset = 0
+
+        while offset + _HEAD.size <= size:
+            pack.seek(offset)
+            head = pack.read(_HEAD.size)
+
+            if len(head) < _HEAD.size:
+                break
+
+            mark, key, kind, length, crc = _HEAD.unpack(head)
+            start = offset + _HEAD.size
+
+            if mark != _MARK or start + length > size:
+                break
+
+            key = key.decode("ascii", "replace")
+
+            if kind == _DROPPED:
+                stored.pop(key, None)
+            elif kind in (_STORED, _INVALID):
+                stored[key] = _Stored(path, start, length, crc, kind == _INVALID)
+
+            offset = start + length
+
+    return size if offset == size else None
+
+
+def _stored_in(directory: Path) -> tuple[dict[str, _Stored], int, int | None]:
+    """The stored results of a journal directory by the key of their audio file.
+
+    Also returns the number of the last pack and what :func:`_read_pack` returned
+    for it.
+
+    Raises:
+        OSError: If a pack cannot be read, which is no reason to analyze its files
+            again.
+    """
+    stored: dict[str, _Stored] = {}
+
+    try:
+        with os.scandir(directory / RESULTS_DIRNAME) as entries:
+            for entry in entries:
+                name = entry.name
+
+                # A crash of 3.0.0 could leave an empty file.
+                if name.endswith(COMPLETED_SUFFIX) and entry.stat().st_size > 0:
+                    invalid = name.endswith(INVALID_SUFFIX)
+                    key = name[: -len(INVALID_SUFFIX if invalid else COMPLETED_SUFFIX)]
+                    stored[key] = _Stored(Path(entry.path), 0, -1, None, invalid)
+    except OSError:
+        pass
+
+    try:
+        names = sorted(name for name in os.listdir(directory) if _PACK.fullmatch(name))
+    except OSError:
+        names = []
+
+    number, size = 0, None
+
+    for name in names:
+        number = int(_PACK.fullmatch(name)[1])
+        size = _read_pack(directory / name, stored)
+
+    return stored, number, size
+
+
+class _Results:
+    """The results stored in a journal directory.
+
+    The library hands a result over on a thread of its own and, when a run stops
+    early, waits for that thread only for a while, so a result can still arrive
+    when the run has ended: hence the lock.
+    """
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+        self._lock = threading.Lock()
+        self._pack: BinaryIO | None = None
+        self._path = directory
+        self._closed = False
+        self._stored: dict[str, _Stored] = {}
+        self._number = 0
+        self._size: int | None = None
+
+    def read(self) -> None:
+        self._stored, self._number, self._size = _stored_in(self._directory)
+
+    def get(self, key: str) -> _Stored | None:
+        return self._stored.get(key)
+
+    def store(self, key: str, content: bytes, invalid: bool) -> None:
+        with self._lock:
+            if not self._closed:
+                self._append(key, _INVALID if invalid else _STORED, content)
+
+    def close(self) -> None:
+        """Ends the storing: a result that arrives later is left out."""
+        with self._lock:
+            self._closed = True
+            self._close_pack()
+
+    @contextlib.contextmanager
+    def reading(self) -> Iterator[Callable]:
+        """Yields a function that returns the table of a key's stored result.
+
+        It returns None for a result that is not stored, and after removing a
+        damaged one. The packs it reads stay open until the context ends.
+        """
+        packs: dict[Path, BinaryIO] = {}
+
+        try:
+            yield lambda key: self._table(key, packs)
+        finally:
+            for pack in packs.values():
+                pack.close()
+
+    def _table(self, key: str, packs: dict[Path, BinaryIO]):
+        stored = self._stored.get(key)
+
+        if stored is None or stored.invalid:
+            return None
+
+        try:
+            if stored.crc is None:
+                content = stored.path.read_bytes()
+            else:
+                pack = packs.get(stored.path)
+
+                if pack is None:
+                    pack = open(stored.path, "rb", buffering=_READ_BUFFER)  # noqa: SIM115
+                    packs[stored.path] = pack
+
+                pack.seek(stored.offset)
+                content = pack.read(stored.length)
+        except FileNotFoundError:
+            return None
+
+        if stored.crc in (None, zlib.crc32(content)):
+            table = _parsed(content)
+
+            if table is not None:
+                return table
+
+        if stored.crc is None:
+            stored.path.unlink()
+            del self._stored[key]
+        else:
+            with self._lock:
+                self._append(key, _DROPPED)
+                self._close_pack()
+
+        return None
+
+    def _append(self, key: str, kind: int, content: bytes = b"") -> None:
+        crc = zlib.crc32(content)
+        result = _HEAD.pack(_MARK, key.encode(), kind, len(content), crc) + content
+
+        if self._size is None or (
+            self._size and self._size + len(result) > _PACK_BYTES
+        ):
+            self._close_pack()
+            self._number += 1
+            self._size = 0
+
+        if self._pack is None:
+            self._path = self._directory / PACK_NAME.format(self._number)
+            self._pack = open(self._path, "ab")  # noqa: SIM115
+
+        self._pack.write(result)
+        self._pack.flush()
+        start = self._size + _HEAD.size
+        self._size += len(result)
+
+        if kind == _DROPPED:
+            self._stored.pop(key, None)
+        else:
+            self._stored[key] = _Stored(
+                self._path, start, len(content), crc, kind == _INVALID
+            )
+
+    def _close_pack(self) -> None:
+        pack, self._pack = self._pack, None
+
+        if pack is not None:
+            with contextlib.suppress(OSError):
+                pack.close()
 
 
 def _manifest_in(directory: Path) -> dict | None:
@@ -205,7 +421,7 @@ class ResumeJournal:
         self._directory = directory
         self._fingerprint = fingerprint
         self._others = directory.with_name(OTHER_SETTINGS_DIRNAME)
-        self._results_dir = directory / RESULTS_DIRNAME
+        self._results = _Results(directory)
         self._manifest_path = directory / MANIFEST_FILENAME
         self._metadata_written = False
         self._keys: dict[str, str] = {}
@@ -215,7 +431,8 @@ class ResumeJournal:
         """Open the journal for ``output_dir``, resuming or starting fresh.
 
         Raises:
-            OSError: If the journal of other settings cannot be moved or removed.
+            OSError: If the journal of other settings cannot be moved or removed,
+                or the stored results cannot be read.
         """
         directory = Path(output_dir) / JOURNAL_DIRNAME
         fingerprint = compute_fingerprint(params)
@@ -236,7 +453,8 @@ class ResumeJournal:
                 "metadata": None,
             }
 
-        journal._results_dir.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(parents=True, exist_ok=True)
+        journal._results.read()
         journal._metadata_written = manifest.get("metadata") is not None
 
         if manifest.get("n_files_total") != n_files_total:
@@ -257,11 +475,8 @@ class ResumeJournal:
         try:
             with open(directory / MANIFEST_FILENAME, encoding="utf-8") as f:
                 manifest = json.load(f)
-            n_completed = sum(
-                1
-                for p in (directory / RESULTS_DIRNAME).iterdir()
-                if p.name.endswith(COMPLETED_SUFFIX)
-            )
+
+            n_completed = len(_stored_in(directory)[0])
         except (OSError, ValueError):
             return None
 
@@ -273,22 +488,18 @@ class ResumeJournal:
 
     def completed_subset(self, files: Iterable) -> set[Path]:
         """Return the subset of ``files`` that already have a stored result."""
-        stored = self._stored_names()
-
         return {
             Path(file)
             for file in files
-            if not stored.isdisjoint(
-                (self._key(file) + COMPLETED_SUFFIX, self._key(file) + INVALID_SUFFIX)
-            )
+            if self._results.get(self._key(file)) is not None
         }
 
     def invalid_subset(self, files: Iterable) -> set[Path]:
         """Return the subset of ``files`` stored as unprocessable."""
-        stored = self._stored_names()
-
         return {
-            Path(file) for file in files if self._key(file) + INVALID_SUFFIX in stored
+            Path(file)
+            for file in files
+            if (stored := self._results.get(self._key(file))) and stored.invalid
         }
 
     def on_file_complete(self, result) -> None:
@@ -306,17 +517,21 @@ class ResumeJournal:
                     df[col] = df[col].astype("float32")
 
             invalid = len(result.unprocessable_inputs) > 0
-            key = self._key(file_path)
-            suffix = INVALID_SUFFIX if invalid else COMPLETED_SUFFIX
+            content = io.BytesIO()
 
-            tmp_path = self._results_dir / (key + ".tmp")
-            df.to_parquet(tmp_path, index=False)
-            replace_file(tmp_path, self._results_dir / (key + suffix))
+            if not invalid:
+                df.to_parquet(content, index=False)
+
+            self._results.store(self._key(file_path), content.getvalue(), invalid)
         except Exception as e:
             raise RuntimeError(
                 f"The result of {file_path} could not be stored in "
-                f"{self._results_dir}: {e}"
+                f"{self._directory}: {e}"
             ) from e
+
+    def close(self) -> None:
+        """Ends the storing of results, which leaves no file of the journal open."""
+        self._results.close()
 
     def detections(
         self, files: Iterable, rows_per_piece: int, files_per_piece: int | None = None
@@ -333,44 +548,50 @@ class ResumeJournal:
                 results of some files are missing or damaged. Damaged results are
                 removed, so the next run analyzes their files again.
         """
-        stored = self._stored_names()
-        tables = []
-        piece = []
-        n_rows = 0
+        files = iter(files)
         lost = []
+        complete = False
 
-        for file in files:
-            path = self._results_dir / (self._key(file) + COMPLETED_SUFFIX)
-            table = _stored_table(path) if path.name in stored else None
+        while not complete:
+            tables = []
+            piece = []
+            n_rows = 0
 
-            if table is None:
-                lost.append(file)
+            # No pack is open while the caller writes the piece.
+            with self._results.reading() as table_of:
+                for file in files:
+                    table = table_of(self._key(file))
 
-            # After a loss the rest is only read to find every damaged result.
+                    if table is None:
+                        lost.append(file)
+
+                    # After a loss the rest is only read to find every damaged
+                    # result.
+                    if lost:
+                        continue
+
+                    piece.append(file)
+
+                    if table.num_rows:
+                        tables.append(table)
+                        n_rows += table.num_rows
+
+                    if n_rows >= rows_per_piece or len(piece) == files_per_piece:
+                        break
+                else:
+                    complete = True
+
             if lost:
-                continue
+                raise RuntimeError(
+                    f"The stored results of {len(lost)} audio files are missing or "
+                    f"damaged in {self._directory}, the first of them those of "
+                    f"{lost[0]}. The result files were not finished. Run the "
+                    "analysis again: it continues with the stored results and "
+                    "analyzes these files again."
+                )
 
-            piece.append(file)
-
-            if table.num_rows:
-                tables.append(table)
-                n_rows += table.num_rows
-
-            if n_rows >= rows_per_piece or len(piece) == files_per_piece:
+            if piece:
                 yield _as_dataframe(tables), piece
-                tables, piece, n_rows = [], [], 0
-
-        if lost:
-            raise RuntimeError(
-                f"The stored results of {len(lost)} audio files are missing or "
-                f"damaged in {self._results_dir}, the first of them those of "
-                f"{lost[0]}. The result files were not finished. Run the analysis "
-                "again: it continues with the stored results and analyzes these "
-                "files again."
-            )
-
-        if piece:
-            yield _as_dataframe(tables), piece
 
     def metadata(self) -> RunMetadata | None:
         manifest = self._read_manifest()
@@ -382,12 +603,13 @@ class ResumeJournal:
 
     def finalize(self) -> None:
         """Delete the journal after a successful run, and those of other settings."""
+        self.close()
         shutil.rmtree(self._directory, ignore_errors=True)
         shutil.rmtree(self._others, ignore_errors=True)
 
     def _set_aside(self, manifest: dict | None, params: dict) -> None:
         """Clears the journal directory of what an analysis with other settings left."""
-        n_files = sum(name.endswith(COMPLETED_SUFFIX) for name in self._stored_names())
+        n_files = len(_stored_in(self._directory)[0])
         theirs = manifest.get("fingerprint") if manifest else None
 
         if n_files and isinstance(theirs, str) and _FINGERPRINT.fullmatch(theirs):
@@ -445,14 +667,6 @@ class ResumeJournal:
             key = self._keys[path] = _file_key(path)
 
         return key
-
-    def _stored_names(self) -> set[str]:
-        """The names of the stored results, without those a crash left empty."""
-        try:
-            with os.scandir(self._results_dir) as entries:
-                return {entry.name for entry in entries if entry.stat().st_size > 0}
-        except OSError:
-            return set()
 
     def _ensure_metadata(self, result) -> None:
         if self._metadata_written:
