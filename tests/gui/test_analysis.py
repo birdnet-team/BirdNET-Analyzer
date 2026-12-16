@@ -179,6 +179,7 @@ def test_an_analysis_that_cannot_continue_the_interrupted_one_shows_what_differs
         then = {"audio_input": "a", "min_conf": 0.25, "lat": None}
         now = {"audio_input": "b", "min_conf": 0.5, "lat": 50.8}
         ResumeJournal.open(tmp_path, then, 1)
+        (tmp_path / JOURNAL_DIRNAME / "results").mkdir(exist_ok=True)
         (tmp_path / JOURNAL_DIRNAME / "results" / "a.parquet").write_bytes(b"stored")
         ResumeJournal.open(tmp_path, now, 1)
 

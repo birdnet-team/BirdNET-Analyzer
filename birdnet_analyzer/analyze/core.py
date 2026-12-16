@@ -77,7 +77,7 @@ _TEXT_OPTIONS = {
 
 # A detection takes about 0.8 KB while a selection table is built from it.
 _ROWS_PER_PIECE = 100_000
-# The results of 80 to 150 audio files are written in a second.
+# About 160 audio files a second get a result table of their own.
 _FILES_PER_PIECE = 500
 
 
@@ -362,32 +362,36 @@ def analyze(
     predictions = None
 
     if inference_input:
-        predictions = run_inference(
-            inference_input,
-            model=model,
-            top_k=top_n,
-            batch_size=batch_size,
-            prefetch_ratio=3,
-            overlap_duration_s=overlap,
-            bandpass_fmin=fmin,
-            bandpass_fmax=fmax,
-            sigmoid_sensitivity=sensitivity,
-            speed=audio_speed,
-            min_confidence=min_conf,
-            custom_species_list=slist,
-            species_min_conf=min_confs,
-            label_language=locale,
-            classifier=classifier,
-            cc_species_list=cc_species_list,
-            version=birdnet,
-            strict_species_list=strict_species_list,
-            callback=on_update,
-            n_workers=n_workers,
-            n_producers=n_producers,
-            device=device,
-            on_file_complete=journal.on_file_complete if journal else None,
-            keep_result=journal is None,
-        )
+        try:
+            predictions = run_inference(
+                inference_input,
+                model=model,
+                top_k=top_n,
+                batch_size=batch_size,
+                prefetch_ratio=3,
+                overlap_duration_s=overlap,
+                bandpass_fmin=fmin,
+                bandpass_fmax=fmax,
+                sigmoid_sensitivity=sensitivity,
+                speed=audio_speed,
+                min_confidence=min_conf,
+                custom_species_list=slist,
+                species_min_conf=min_confs,
+                label_language=locale,
+                classifier=classifier,
+                cc_species_list=cc_species_list,
+                version=birdnet,
+                strict_species_list=strict_species_list,
+                callback=on_update,
+                n_workers=n_workers,
+                n_producers=n_producers,
+                device=device,
+                on_file_complete=journal.on_file_complete if journal else None,
+                keep_result=journal is None,
+            )
+        finally:
+            if journal is not None:
+                journal.close()
 
     if _return_only:
         return predictions

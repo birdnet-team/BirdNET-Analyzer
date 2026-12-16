@@ -81,16 +81,23 @@ directory contains:
 * ``manifest.json`` — the parameter fingerprint (a hash over the detection-relevant
   settings), a human-readable snapshot of those settings, the total file count, and
   the model metadata needed to write outputs when a resume finds no work left.
-* ``results/<key>.parquet`` — one file per completed input file, holding that file's
-  detections. ``<key>`` hashes the input path plus its size and modification time.
-  Files the inference library reported as unprocessable are stored with an
-  ``.invalid.parquet`` suffix so a resume does not retry them.
+* ``results-<number>.pack`` — the detections of the completed input files, one
+  result appended after the other. Each result begins with the key of its input file,
+  which hashes the path plus its size and modification time, and with the length and
+  a checksum of the detections that follow. Files the inference library reported as
+  unprocessable are stored without detections, so a resume does not retry them. A
+  pack that reaches 1 GiB is followed by the next one.
+* ``results/<key>.parquet`` — where version 3.0.0 stored the detections, one file
+  per input file. An analysis that 3.0.0 left unfinished continues with them, and its
+  new results go to a pack.
 
 While an analysis runs, the ``birdnet`` library invokes an ``on_file_complete``
-callback after each finished file, off the inference hot path. The callback writes
-the file's detections to a temporary name and moves it into place atomically, so a
-result file's presence *is* the "this file is done" marker — a crash can never leave
-a half-written result that a resume would trust. If a result cannot be stored (a
+callback after each finished file, off the inference hot path. The callback appends
+the file's detections to the current pack. A result counts as stored once all of it
+is in the pack: one that a crash cut off is left out, and the results that follow go
+to a new pack, so a resume never trusts a half-written result. One file for the
+results of many input files keeps the journal quick where every new file costs time,
+as on network drives and under a virus scanner. If a result cannot be stored (a
 full disk, say), the callback raises and the analysis stops with an error that names
 the file and the cause: the outputs are written from the journal, so a result that is
 not stored would be missing from them. What is stored stays, and the next run
@@ -109,8 +116,10 @@ less than a whole file, so the memory this takes does not grow with the number o
 files. Outputs that accumulate offsets across files, like the combined Raven table,
 come out exactly as they would from an uninterrupted run. Each output is written
 under a temporary name and renamed when it is complete. A stored result that
-cannot be read is removed and the run ends with an error; the next run analyzes its
-file again. Once the outputs are written, the journal is deleted.
+does not fit its checksum or holds no table is taken back and the run ends with an
+error; the next run analyzes its file again. A pack that cannot be opened ends the
+run before the inference starts, because its results are not lost. Once the outputs
+are written, the journal is deleted.
 
 The GUI builds on the same mechanism: **Pause** cancels the running inference
 session while leaving the journal in place, and selecting the input/output folders
