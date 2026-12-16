@@ -1,13 +1,17 @@
+from unittest.mock import patch
+
 import pytest
 
 gr = pytest.importorskip("gradio")
 
 import birdnet_analyzer.config as cfg  # noqa: E402
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
+from birdnet_analyzer.analyze.core import analyze  # noqa: E402
 from birdnet_analyzer.analyze.resume import ResumeJournal  # noqa: E402
 from birdnet_analyzer.gui import multi_file, species, train  # noqa: E402
 from birdnet_analyzer.gui import state as gs  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
+from tests.analyze.test_resume import FakeResult, detection_rows  # noqa: E402
 
 
 def _touch(folder, *names):
@@ -89,7 +93,10 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     _touch(folder, *present)
 
     if settings.get("paused"):
-        ResumeJournal.open(folder, {}, n_files_total=2)
+        recording = recordings / "a.wav"
+        ResumeJournal.open(folder, {}, n_files_total=2).on_file_complete(
+            FakeResult([recording], detection_rows(recording))
+        )
 
     picked = not settings.get("unpicked")
     notice = multi_file.earlier_results_notice(
@@ -104,6 +111,28 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     else:
         warns = key != "multi-tab-earlier-results-kept"
         assert notice == (_text(key, folder=folder), warns)
+
+
+def test_an_analysis_that_failed_before_its_first_recording_was_not_paused(tmp_path):
+    recordings, output = tmp_path / "recordings", tmp_path / "results"
+    _touch(recordings, "a.wav", "b.wav")
+    _touch(output, cfg.OUTPUT_RAVEN_FILENAME)
+
+    unusable = ValueError("None of the 2 species in the list are in the model")
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", side_effect=unusable),
+        pytest.raises(ValueError, match="None of the 2 species"),
+    ):
+        analyze(str(recordings), str(output))
+
+    status, button = multi_file.refresh_resume_status(str(recordings), str(output))
+
+    assert not status["visible"]
+    assert button["value"] == loc.localize("analyze-start-button-label")
+    assert multi_file.earlier_results_notice(
+        str(recordings), str(output), ["table"], False
+    ) == (_text("multi-tab-earlier-results-replaced", folder=output), True)
 
 
 _REPLACED = ["CustomClassifier.tflite", "CustomClassifier_Labels.txt"]

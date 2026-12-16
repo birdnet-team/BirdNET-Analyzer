@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 from typing import TYPE_CHECKING
 
@@ -16,6 +17,12 @@ if TYPE_CHECKING:
 
 # Set on pause so the birdnet cancellation error can be told from a real failure.
 _PAUSE_REQUESTED = threading.Event()
+# The folders batch analyses write to while they run.
+_RUNNING_IN: set[str] = set()
+
+
+def _folder_key(folder: str) -> str:
+    return os.path.normcase(os.path.abspath(folder))
 
 
 def _output_type_map():
@@ -79,6 +86,8 @@ def run_batch_analysis(
 
     _PAUSE_REQUESTED.clear()
     written: list[WrittenResults] = []
+    running = _folder_key(output_path or input_dir)
+    _RUNNING_IN.add(running)
 
     try:
         with unreadable_files_collected() as skipped_files:
@@ -123,6 +132,8 @@ def run_batch_analysis(
             return gr.update(visible=False), *gu.RunSummary.hidden()
 
         raise
+    finally:
+        _RUNNING_IN.discard(running)
 
     listed = gr.update(
         value=skipped_files,
@@ -163,19 +174,31 @@ def _written_text(written: WrittenResults) -> str:
     )
 
 
+def _paused_in(folder: str):
+    """The progress of the analysis paused in ``folder``, if one stored a result.
+
+    The record of a run that ended before its first result holds nothing to
+    continue with.
+    """
+    from birdnet_analyzer.analyze.resume import ResumeJournal
+
+    progress = ResumeJournal.inspect(folder)
+
+    return progress if progress and progress.n_completed else None
+
+
 def earlier_results_notice(input_dir, output_dir, output_types, split_tables):
     """The notice of the result files of an earlier analysis that an analysis with
     these settings would replace or write its own beside.
 
-    None while an analysis is paused there: beside its status, the notice would read
-    as if that analysis started over.
+    None while an analysis runs or is paused there: beside its progress or status,
+    the notice would read as if that analysis started over.
     """
     from birdnet_analyzer.analyze.core import earlier_results
-    from birdnet_analyzer.analyze.resume import ResumeJournal
 
     folder = output_dir or input_dir
 
-    if not folder or ResumeJournal.inspect(folder):
+    if not folder or _folder_key(folder) in _RUNNING_IN or _paused_in(folder):
         return None
 
     found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
@@ -218,11 +241,9 @@ def refresh_resume_status(input_dir, output_dir):
     Returns updates for the resume-status markdown and the start button, whose
     label switches to "continue" when an interrupted analysis is found.
     """
-    from birdnet_analyzer.analyze.resume import ResumeJournal
-
     # analyze() writes to the input directory when no output is selected.
     target_dir = output_dir or input_dir
-    progress = ResumeJournal.inspect(target_dir) if target_dir else None
+    progress = _paused_in(target_dir) if target_dir else None
 
     if progress is None:
         return (
