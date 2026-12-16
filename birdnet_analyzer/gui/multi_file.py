@@ -173,10 +173,14 @@ def earlier_results_notice(input_dir, output_dir, output_types, split_tables):
     from birdnet_analyzer.analyze.core import earlier_results
     from birdnet_analyzer.analyze.resume import ResumeJournal
 
-    found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
     folder = output_dir or input_dir
 
-    if not (found.replaced or found.kept) or ResumeJournal.inspect(folder):
+    if not folder or ResumeJournal.inspect(folder):
+        return None
+
+    found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
+
+    if not (found.replaced or found.kept):
         return None
 
     if found.replaced and found.kept:

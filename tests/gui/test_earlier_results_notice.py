@@ -57,6 +57,7 @@ def _text(key, **fields):
         ),
         (["d1/x.BirdNET.selection.table.txt"], {}, "multi-tab-earlier-results-kept"),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"beside": True, "vanished": True}, None),
+        ([cfg.OUTPUT_RAVEN_FILENAME], {"unpicked": True}, None),
     ],
     ids=[
         "unrelated files",
@@ -70,6 +71,7 @@ def _text(key, **fields):
         "one table per recording of another type",
         "tables per recording in a subfolder",
         "beside recordings that are gone",
+        "no folder picked yet",
     ],
 )
 def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
@@ -89,9 +91,10 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     if settings.get("paused"):
         ResumeJournal.open(folder, {}, n_files_total=2)
 
+    picked = not settings.get("unpicked")
     notice = multi_file.earlier_results_notice(
-        str(recordings),
-        None if settings.get("beside") else str(output),
+        str(recordings) if picked else None,
+        str(output) if picked and not settings.get("beside") else None,
         ["table"],
         settings.get("split_tables", False),
     )
