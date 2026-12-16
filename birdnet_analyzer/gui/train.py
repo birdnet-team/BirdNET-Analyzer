@@ -701,7 +701,7 @@ def build_train_tab() -> None:
                 elem_classes="path-textbox",
             )
 
-        refusal_note = gr.Markdown(visible=False, elem_classes="training-refusal")
+        refusal_note = gu.notice_box(gu.Notice.STOP, "training-refusal", visible=False)
         directory_input = _class_table()
 
         with gr.Group(), gr.Row(equal_height=True):

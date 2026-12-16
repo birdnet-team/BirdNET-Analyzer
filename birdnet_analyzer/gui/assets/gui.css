@@ -213,31 +213,36 @@ audio.standard-player {
     resize: none;
 }
 
+/* The dark fills differ from the page by a CIEDE2000 of about 20. */
 .dark {
-    --notice-background-fill: #45171a;
+    --stop-notice-background-fill: #45171a;
+    --warning-notice-background-fill: #40330f;
+    --warning-notice-border-color: var(--color-yellow-500);
     --info-notice-background-fill: #12305e;
     --info-notice-border-color: var(--secondary-500);
 }
 
-.block.model-facts-warning,
-.block.training-refusal,
-.block.species-list-notice,
-.block.earlier-results-warning {
-    background: var(--notice-background-fill, var(--error-background-fill));
-    border: 1px solid var(--error-border-color);
+.block.stop-notice,
+.block.warning-notice,
+.block.info-notice {
     border-radius: var(--notice-radius);
     padding: var(--spacing-lg) var(--spacing-xl);
 }
 
-.block.model-facts-warning .prose {
-    color: var(--error-text-color);
+.block.stop-notice {
+    background: var(--stop-notice-background-fill, var(--error-background-fill));
+    border: 1px solid var(--error-border-color);
+}
+
+/* The yellow of gradio's warning toasts. */
+.block.warning-notice {
+    background: var(--warning-notice-background-fill, var(--color-yellow-50));
+    border: 1px solid var(--warning-notice-border-color, var(--color-yellow-700));
 }
 
 .block.info-notice {
     background: var(--info-notice-background-fill, var(--secondary-50));
     border: 1px solid var(--info-notice-border-color, var(--secondary-700));
-    border-radius: var(--notice-radius);
-    padding: var(--spacing-lg) var(--spacing-xl);
 }
 
 .block.run-summary .md code,

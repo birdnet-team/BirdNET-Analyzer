@@ -13,6 +13,7 @@ from abc import ABCMeta
 from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
+from enum import StrEnum
 from html import escape
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, get_args
 from urllib.parse import urlencode, urlsplit
@@ -556,6 +557,28 @@ def _open_run_folder(folder: str | None) -> None:
         _open_directory(folder)
 
 
+class Notice(StrEnum):
+    """The kinds of message box, each with one look in ``gui.css``."""
+
+    STOP = "stop-notice"
+    """The run will not start, or the thing cannot be used."""
+    WARNING = "warning-notice"
+    """The run starts, but something is replaced, skipped or ignored."""
+    INFO = "info-notice"
+
+
+def notice_box(kind: Notice, *elem_classes: str, **kwargs) -> gr.Markdown:
+    """A message box; ``elem_classes`` name the message, ``kind`` gives its look."""
+    return gr.Markdown(elem_classes=[*elem_classes, kind.value], **kwargs)
+
+
+def notice_update(kind: Notice, text: str, *elem_classes: str) -> dict:
+    """Shows ``text`` in a box built by :func:`notice_box` with these classes."""
+    return gr.update(
+        value=text, visible=bool(text), elem_classes=[*elem_classes, kind.value]
+    )
+
+
 class RunSummary:
     """The line that stays after a run to say what it did and where it wrote, with a
     button that opens that folder."""
@@ -564,9 +587,7 @@ class RunSummary:
         self.folder = gr.State()
 
         with gr.Row(visible=False) as self.row:
-            self.line = gr.Markdown(
-                elem_classes=["info-notice", "run-summary"], scale=4
-            )
+            self.line = notice_box(Notice.INFO, "run-summary", scale=4)
             button = gr.Button(
                 loc.localize("result-folder-open-button"), scale=0, min_width=160
             )
@@ -595,9 +616,6 @@ class EarlierResultsNotice:
     next pick or change, so that it does not read as a complaint about that run.
     """
 
-    _WARNING = ("earlier-results", "earlier-results-warning")
-    _INFO = ("earlier-results", "info-notice")
-
     def __init__(
         self,
         state: TabState,
@@ -618,7 +636,7 @@ class EarlierResultsNotice:
         self._notice_of = notice_of
         self._folders = folders
         self._named_by = named_by
-        self.box = gr.Markdown(visible=False, elem_classes=list(self._WARNING))
+        self.box = notice_box(Notice.WARNING, "earlier-results", visible=False)
         self._held = gr.State(False)
 
     def _shown(self, folders, **values) -> dict:
@@ -634,9 +652,10 @@ class EarlierResultsNotice:
             return gr.update(visible=False)
 
         text, warns = notice
-        classes = self._WARNING if warns else self._INFO
 
-        return gr.update(value=text, visible=True, elem_classes=list(classes))
+        return notice_update(
+            Notice.WARNING if warns else Notice.INFO, text, "earlier-results"
+        )
 
     def wire(
         self,
@@ -2396,10 +2415,11 @@ def model_selection(
                 for caption, value in facts or [("", "")] * _FACT_COUNT
             ]
 
-        facts_warning = gr.Markdown(
-            warning or "",
+        facts_warning = notice_box(
+            Notice.STOP,
+            "model-facts-warning",
+            value=warning or "",
             visible=warning is not None,
-            elem_classes="model-facts-warning",
         )
         note_lines = [
             _download_note_md(download_note(*_model_choice_files(selected_model))),
@@ -2591,6 +2611,7 @@ def _unknown_species(
 
 class _ListPreview(NamedTuple):
     notice: str
+    refused: bool
     summary: str
     rows: list[list[str]]
 
@@ -2611,6 +2632,7 @@ def _species_list_preview(
     total = len(requested)
     skipped = sum(name in unknown for name in requested)
     notice = summary = ""
+    refused = False
 
     if not total:
         notice = loc.localize("species-list-empty-warning")
@@ -2622,6 +2644,7 @@ def _species_list_preview(
 
         prefix = loc.localize("species-list-refusal-prefix")
         notice = f"**{prefix}** {loc.localize(key).format(total=total)}"
+        refused = True
     elif skipped:
         notice = loc.localize("species-list-unmatched-warning").format(
             count=skipped, total=total
@@ -2636,16 +2659,20 @@ def _species_list_preview(
     else:
         summary = loc.localize("species-list-summary-all-known").format(total=total)
 
-    return _ListPreview(notice, summary, rows)
+    return _ListPreview(notice, refused, summary, rows)
 
 
 def _preview_updates(preview: _ListPreview | None) -> list[dict]:
     """One update per component of the species list preview."""
     if preview is None:
-        preview = _ListPreview("", "", [])
+        preview = _ListPreview("", False, "", [])
 
     return [
-        _note_update(preview.notice),
+        notice_update(
+            Notice.STOP if preview.refused else Notice.WARNING,
+            preview.notice,
+            "species-list-notice",
+        ),
         _note_update(preview.summary),
         gr.update(value=preview.rows, visible=bool(preview.rows)),
     ]
@@ -2737,12 +2764,10 @@ def species_lists(
             list_notice = gr.Markdown(
                 notice["value"],
                 visible=notice["visible"],
-                elem_classes="species-list-notice",
+                elem_classes=notice["elem_classes"],
             )
-            list_summary = gr.Markdown(
-                summary["value"],
-                visible=summary["visible"],
-                elem_classes="info-notice",
+            list_summary = notice_box(
+                Notice.INFO, value=summary["value"], visible=summary["visible"]
             )
             list_df = gr.Dataframe(
                 value=table["value"],
