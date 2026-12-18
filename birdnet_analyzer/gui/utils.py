@@ -614,9 +614,10 @@ class EarlierResultsNotice:
     """The box above a start button that says what a run would do to the results of
     an earlier one where it writes.
 
-    It is worked out again after a folder pick, a change of a run setting, a failed
-    or paused run and when its tab is selected. A finished run hides it until the
-    next pick or change, so that it does not read as a complaint about that run.
+    It is worked out again after a folder pick, a change of a setting it depends on,
+    a failed or paused run and when its tab is selected. A finished run hides it until
+    the next pick or change of any run setting, so that it does not read as a
+    complaint about that run.
     """
 
     def __init__(
@@ -670,7 +671,9 @@ class EarlierResultsNotice:
         """
         Args:
             picks: The events of the folder picks.
-            others: The other inputs of the run.
+            others: The other inputs of the run. Of these, only the folders of the
+                notice work it out again on every change; each folder can mean a
+                scan.
             run_event: The event of the run.
             done_folder: The state a run that finished sets to its folder, if one
                 that returns may also have been paused or have written nothing.
@@ -698,12 +701,28 @@ class EarlierResultsNotice:
                 **listener,
             )
 
-        gr.on(
-            [component.change for component in others],
-            refresh_earlier_results,
-            inputs=self._folders,
-            **listener,
-        )
+        @gui_runtime_error_handler
+        def bring_back_earlier_results(held, *folders):
+            return refresh_earlier_results(*folders) if held else (gr.skip(), gr.skip())
+
+        folder_changes = [c.change for c in others if c in self._folders]
+        setting_changes = [c.change for c in others if c not in self._folders]
+
+        if folder_changes:
+            gr.on(
+                folder_changes,
+                refresh_earlier_results,
+                inputs=self._folders,
+                **listener,
+            )
+
+        if setting_changes:
+            gr.on(
+                setting_changes,
+                bring_back_earlier_results,
+                inputs=[self._held, *self._folders],
+                **listener,
+            )
 
         for pick in picks:
             pick.then(refresh_earlier_results, inputs=self._folders, **listener)

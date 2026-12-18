@@ -1,3 +1,6 @@
+from collections.abc import Callable
+from types import ModuleType
+from typing import NamedTuple
 from unittest.mock import patch
 
 import pytest
@@ -264,42 +267,74 @@ def _call(event, values):
     return dict(zip(event.outputs, results, strict=True))
 
 
+class _Tab(NamedTuple):
+    build: Callable
+    run: str
+    picks: set[str]
+    earlier: list[str]
+    module: ModuleType
+    notice: str
+    reads: set[str]
+    """The localization keys of the label or info of the settings the notice reads."""
+    reading_picks: frozenset[str] = frozenset()
+    """The handlers whose picked folder reaches the notice through its change."""
+
+
 TABS = {
-    "batch analysis": (
+    "batch analysis": _Tab(
         multi_file.build_multi_analysis_tab,
         "run_batch_analysis",
         {"select_directory_on_empty", "select_directory_wrapper"},
         [cfg.OUTPUT_RAVEN_FILENAME],
+        multi_file,
+        "earlier_results_notice",
+        {"multi-tab-output-radio-label", "multi-tab-split-table-checkbox-label"},
     ),
-    "training": (
+    "training": _Tab(
         train.build_train_tab,
         "train_and_show_metrics",
         {"select_classifier_directory_and_update_tb"},
         ["CustomClassifier.tflite"],
+        train,
+        "earlier_classifier_notice",
+        {
+            "training-tab-classifier-textbox-info",
+            "training-tab-output-format-radio-label",
+            "training-tab-cache-mode-radio-label",
+        },
+        frozenset({"select_training_data"}),
     ),
-    "species list": (
+    "species list": _Tab(
         species.build_species_tab,
         "run_species_list",
         {"select_directory_and_update_tb"},
         ["species_list.txt"],
+        species,
+        "earlier_list_notice",
+        {"species-tab-filename-textbox-label"},
     ),
 }
 
 
 @pytest.mark.parametrize("tab", TABS)
 def test_the_notice_follows_every_pick_change_and_run_but_not_a_finished_one(
-    appdir, tmp_path, tab
+    appdir, monkeypatch, tmp_path, tab
 ):
-    build, run_name, pick_names, earlier = TABS[tab]
-    _touch(tmp_path, *earlier)
+    spec = TABS[tab]
+    _touch(tmp_path, *spec.earlier)
+    scans = []
+    notice_of = getattr(spec.module, spec.notice)
+    monkeypatch.setattr(
+        spec.module, spec.notice, lambda *args: scans.append(args) or notice_of(*args)
+    )
 
     with gr.Blocks() as demo:
-        build()
+        spec.build()
 
     events = list(demo.fns.values())
     box = _box(demo)
-    run = next(e for e in events if _name(e) == run_name)
-    picks = [e for e in events if _name(e) in pick_names]
+    run = next(e for e in events if _name(e) == spec.run)
+    picks = [e for e in events if _name(e) in spec.picks]
     folders = {c for e in picks for c in e.outputs if isinstance(c, gr.State)}
     values = {c: getattr(c, "value", None) for c in run.inputs}
     values.update(dict.fromkeys(folders, str(tmp_path)))
@@ -330,13 +365,41 @@ def test_the_notice_follows_every_pick_change_and_run_but_not_a_finished_one(
             False
         ]
 
-    assert {_name(e) for e in picks} == pick_names
-    assert all(refreshed(_call(after(pick._id), values)) for pick in picks)
-    assert all(
-        refreshed(_call(on_change(component), values))
-        for component in run.inputs
-        if component not in folders
+    (select,) = (
+        e
+        for e in events
+        if box in e.outputs and any(trigger == "select" for _, trigger in e.targets)
     )
+    hold = next(c for c in select.inputs if c not in folders)
+    texts = {loc.localize(key) for key in spec.reads}
+    reading = {
+        c
+        for e in events
+        if _name(e) in spec.reading_picks
+        for c in e.outputs
+        if isinstance(c, gr.State)
+    }
+
+    assert {_name(e) for e in picks} == spec.picks
+    assert all(refreshed(_call(after(pick._id), values)) for pick in picks)
+
+    for component in (c for c in run.inputs if c not in folders):
+        change = on_change(component)
+        scans.clear()
+        updates = _call(change, {**values, hold: False})
+
+        described = {
+            getattr(component, "label", None),
+            getattr(component, "info", None),
+        }
+
+        if component in reading or described & texts:
+            assert refreshed(updates)
+        else:
+            assert (updates[box], scans) == (gr.skip(), [])
+
+        assert refreshed(_call(change, {**values, hold: True}))
+
     assert refreshed(_call(after(run._id, on_failure=True), values))
 
     finished = {c: str(tmp_path) for c in run.outputs if isinstance(c, gr.State)}
@@ -348,12 +411,6 @@ def test_the_notice_follows_every_pick_change_and_run_but_not_a_finished_one(
             "a paused run or one that wrote no file"
         )
 
-    (select,) = (
-        e
-        for e in events
-        if box in e.outputs and any(trigger == "select" for _, trigger in e.targets)
-    )
-    hold = next(c for c in select.inputs if c not in folders)
     assert not shown(_call(select, {**values, hold: True}))
     assert shown(_call(select, {**values, hold: False}))
     assert [v for c, v in done.items() if c is not box] == [True]

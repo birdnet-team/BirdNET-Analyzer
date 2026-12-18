@@ -776,7 +776,7 @@ _RESULT_NAMES = {os.path.normcase(name) for name, _ in _RESULT_FILES.values()}
 _RESULT_SUFFIXES = tuple(os.path.normcase(sfx) for _, sfx in _RESULT_FILES.values())
 
 
-# About 0.3 s on a local disk; the scan of a whole drive picked as output stops here.
+# The scan of a whole drive picked as output stops here.
 _SCAN_LIMIT = 1_000_000
 
 
