@@ -4,6 +4,7 @@ import logging
 import threading
 from contextlib import contextmanager
 from functools import partial
+from html import escape
 from typing import TYPE_CHECKING
 
 import gradio as gr
@@ -169,8 +170,9 @@ def run_analysis(
 
     Raises:
         gr.Error: If the custom species list, custom classifier or minimum
-            confidence per species choice has no usable file, or there is no audio to
-            analyze.
+            confidence per species choice has no usable file, the minimum confidence
+            per species file names a species the model does not have, or there is no
+            audio to analyze.
     """
     from birdnet_analyzer import model_utils
     from birdnet_analyzer.analyze import analyze, resume
@@ -186,7 +188,21 @@ def run_analysis(
         if not species_min_conf_file:
             raise gr.Error(loc.localize("segments-tab-species-min-conf-no-file-error"))
 
-        gu.read_min_confs(species_min_conf_file)
+        min_confs = gu.read_min_confs(species_min_conf_file)
+        unknown = gu.unknown_species(
+            list(min_confs), selected_model, custom_classifier_file, locale
+        )
+
+        if unknown:
+            raise gr.Error(
+                loc.localize("validation-species-min-conf-not-in-model").format(
+                    species=escape(
+                        ", ".join(name for name in min_confs if name in unknown),
+                        quote=False,
+                    )
+                )
+            )
+
         species_min_conf = species_min_conf_file
 
     locale = locale.lower()  # ty:ignore[invalid-assignment]

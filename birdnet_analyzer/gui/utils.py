@@ -2533,10 +2533,10 @@ def _model_species(
     )
 
 
-def _unknown_species(
+def unknown_species(
     requested: list[str], model_choice: str, classifier_file: str | None, locale: str
 ) -> set[str] | None:
-    """The entries the analysis will skip; None if that cannot be told."""
+    """The entries the selected model does not have; None if that cannot be told."""
     from birdnet_analyzer import model_utils
 
     try:
@@ -2563,7 +2563,7 @@ def _species_list_preview(
     """A species list as the analysis with the selected model will use it."""
     entries = _read_species_entries(file)
     requested = [name for entry in entries if (name := entry.strip())]
-    compared = _unknown_species(requested, model_choice, classifier_file, locale)
+    compared = unknown_species(requested, model_choice, classifier_file, locale)
     unknown = compared or set()
     note = f"⚠️ {loc.localize('species-list-note-unknown')}"
     rows = sorted(

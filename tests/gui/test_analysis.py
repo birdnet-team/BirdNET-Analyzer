@@ -134,12 +134,21 @@ def test_the_minimum_confidences_per_species_apply_only_when_checked_without_top
                 line=1, text="Turdus merula 0.7"
             ),
         ),
+        (
+            "Cardinalis cardinalis,0.1\nTurdus merula,0.7\n",
+            loc.localize("validation-species-min-conf-not-in-model").format(
+                species="Turdus merula"
+            ),
+        ),
     ],
 )
 def test_a_checked_minimum_confidence_per_species_needs_a_usable_file(
     monkeypatch, tmp_path, content, message
 ):
     file = tmp_path / "min_confs.csv"
+    (tmp_path / "Classifier_Labels.txt").write_text(
+        "Cardinalis cardinalis_Northern Cardinal\n", encoding="utf-8"
+    )
 
     if content is not None:
         file.write_text(content, encoding="utf-8")
@@ -147,6 +156,8 @@ def test_a_checked_minimum_confidence_per_species_needs_a_usable_file(
     with pytest.raises(gr.Error) as error:
         analyze_with(
             monkeypatch,
+            selected_model=gu.CUSTOM_CLASSIFIER,
+            custom_classifier_file=str(tmp_path / "Classifier.tflite"),
             use_species_min_conf=True,
             species_min_conf_file=str(file) if content is not None else "",
         )

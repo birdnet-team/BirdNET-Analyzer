@@ -643,6 +643,7 @@
     "validation-percentage": "Please enter a percentage of detections from 1 to 100.",
     "validation-percentage-in-balanced-mode": "A percentage can't be used in the balanced collection mode. Choose a maximum number or another collection mode.",
     "validation-segment-length": "Please enter a segment length of at least 0.1 seconds.",
+    "validation-species-min-conf-not-in-model": "These species of the file with the minimum confidence per species are not in the selected model: {species}. Name a species by its scientific name or by its common name.",
     "validation-threads": "Please enter a whole number of at least 1 as the number of threads.",
     "validation-too-few-files-to-validate": "Too few files to validate on. At least one class needs two or more files, and a classifier for a single class also needs two or more non-event files."
 }

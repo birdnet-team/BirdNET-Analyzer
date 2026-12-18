@@ -9,8 +9,6 @@ import birdnet_analyzer.gui.utils as gu
 from birdnet_analyzer.gui.state import TabState
 from birdnet_analyzer.segments.core import segments
 
-SPECIES_MIN_CONF_FILE_KEY = "species_min_conf_file"
-
 
 def _listing(names) -> str:
     return escape(", ".join(names), quote=False)
@@ -420,7 +418,7 @@ def build_segments_tab() -> None:
                 label=loc.localize("segments-tab-species-min-conf-checkbox-label"),
                 info=loc.localize("segments-tab-species-min-conf-checkbox-info"),
             )
-            min_conf_file = state.get_file(SPECIES_MIN_CONF_FILE_KEY)
+            min_conf_file = state.get_file(gu.SPECIES_MIN_CONF_FILE_KEY)
             min_conf_rows = _show_min_confs(min_conf_file, None)
 
             with gr.Column(visible=per_species_checkbox.value) as min_conf_column:
@@ -657,7 +655,7 @@ def build_segments_tab() -> None:
 
                 raise gr.Error(_conflict_text(entries, species))
 
-            state.remember({SPECIES_MIN_CONF_FILE_KEY: file})
+            state.remember({gu.SPECIES_MIN_CONF_FILE_KEY: file})
 
             return file, file
 
