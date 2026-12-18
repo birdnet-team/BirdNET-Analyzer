@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 _PAUSE_REQUESTED = threading.Event()
 # The folders batch analyses write to while they run.
 _RUNNING_IN: set[str] = set()
+_SAVE_PARAMS = True
 
 
 def _folder_key(folder: str) -> str:
@@ -119,7 +120,7 @@ def run_batch_analysis(
                 locale=locale or MODEL_LANGUAGE_EN_US,
                 batch_size=batch_size if batch_size and batch_size > 0 else 1,
                 input_dir=input_dir,
-                save_params=True,
+                save_params=_SAVE_PARAMS,
                 progress=progress,
                 n_producers=producers_number,
                 n_workers=None if workers_auto else workers_number,
@@ -205,21 +206,28 @@ def earlier_results_notice(input_dir, output_dir, output_types, split_tables):
     if not folder or _folder_key(folder) in _RUNNING_IN or _paused_in(folder):
         return None
 
-    found = earlier_results(input_dir, output_dir, output_types or [], split_tables)
-
-    if not (found.replaced or found.kept):
-        return None
+    found = earlier_results(
+        input_dir, output_dir, output_types or [], split_tables, _SAVE_PARAMS
+    )
 
     if found.replaced and found.kept:
         key = "multi-tab-earlier-results-partly-replaced"
     elif found.replaced:
         key = "multi-tab-earlier-results-replaced"
-    else:
+    elif found.kept and found.settings:
+        key = "multi-tab-earlier-results-settings-replaced"
+    elif found.kept:
         key = "multi-tab-earlier-results-kept"
+    else:
+        return None
+
+    file = os.path.basename(found.settings[0]) if found.settings else ""
 
     return (
-        loc.localize(key).format(folder=gu.markdown_path(folder)),
-        bool(found.replaced),
+        loc.localize(key).format(
+            folder=gu.markdown_path(folder), file=gu.markdown_path(file)
+        ),
+        bool(found.replaced or found.settings),
     )
 
 

@@ -41,6 +41,11 @@ def _text(key, **fields):
             ("partly-replaced", gu.Notice.WARNING),
         ),
         ([cfg.OUTPUT_CSV_FILENAME], {}, ("kept", gu.Notice.INFO)),
+        (
+            [cfg.OUTPUT_CSV_FILENAME, cfg.ANALYSIS_PARAMS_FILENAME],
+            {},
+            ("settings-replaced", gu.Notice.WARNING),
+        ),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"paused": True}, None),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"beside": True, "vanished": True}, None),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"unpicked": True}, None),
@@ -50,6 +55,7 @@ def _text(key, **fields):
         "replaced",
         "partly replaced",
         "mixed",
+        "mixed, with the settings file of the earlier analysis",
         "an analysis paused there",
         "beside recordings that are gone",
         "no folder picked yet",
@@ -108,7 +114,9 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
     else:
         key, kind = expected
         assert shown["value"] == _text(
-            f"multi-tab-earlier-results-{key}", folder=folder
+            f"multi-tab-earlier-results-{key}",
+            folder=folder,
+            file=cfg.ANALYSIS_PARAMS_FILENAME,
         )
         assert kind in shown["elem_classes"]
 

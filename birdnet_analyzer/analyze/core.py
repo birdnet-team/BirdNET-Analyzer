@@ -476,7 +476,7 @@ def analyze(
 
     if save_params:
         save_params_file(
-            Path(output) / cfg.ANALYSIS_PARAMS_FILENAME,
+            _params_path(output),
             by_header(
                 ANALYSIS_PARAMS,
                 {
@@ -703,10 +703,11 @@ def _split_shorthand(input_file, input_root: Path | None) -> str:
 class EarlierResults:
     """Result files of an earlier analysis in the folder an analysis writes into and
     its subfolders: those it writes again and those of other names, which it leaves
-    beside its own."""
+    beside its own; and the settings file of an earlier analysis it writes anew."""
 
     replaced: list[str]
     kept: list[str]
+    settings: list[str]
 
 
 def earlier_results(
@@ -714,12 +715,14 @@ def earlier_results(
     output: str | None,
     rtype: RESULT_TYPES | list[RESULT_TYPES],
     split_tables: bool = False,
+    save_params: bool = False,
 ) -> EarlierResults:
     """The result files that ``analyze`` with these arguments would find in its
     output folder and its subfolders.
 
     One table per recording needs a readable ``audio_input`` to name the tables;
-    without it, nothing is found.
+    without it, nothing is found. The settings file is named only with
+    ``save_params``, as ``analyze`` takes it.
     """
     rtypes = [rtype] if isinstance(rtype, str) else rtype
 
@@ -727,7 +730,7 @@ def earlier_results(
         is_file = os.path.isfile(audio_input)
         output = os.path.dirname(audio_input) if is_file else audio_input
 
-    result = EarlierResults([], [])
+    result = EarlierResults([], [], [])
     written = output and _result_paths(audio_input, Path(output), rtypes, split_tables)
 
     if not written:
@@ -739,7 +742,14 @@ def earlier_results(
         rewritten = os.path.normcase(path) in keys
         (result.replaced if rewritten else result.kept).append(path)
 
+    if save_params and _params_path(output).is_file():
+        result.settings.append(str(_params_path(output)))
+
     return result
+
+
+def _params_path(output) -> Path:
+    return Path(output) / cfg.ANALYSIS_PARAMS_FILENAME
 
 
 def _result_paths(

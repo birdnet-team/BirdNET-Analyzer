@@ -1332,17 +1332,19 @@ def test_an_analysis_names_the_files_it_could_not_read(
 @pytest.mark.parametrize(
     ("first", "second", "named"),
     [
-        ({}, {}, "replaced"),
-        ({}, {"site": "b"}, "replaced"),
-        ({"beside": True}, {"beside": True, "min_conf": 0.5}, "replaced"),
-        ({"rtype": ["table", "csv"]}, {}, "replaced, kept"),
-        ({"rtype": "csv"}, {}, "kept"),
-        ({"split_tables": True}, {"split_tables": True}, "replaced"),
-        ({"split_tables": True}, {"split_tables": True, "site": "b"}, "kept"),
-        ({"split_tables": True}, {}, "kept"),
-        ({}, {"split_tables": True}, "kept"),
-        ({}, {"split_tables": True, "site": "c"}, "kept"),
-        ({"split_tables": True, "site": "c"}, {"site": "c"}, "kept"),
+        ({}, {}, "replaced, settings"),
+        ({}, {"site": "b"}, "replaced, settings"),
+        ({"beside": True}, {"beside": True, "min_conf": 0.5}, "replaced, settings"),
+        ({"rtype": ["table", "csv"]}, {}, "replaced, kept, settings"),
+        ({"rtype": "csv"}, {}, "kept, settings"),
+        ({"split_tables": True}, {"split_tables": True}, "replaced, settings"),
+        ({"split_tables": True}, {"split_tables": True, "site": "b"}, "kept, settings"),
+        ({"split_tables": True}, {}, "kept, settings"),
+        ({}, {"split_tables": True}, "kept, settings"),
+        ({}, {"split_tables": True, "site": "c"}, "kept, settings"),
+        ({"split_tables": True, "site": "c"}, {"site": "c"}, "kept, settings"),
+        ({"save_params": False}, {}, "replaced"),
+        ({}, {"save_params": False}, "replaced"),
     ],
     ids=[
         "same-types",
@@ -1356,6 +1358,8 @@ def test_an_analysis_names_the_files_it_could_not_read(
         "combined-then-one-table-per-recording",
         "combined-then-one-table-per-recording-in-subfolders",
         "one-table-per-recording-in-subfolders-then-combined",
+        "no-earlier-settings-file",
+        "no-settings-file-written",
     ],
 )
 @patch("birdnet_analyzer.model_utils.run_inference")
@@ -1372,12 +1376,20 @@ def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_k
     ]
     _mock_result(mock_run_inference, pd.concat(sites, ignore_index=True))
 
-    def arguments(site="a", beside=False, rtype="table", split_tables=False, **kw):
+    def arguments(
+        site="a",
+        beside=False,
+        rtype="table",
+        split_tables=False,
+        save_params=True,
+        **kw,
+    ):
         return {
             "audio_input": str(tmp_path / site),
             "output": None if beside else str(tmp_path / "out"),
             "rtype": rtype,
             "split_tables": split_tables,
+            "save_params": save_params,
         }, kw
 
     first_args, first_settings = arguments(**first)
@@ -1387,7 +1399,7 @@ def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_k
     def files():
         return {p for p in root.rglob("*") if p.is_file() and p.suffix != ".wav"}
 
-    analyze(**first_args, **first_settings, save_params=True)
+    analyze(**first_args, **first_settings)
     (root / "notes.txt").touch()
 
     for path in files():
@@ -1395,13 +1407,14 @@ def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_k
 
     marked = files()
     found = earlier_results(**second_args)
-    analyze(**second_args, **second_settings, save_params=True)
+    analyze(**second_args, **second_settings)
 
     untouched = {p for p in marked if p.is_file() and p.read_bytes() == earlier}
-    assert {Path(p) for p in found.replaced} == (
-        marked - untouched - {root / cfg.ANALYSIS_PARAMS_FILENAME}
-    )
-    assert {Path(p) for p in found.kept} == untouched - {root / "notes.txt"}
+    assert {Path(p) for p in found.replaced + found.settings} == marked - untouched
+    assert {Path(p) for p in found.kept} == untouched - {
+        root / "notes.txt",
+        root / cfg.ANALYSIS_PARAMS_FILENAME,
+    }
     assert named == ", ".join(name for name, paths in vars(found).items() if paths)
 
 
