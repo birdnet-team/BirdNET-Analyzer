@@ -359,6 +359,11 @@ def load_analysis_params(path: str) -> dict[str, Any]:
     if "top_n" not in kwargs and "min_conf" in kwargs:
         values["confidence_slider"] = kwargs["min_conf"]
 
+    values["species_min_conf_checkbox"] = "species_min_conf" in kwargs
+
+    if "species_min_conf" in kwargs:
+        values[gu.SPECIES_MIN_CONF_FILE_KEY] = kwargs["species_min_conf"]
+
     values["yearlong_checkbox"] = "week" not in kwargs
 
     if "slist" in kwargs:

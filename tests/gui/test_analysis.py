@@ -106,6 +106,66 @@ def test_the_species_list_choice_decides_which_list_the_analysis_uses(
 
 
 @pytest.mark.parametrize(
+    ("checked", "use_top_n", "used"),
+    [(False, False, False), (True, False, True), (True, True, False)],
+)
+def test_the_minimum_confidences_per_species_apply_only_when_checked_without_top_n(
+    monkeypatch, tmp_path, checked, use_top_n, used
+):
+    file = tmp_path / "min_confs.csv"
+    file.write_text("Turdus merula,0.7\n", encoding="utf-8")
+    seen = analyze_with(
+        monkeypatch,
+        use_top_n=use_top_n,
+        use_species_min_conf=checked,
+        species_min_conf_file=str(file),
+    )
+
+    assert seen["species_min_conf"] == (str(file) if used else None)
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (None, loc.localize("segments-tab-species-min-conf-no-file-error")),
+        (
+            "Turdus merula 0.7\n",
+            loc.localize("segments-tab-species-min-conf-line-error").format(
+                line=1, text="Turdus merula 0.7"
+            ),
+        ),
+        (
+            "Cardinalis cardinalis,0.1\nTurdus merula,0.7\n",
+            loc.localize("validation-species-min-conf-not-in-model").format(
+                species="Turdus merula"
+            ),
+        ),
+    ],
+)
+def test_a_checked_minimum_confidence_per_species_needs_a_usable_file(
+    monkeypatch, tmp_path, content, message
+):
+    file = tmp_path / "min_confs.csv"
+    (tmp_path / "Classifier_Labels.txt").write_text(
+        "Cardinalis cardinalis_Northern Cardinal\n", encoding="utf-8"
+    )
+
+    if content is not None:
+        file.write_text(content, encoding="utf-8")
+
+    with pytest.raises(gr.Error) as error:
+        analyze_with(
+            monkeypatch,
+            selected_model=gu.CUSTOM_CLASSIFIER,
+            custom_classifier_file=str(tmp_path / "Classifier.tflite"),
+            use_species_min_conf=True,
+            species_min_conf_file=str(file) if content is not None else "",
+        )
+
+    assert error.value.message == message
+
+
+@pytest.mark.parametrize(
     ("choice", "expected"),
     [
         (

@@ -65,7 +65,11 @@ def test_every_right_to_left_textbox_of_the_gui_is_one():
             for node in ast.walk(tree)
             if isinstance(node, ast.Call)
             and any(keyword.arg == "rtl" for keyword in node.keywords)
-            and ast.unparse(node.func) != "gu.PathTextbox"
+            # Built directly, or by TabState.persist, which takes the class.
+            and not any(
+                ast.unparse(part).removeprefix("gu.") == "PathTextbox"
+                for part in (node.func, *node.args)
+            )
         ]
 
     assert not plain

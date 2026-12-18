@@ -225,6 +225,7 @@ def test_the_saved_choices_do_not_change_with_the_language(appdir, language):
     [
         ("species_list_file", "on_species_file_selection_click"),
         ("custom_classifier_file", "on_custom_classifier_selection_click"),
+        ("species_min_conf_file", "on_species_min_conf_click"),
     ],
 )
 def test_the_analysis_reads_the_picked_file_itself(

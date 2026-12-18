@@ -643,6 +643,7 @@
     "validation-percentage": "Anna havaintojen prosenttiosuudeksi luku väliltä 1–100.",
     "validation-percentage-in-balanced-mode": "Prosenttiosuutta ei voi käyttää tasapainotetussa keräystilassa. Valitse enimmäismäärä tai toinen keräystila.",
     "validation-segment-length": "Anna segmenttien pituudeksi vähintään 0,1 sekuntia.",
+    "validation-species-min-conf-not-in-model": "Nämä lajeittaisen vähimmäisluotettavuuden tiedoston lajit eivät ole valitussa mallissa: {species}. Nimeä laji tieteellisellä nimellä tai yleisnimellä.",
     "validation-threads": "Anna säikeiden määräksi kokonaisluku, joka on vähintään 1.",
     "validation-too-few-files-to-validate": "Liian vähän tiedostoja validointiin. Vähintään yhdessä luokassa on oltava kaksi tai useampia tiedostoja, ja yhden luokan luokittelija tarvitsee lisäksi kaksi tai useampia ei-tapahtumatiedostoja."
 }
