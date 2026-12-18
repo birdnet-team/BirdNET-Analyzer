@@ -649,6 +649,7 @@
     "validation-percentage": "Informe uma porcentagem das detecções de 1 a 100.",
     "validation-percentage-in-balanced-mode": "Uma porcentagem não pode ser usada no modo de coleta balanceado. Escolha um número máximo ou outro modo de coleta.",
     "validation-segment-length": "Informe uma duração dos segmentos de pelo menos 0,1 segundo.",
+    "validation-species-min-conf-not-in-model": "Estas espécies do arquivo de confiança mínima por espécie não estão no modelo selecionado: {species}. Nomeie uma espécie pelo nome científico ou pelo nome comum.",
     "validation-threads": "Informe um número inteiro de pelo menos 1 como número de threads do CPU.",
     "validation-too-few-files-to-validate": "Poucos arquivos para a validação. Pelo menos uma classe precisa de dois ou mais arquivos, e um classificador de uma única classe também precisa de dois ou mais arquivos de não-evento."
 }

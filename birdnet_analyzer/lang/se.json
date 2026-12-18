@@ -649,6 +649,7 @@
     "validation-percentage": "Ange en procentandel av detektionerna från 1 till 100.",
     "validation-percentage-in-balanced-mode": "En procentandel kan inte användas i det balanserade insamlingsläget. Välj ett maximalt antal eller ett annat insamlingsläge.",
     "validation-segment-length": "Ange en segmentlängd på minst 0,1 sekunder.",
+    "validation-species-min-conf-not-in-model": "De här arterna i filen med minsta konfidens per art finns inte i den valda modellen: {species}. Ange en art med dess vetenskapliga namn eller dess trivialnamn.",
     "validation-threads": "Ange ett heltal på minst 1 som antal trådar.",
     "validation-too-few-files-to-validate": "För få filer för validering. Minst en klass behöver två eller fler filer, och en klassificerare för en enda klass behöver dessutom två eller fler filer utan händelser."
 }

@@ -238,6 +238,8 @@ def run_single_file_analysis(
     selected_model,
     custom_classifier_file,
     locale,
+    use_species_min_conf=False,
+    species_min_conf_file=None,
     progress=gr.Progress(),
 ):
     from datetime import timedelta
@@ -276,6 +278,8 @@ def run_single_file_analysis(
         n_producers=1,
         n_workers=1,
         progress=progress,
+        use_species_min_conf=use_species_min_conf,
+        species_min_conf_file=species_min_conf_file,
     )
 
     if len(predictions.unprocessable_inputs):
@@ -696,6 +700,8 @@ def build_single_analysis_tab() -> None:
             model_settings["model_selection_radio"],
             model_settings["selected_classifier_state"],
             model_settings["locale_dropdown"],
+            sample_settings["species_min_conf_checkbox"],
+            sample_settings["species_min_conf_textbox"],
         ]
 
         @gu.gui_runtime_error_handler

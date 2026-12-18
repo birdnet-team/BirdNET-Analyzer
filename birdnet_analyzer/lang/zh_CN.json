@@ -649,6 +649,7 @@
     "validation-percentage": "请输入 1 到 100 之间的检测结果百分比。",
     "validation-percentage-in-balanced-mode": "平衡收集模式下不能使用百分比。请选择最大数量或其他收集模式。",
     "validation-segment-length": "请输入不小于 0.1 秒的片段长度。",
+    "validation-species-min-conf-not-in-model": "按物种设置最低置信度的文件中的以下物种不在所选模型中：{species}。请使用学名或通用名称命名物种。",
     "validation-threads": "请为线程数输入不小于 1 的整数。",
     "validation-too-few-files-to-validate": "可用于验证的文件太少。至少一个类别需要两个或更多文件，只针对一个类别的分类器还需要两个或更多非事件文件。"
 }

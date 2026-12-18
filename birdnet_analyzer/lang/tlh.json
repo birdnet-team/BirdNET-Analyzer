@@ -649,6 +649,7 @@
     "validation-percentage": "wa' je vatlh joj tu'lu'mey vatlhvI' yIngu'.",
     "validation-percentage-in-balanced-mode": "balancemey Daq vatlhvI' lo'laHbe'. nIvbogh mI' pagh latlh chut Segh yIwIv.",
     "validation-segment-length": "wav tup yIngu'; 0.1 lup pagh latlh.",
+    "validation-species-min-conf-not-in-model": "Segh Hoch minimum vIt ghItlh Seghmey wIvlu'pu'bogh qachDaq tu'lu'be': {species}. Segh yIpong: QeD pong pagh Hol pong.",
     "validation-threads": "cpu Qapmey mI'vaD mI' naQ yIngu'; wa' pagh latlh.",
     "validation-too-few-files-to-validate": "QelmeH wav puS law'. wa' SeghvaD cha' wav pagh latlh poQlu'. wa' Segh neH ghajchugh buvwI', cha' wanI'Ha' De' wav pagh latlh poQlu' je."
 }

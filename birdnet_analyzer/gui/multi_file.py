@@ -78,6 +78,8 @@ def run_batch_analysis(
     workers_auto,
     workers_number,
     input_dir,
+    use_species_min_conf=False,
+    species_min_conf_file=None,
     progress=gr.Progress(),
 ):
     from birdnet_analyzer.gui.analysis import run_analysis, unreadable_files_collected
@@ -123,6 +125,8 @@ def run_batch_analysis(
                 n_workers=None if workers_auto else workers_number,
                 split_tables=split_tables_checkbox,
                 on_finish=written.append,
+                use_species_min_conf=use_species_min_conf,
+                species_min_conf_file=species_min_conf_file,
             )
     except RuntimeError:
         # The birdnet session raises when cancelled. A deliberate pause is not an
@@ -486,6 +490,8 @@ def build_multi_analysis_tab() -> None:
             workers_auto_checkbox,
             workers_number,
             input_directory_state,
+            sample_settings["species_min_conf_checkbox"],
+            sample_settings["species_min_conf_textbox"],
         ]
 
         def show_additional_columns(values):

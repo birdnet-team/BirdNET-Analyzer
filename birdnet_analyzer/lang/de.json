@@ -649,6 +649,7 @@
     "validation-percentage": "Bitte geben Sie einen Prozentsatz der Erkennungen von 1 bis 100 ein.",
     "validation-percentage-in-balanced-mode": "Ein Prozentsatz kann im ausgeglichenen Sammelmodus nicht verwendet werden. Wählen Sie eine maximale Anzahl oder einen anderen Sammelmodus.",
     "validation-segment-length": "Bitte geben Sie eine Segmentlänge von mindestens 0,1 Sekunden ein.",
+    "validation-species-min-conf-not-in-model": "Diese Arten der Datei mit der minimalen Konfidenz pro Art sind nicht im ausgewählten Modell enthalten: {species}. Nennen Sie eine Art mit ihrem wissenschaftlichen oder ihrem gebräuchlichen Namen.",
     "validation-threads": "Bitte geben Sie als Anzahl der Threads eine ganze Zahl von mindestens 1 ein.",
     "validation-too-few-files-to-validate": "Zu wenige Dateien für die Validierung. Mindestens eine Klasse braucht zwei oder mehr Dateien, und ein Klassifikator für eine einzige Klasse braucht außerdem zwei oder mehr Non-Event-Dateien."
 }

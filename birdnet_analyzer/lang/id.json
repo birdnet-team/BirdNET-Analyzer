@@ -649,6 +649,7 @@
     "validation-percentage": "Masukkan persentase deteksi antara 1 dan 100.",
     "validation-percentage-in-balanced-mode": "Persentase tidak dapat digunakan dalam mode koleksi seimbang. Pilih jumlah maksimum atau mode koleksi lain.",
     "validation-segment-length": "Masukkan panjang segmen minimal 0,1 detik.",
+    "validation-species-min-conf-not-in-model": "Spesies dari berkas kepercayaan minimum per spesies ini tidak ada dalam model yang dipilih: {species}. Sebutkan spesies dengan nama ilmiahnya atau nama umumnya.",
     "validation-threads": "Masukkan bilangan bulat minimal 1 sebagai jumlah thread.",
     "validation-too-few-files-to-validate": "Terlalu sedikit berkas untuk validasi. Setidaknya satu kelas memerlukan dua berkas atau lebih, dan pengklasifikasi untuk satu kelas juga memerlukan dua berkas non-event atau lebih."
 }

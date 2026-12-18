@@ -649,6 +649,7 @@
     "validation-percentage": "請輸入 1 到 100 之間的偵測結果百分比。",
     "validation-percentage-in-balanced-mode": "平衡收集模式下不能使用百分比。請選擇最大數量或其他收集模式。",
     "validation-segment-length": "請輸入不小於 0.1 秒的音檔片段長度。",
+    "validation-species-min-conf-not-in-model": "依物種設定最低可信度的檔案中，以下物種不在所選模型中：{species}。請使用學名或俗名命名物種。",
     "validation-threads": "請為執行緒數量輸入不小於 1 的整數。",
     "validation-too-few-files-to-validate": "可用於驗證的檔案太少。至少一個類別需要兩個或更多檔案，只針對一個類別的分類器還需要兩個或更多非事件檔案。"
 }

@@ -649,6 +649,7 @@
     "validation-percentage": "Veuillez saisir un pourcentage des détections compris entre 1 et 100.",
     "validation-percentage-in-balanced-mode": "Un pourcentage ne peut pas être utilisé dans le mode de collecte équilibré. Choisissez un nombre maximal ou un autre mode de collecte.",
     "validation-segment-length": "Veuillez saisir une longueur des segments d'au moins 0,1 seconde.",
+    "validation-species-min-conf-not-in-model": "Ces espèces du fichier de confiance minimale par espèce ne figurent pas dans le modèle sélectionné : {species}. Nommez une espèce par son nom scientifique ou par son nom commun.",
     "validation-threads": "Veuillez saisir un nombre entier d'au moins 1 comme nombre de cœurs.",
     "validation-too-few-files-to-validate": "Trop peu de fichiers pour la validation. Au moins une classe doit contenir deux fichiers ou plus, et un classificateur pour une seule classe a aussi besoin de deux fichiers non-événement ou plus."
 }

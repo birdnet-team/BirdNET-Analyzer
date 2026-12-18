@@ -87,7 +87,7 @@ Where it comes from:
 BirdNET 2.4
 -----------
 
-The model of BirdNET-Analyzer 2.x, from June 2023. Use it to continue a project that was
+The model of BirdNET-Analyzer 1.x and 2.x, from June 2023. Use it to continue a project that was
 started with it; see :doc:`upgrading`. The Mac app contains it, elsewhere the first use
 downloads it.
 
