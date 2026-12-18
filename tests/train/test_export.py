@@ -17,6 +17,7 @@ keras = pytest.importorskip("keras")
 pytestmark = pytest.mark.timeout(300)
 
 from birdnet_analyzer import model  # noqa: E402
+from birdnet_analyzer.train.files import format_files  # noqa: E402
 from tests.models import pb_model_cached  # noqa: E402
 
 LABELS = ["Sci a_Common a", "Sci b_Common b", "Sci c_Common c"]
@@ -52,6 +53,10 @@ def _interpreter(path):
     interpreter.allocate_tensors()
 
     return interpreter
+
+
+def _written(folder):
+    return sorted(str(path) for path in folder.iterdir())
 
 
 def _read_labels(path):
@@ -93,6 +98,7 @@ def test_tflite_export_on_3_0_mirrors_the_official_model(tflite_export):
     assert out["predictions"].min() >= 0
     assert out["predictions"].max() <= 1
     assert _read_labels(path.with_name("cc_Labels.txt")) == LABELS
+    assert _written(path.parent) == sorted(format_files(str(path), ["tflite"]))
 
 
 @needs_3_0
@@ -138,6 +144,7 @@ def test_raven_export_on_3_0_scores_probabilities_at_32_khz(tmp_path):
     assert config["signatures"][0]["modelInputs"][0]["sampleRate"] == 32000.0
     assert "BirdNET 3.0" in config["modelDescription"]
     assert _read_labels(tmp_path / "cc_Labels.txt") == LABELS
+    assert _written(tmp_path) == sorted(format_files(str(path), ["raven"]))
 
 
 @needs_3_0
@@ -162,6 +169,9 @@ def test_detached_export_on_3_0_takes_1280_embeddings(tmp_path):
     np.testing.assert_allclose(out, 1 / (1 + np.exp(-logits)), atol=1e-5)
     assert (tmp_path / "cc_detached" / "saved_model.pb").is_file()
     assert _read_labels(tmp_path / "cc_detached_Labels.txt") == LABELS
+    assert _written(tmp_path) == sorted(
+        format_files(str(tmp_path / "cc"), ["detached"])
+    )
 
 
 @needs_2_4

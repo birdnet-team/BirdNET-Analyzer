@@ -480,7 +480,7 @@ def build_single_analysis_tab() -> None:
                 visible=False,
             )
 
-        result_summary = gr.Markdown(visible=False, elem_classes="info-notice")
+        result_summary = gu.notice_box(gu.Notice.INFO, visible=False)
         _, _, sci_name_lbl, common_name_lbl, _ = _header_labels()
         species_table = gr.Dataframe(
             headers=[
