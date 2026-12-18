@@ -16,31 +16,6 @@ def _listing(names) -> str:
     return escape(", ".join(names), quote=False)
 
 
-def _read_min_confs(file: str) -> dict[str, float]:
-    from birdnet_analyzer.utils import (
-        SpeciesFileEncodingError,
-        SpeciesFileError,
-        read_species_min_conf,
-    )
-
-    try:
-        min_confs = read_species_min_conf(file)
-    except SpeciesFileEncodingError:
-        raise gr.Error(
-            loc.localize("segments-tab-species-min-conf-encoding-error")
-        ) from None
-    except SpeciesFileError as e:
-        raise gr.Error(
-            loc.localize("segments-tab-species-min-conf-line-error").format(
-                line=e.number, text=escape(e.line.strip(), quote=False)
-            )
-        ) from None
-
-    gu.validate(min_confs, loc.localize("segments-tab-species-min-conf-empty-error"))
-
-    return min_confs
-
-
 def _species_choices(found: dict[str, set[str]]) -> list[tuple[str, str]]:
     def label(species: str) -> str:
         others = sorted(n for n in found[species] if n.casefold() != species.casefold())
@@ -97,7 +72,7 @@ def _show_min_confs(file: str | None, found: dict[str, set[str]] | None):
     """Shows the species of the file with what they name in the results, or nothing
     for a file the extraction would refuse."""
     try:
-        rows = _min_conf_rows(_read_min_confs(file), found) if file else []
+        rows = _min_conf_rows(gu.read_min_confs(file), found) if file else []
     except (gr.Error, OSError):
         rows = []
 
@@ -206,7 +181,7 @@ def _extract_segments(
         gu.validate(
             min_conf_file, loc.localize("segments-tab-species-min-conf-no-file-error")
         )
-        min_confs = _read_min_confs(min_conf_file)
+        min_confs = gu.read_min_confs(min_conf_file)
 
         for species, species_min_conf in min_confs.items():
             gu.validate(
@@ -675,7 +650,7 @@ def build_segments_tab() -> None:
                 return gr.skip(), gr.skip()
 
             # Refuses a file the extraction could not use, before it is taken.
-            conflicts = _matched(_read_min_confs(file), found).conflicts
+            conflicts = _matched(gu.read_min_confs(file), found).conflicts
 
             if conflicts:
                 species, entries = conflicts[0]

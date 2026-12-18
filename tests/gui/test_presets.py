@@ -205,6 +205,7 @@ def test_the_analysis_params_of_a_previous_run_are_read_back(
         "output_type_checkboxgroup": ["table", "csv"],
         "additional_columns_checkboxgroup": ["lat", "lon"],
         "split_tables_checkbox": False,
+        "species_min_conf_checkbox": False,
         "species_list_radio": gu.ALL_SPECIES,
         "model_selection_radio": gu.USE_BIRDNET_2_4,
     }
@@ -267,6 +268,20 @@ def test_a_species_list_analysis_restores_the_custom_list(appdir, tmp_path):
 
     assert values["species_list_radio"] == gu.CUSTOM_SPECIES
     assert values[gu.SPECIES_FILE_KEY] == "/data/birds.txt"
+
+
+def test_an_analysis_with_minimum_confidences_per_species_restores_the_file(
+    appdir, tmp_path
+):
+    values = presets.load_analysis_params(
+        wide_file(
+            tmp_path,
+            analysis_values(**{"Minimum confidence per species file": "/data/mc.csv"}),
+        )
+    )
+
+    assert values["species_min_conf_checkbox"] is True
+    assert values[gu.SPECIES_MIN_CONF_FILE_KEY] == "/data/mc.csv"
 
 
 def test_a_custom_classifier_analysis_restores_the_classifier(appdir, tmp_path):

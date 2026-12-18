@@ -55,6 +55,7 @@ _BIRDNET_MODEL_LABELS = {
 
 SPECIES_FILE_KEY = "species_list_file"
 CLASSIFIER_FILE_KEY = "custom_classifier_file"
+SPECIES_MIN_CONF_FILE_KEY = "species_min_conf_file"
 
 _WINDOW: "webview.Window | None" = None
 _URL = ""
@@ -64,6 +65,8 @@ _SAMPLE_KEYS = Literal[
     "use_top_n_checkbox",
     "top_n_input",
     "confidence_slider",
+    "species_min_conf_checkbox",
+    "species_min_conf_textbox",
     "sensitivity_slider",
     "overlap_slider",
     "merge_consecutive_slider",
@@ -809,6 +812,33 @@ def validate(value, msg):
     """
     if not value:
         raise gr.Error(msg)
+
+
+def read_min_confs(file: str) -> dict[str, float]:
+    """Reads a file of minimum confidences per species.
+
+    Raises:
+        gr.Error: If the file is not UTF-8 text, has a line that cannot be used, or
+            names no species.
+    """
+    from birdnet_analyzer.utils import SpeciesFileEncodingError, SpeciesFileError
+
+    try:
+        min_confs = utils.read_species_min_conf(file)
+    except SpeciesFileEncodingError:
+        raise gr.Error(
+            loc.localize("segments-tab-species-min-conf-encoding-error")
+        ) from None
+    except SpeciesFileError as e:
+        raise gr.Error(
+            loc.localize("segments-tab-species-min-conf-line-error").format(
+                line=e.number, text=escape(e.line.strip(), quote=False)
+            )
+        ) from None
+
+    validate(min_confs, loc.localize("segments-tab-species-min-conf-empty-error"))
+
+    return min_confs
 
 
 def validate_exists(path: str):
@@ -1618,13 +1648,72 @@ def sample_sliders(
                     info=loc.localize("inference-settings-confidence-slider-info"),
                 )
 
+            with gr.Column(visible=not use_top_n) as species_min_conf_column:
+                species_min_conf_checkbox = state.persist(
+                    "species_min_conf_checkbox",
+                    gr.Checkbox,
+                    value=False,
+                    label=loc.localize("segments-tab-species-min-conf-checkbox-label"),
+                    info=loc.localize("segments-tab-species-min-conf-checkbox-info"),
+                )
+
+                with gr.Row(
+                    equal_height=True, visible=species_min_conf_checkbox.value
+                ) as species_min_conf_row:
+                    species_min_conf_button = gr.Button(
+                        loc.localize("segments-tab-species-min-conf-button-label")
+                    )
+                    species_min_conf_textbox = state.persist(
+                        SPECIES_MIN_CONF_FILE_KEY,
+                        PathTextbox,
+                        value="",
+                        show_label=False,
+                        interactive=False,
+                        placeholder=loc.localize(
+                            "segments-tab-species-min-conf-textbox-placeholder"
+                        ),
+                        scale=3,
+                        max_lines=1,
+                        rtl=True,
+                        elem_classes="path-textbox",
+                    )
+
             use_top_n_checkbox.change(
                 lambda use_top_n: (
                     gr.Number(visible=use_top_n),
                     gr.Slider(visible=not use_top_n),
+                    gr.Column(visible=not use_top_n),
                 ),
                 inputs=use_top_n_checkbox,
-                outputs=[top_n_input, confidence_slider],
+                outputs=[top_n_input, confidence_slider, species_min_conf_column],
+                show_progress="hidden",
+            )
+            species_min_conf_checkbox.change(
+                lambda checked: gr.Row(visible=checked),
+                inputs=species_min_conf_checkbox,
+                outputs=species_min_conf_row,
+                show_progress="hidden",
+            )
+
+            @gui_runtime_error_handler
+            def on_species_min_conf_click():
+                file = select_file(
+                    ("Text files (*.txt;*.csv;*.tsv)",),
+                    state_key=SPECIES_MIN_CONF_FILE_KEY,
+                )
+
+                if not file:
+                    return gr.skip()
+
+                # Raises for a file the analysis could not use, before it is taken.
+                read_min_confs(file)
+                state.remember({SPECIES_MIN_CONF_FILE_KEY: file})
+
+                return file
+
+            species_min_conf_button.click(
+                on_species_min_conf_click,
+                outputs=species_min_conf_textbox,
                 show_progress="hidden",
             )
 
@@ -1686,6 +1775,8 @@ def sample_sliders(
             "use_top_n_checkbox": use_top_n_checkbox,
             "top_n_input": top_n_input,
             "confidence_slider": confidence_slider,
+            "species_min_conf_checkbox": species_min_conf_checkbox,
+            "species_min_conf_textbox": species_min_conf_textbox,
             "sensitivity_slider": sensitivity_slider,
             "overlap_slider": overlap_slider,
             "merge_consecutive_slider": merge_consecutive_slider,

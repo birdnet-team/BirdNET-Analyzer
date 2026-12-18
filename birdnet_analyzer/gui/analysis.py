@@ -116,6 +116,8 @@ def run_analysis(
     progress: gr.Progress | None,
     split_tables: bool = False,
     on_finish: Callable[[WrittenResults], None] | None = None,
+    use_species_min_conf: bool = False,
+    species_min_conf_file: str | None = None,
 ):
     """Starts the analysis.
 
@@ -158,13 +160,17 @@ def run_analysis(
         split_tables: Whether to split the output into separate tables per input file.
             Defaults to False.
         on_finish: Called with what a folder analysis wrote, once it is complete.
+        use_species_min_conf: Whether the minimum confidences of
+            ``species_min_conf_file`` replace ``confidence`` for their species.
+        species_min_conf_file: The file of minimum confidences per species.
 
     Returns:
         The predictions returned by the analysis.
 
     Raises:
-        gr.Error: If the custom species list or custom classifier choice has no file,
-            or there is no audio to analyze.
+        gr.Error: If the custom species list, custom classifier or minimum
+            confidence per species choice has no usable file, or there is no audio to
+            analyze.
     """
     from birdnet_analyzer import model_utils
     from birdnet_analyzer.analyze import analyze, resume
@@ -173,6 +179,15 @@ def run_analysis(
         gu.validate(
             species_list_file, loc.localize("validation-no-species-list-selected")
         )
+
+    species_min_conf = None
+
+    if use_species_min_conf and not use_top_n:
+        if not species_min_conf_file:
+            raise gr.Error(loc.localize("segments-tab-species-min-conf-no-file-error"))
+
+        gu.read_min_confs(species_min_conf_file)
+        species_min_conf = species_min_conf_file
 
     locale = locale.lower()  # ty:ignore[invalid-assignment]
     custom_classifier = (
@@ -216,6 +231,7 @@ def run_analysis(
             audio_input=input_dir or input_path,  # type: ignore
             # TODO: workaround while lib is not ignoring confidence with top_n
             min_conf=confidence if not use_top_n else 0,
+            species_min_conf=species_min_conf,
             sensitivity=sensitivity,
             locale=locale,
             overlap=overlap,
