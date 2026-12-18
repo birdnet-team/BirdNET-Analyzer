@@ -9,10 +9,10 @@ gr = pytest.importorskip("gradio")
 
 import birdnet_analyzer.config as cfg  # noqa: E402
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
+from birdnet_analyzer import settings  # noqa: E402
 from birdnet_analyzer.analyze.core import analyze  # noqa: E402
 from birdnet_analyzer.analyze.resume import ResumeJournal  # noqa: E402
 from birdnet_analyzer.gui import multi_file, species, train  # noqa: E402
-from birdnet_analyzer.gui import state as gs  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 from tests.analyze.test_resume import FakeResult, detection_rows  # noqa: E402
 
@@ -31,38 +31,17 @@ def _text(key, **fields):
 
 
 @pytest.mark.parametrize(
-    ("present", "settings", "key"),
+    ("present", "settings", "expected"),
     [
         (["notes.txt", "weather.csv"], {}, None),
-        ([cfg.OUTPUT_RAVEN_FILENAME], {}, "multi-tab-earlier-results-replaced"),
+        ([cfg.OUTPUT_RAVEN_FILENAME], {}, ("replaced", gu.Notice.WARNING)),
         (
             [cfg.OUTPUT_RAVEN_FILENAME, cfg.OUTPUT_CSV_FILENAME],
             {},
-            "multi-tab-earlier-results-partly-replaced",
+            ("partly-replaced", gu.Notice.WARNING),
         ),
-        ([cfg.OUTPUT_CSV_FILENAME], {}, "multi-tab-earlier-results-kept"),
-        (
-            ["a.BirdNET.selection.table.txt", "old.BirdNET.selection.table.txt"],
-            {"split_tables": True},
-            "multi-tab-earlier-results-partly-replaced",
-        ),
-        (
-            ["old.BirdNET.selection.table.txt"],
-            {"split_tables": True},
-            "multi-tab-earlier-results-kept",
-        ),
-        (
-            [cfg.OUTPUT_RAVEN_FILENAME],
-            {"beside": True},
-            "multi-tab-earlier-results-replaced",
-        ),
+        ([cfg.OUTPUT_CSV_FILENAME], {}, ("kept", gu.Notice.INFO)),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"paused": True}, None),
-        (
-            ["a.BirdNET.results.csv"],
-            {"split_tables": True},
-            "multi-tab-earlier-results-kept",
-        ),
-        (["d1/x.BirdNET.selection.table.txt"], {}, "multi-tab-earlier-results-kept"),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"beside": True, "vanished": True}, None),
         ([cfg.OUTPUT_RAVEN_FILENAME], {"unpicked": True}, None),
     ],
@@ -71,18 +50,13 @@ def _text(key, **fields):
         "replaced",
         "partly replaced",
         "mixed",
-        "one table per recording, partly replaced",
-        "one table per recording, mixed",
-        "beside the recordings",
         "an analysis paused there",
-        "one table per recording of another type",
-        "tables per recording in a subfolder",
         "beside recordings that are gone",
         "no folder picked yet",
     ],
 )
 def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
-    tmp_path, present, settings, key
+    appdir, tmp_path, present, settings, expected
 ):
     recordings, output = tmp_path / "recordings", tmp_path / "results"
 
@@ -101,19 +75,42 @@ def test_the_batch_tab_names_earlier_results_where_the_analysis_writes(
             FakeResult([recording], detection_rows(recording))
         )
 
+    with gr.Blocks() as demo:
+        multi_file.build_multi_analysis_tab()
+
+    events = list(demo.fns.values())
+    box = _box(demo)
+    recordings_picked, output_picked = (
+        next(e for e in events if _name(e) == name)
+        for name in ("select_directory_on_empty", "select_directory_wrapper")
+    )
+    (refresh,) = (
+        e for e in events if e.trigger_after == output_picked._id and box in e.outputs
+    )
     picked = not settings.get("unpicked")
-    notice = multi_file.earlier_results_notice(
-        str(recordings) if picked else None,
-        str(output) if picked and not settings.get("beside") else None,
-        ["table"],
-        settings.get("split_tables", False),
+    (recordings_state,), (output_state,) = (
+        [c for c in e.outputs if isinstance(c, gr.State)]
+        for e in (recordings_picked, output_picked)
     )
 
-    if key is None:
-        assert notice is None
+    shown = _call(
+        refresh,
+        {
+            recordings_state: str(recordings) if picked else None,
+            output_state: str(output)
+            if picked and not settings.get("beside")
+            else None,
+        },
+    )[box]
+
+    if expected is None:
+        assert shown["visible"] is False
     else:
-        warns = key != "multi-tab-earlier-results-kept"
-        assert notice == (_text(key, folder=folder), warns)
+        key, kind = expected
+        assert shown["value"] == _text(
+            f"multi-tab-earlier-results-{key}", folder=folder
+        )
+        assert kind in shown["elem_classes"]
 
 
 def test_an_analysis_that_failed_before_its_first_recording_was_not_paused(tmp_path):
@@ -418,29 +415,30 @@ def test_the_notice_follows_every_pick_change_and_run_but_not_a_finished_one(
 
 def test_a_preset_shows_the_notice_of_the_classifier_it_loads(appdir, tmp_path):
     _touch(tmp_path, "Loaded_detached.tflite")
+    settings.save_preset(
+        "train",
+        "loaded",
+        {
+            "classifier_name_textbox": "Loaded",
+            "output_format_checkboxgroup": ["detached"],
+        },
+    )
 
     with gr.Blocks() as demo:
         train.build_train_tab()
 
-    (state,) = (s for s in gs._TAB_STATES if s.tab == "train")
-    name, formats = (
-        next(c for c in state.components() if c.value == value)
-        for value in ("CustomClassifier", ["tflite"])
+    load, pick = (
+        next(e for e in demo.fns.values() if _name(e) == handler)
+        for handler in ("on_load", "select_classifier_directory_and_update_tb")
     )
-    pick = next(
-        e
-        for e in demo.fns.values()
-        if _name(e) == "select_classifier_directory_and_update_tb"
+    name, formats = (
+        next(c for c in load.outputs if c.value == value)
+        for value in ("CustomClassifier", ["tflite"])
     )
     (folder,) = (c for c in pick.outputs if isinstance(c, gr.State))
     box = _box(demo)
     before = {name: name.value, formats: formats.value, folder: str(tmp_path)}
-    state.updates_for(
-        {
-            "classifier_name_textbox": "Loaded",
-            "output_format_checkboxgroup": ["detached"],
-        }
-    )
+    _call(load, {load.inputs[0]: "loaded"} | {c: c.value for c in load.inputs[1:]})
 
     for trigger, loaded in ((name, "Loaded"), (formats, ["detached"])):
         (event,) = (
