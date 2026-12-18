@@ -235,6 +235,9 @@ does not change the other. The program remembers the values between sessions.</p
 <dl class="simple">
 <dt><span class="guilabel">Minimum confidence</span> (default 0.25)</dt><dd><p>Detections with a lower confidence score are left out.</p>
 </dd>
+<dt><span class="guilabel">Minimum confidence per species</span> (default off)</dt><dd><p>A file of minimum confidences per species, as for the <a class="reference internal" href="../best-practices/segment-review.html#segment-review-species-min-conf"><span class="std std-ref">Segments tab</span></a>. Each species it names gets its own minimum
+instead of the one above, and has to be in the model.</p>
+</dd>
 <dt><span class="guilabel">Use top N species</span> (default off)</dt><dd><p>Keeps the N species with the highest scores in each segment, whatever their scores
 are. The minimum confidence is not applied then.</p>
 </dd>

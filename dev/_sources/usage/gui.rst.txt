@@ -101,6 +101,11 @@ Under :guilabel:`Inference settings`:
 :guilabel:`Minimum confidence` (default 0.25)
     Detections with a lower confidence score are left out.
 
+:guilabel:`Minimum confidence per species` (default off)
+    A file of minimum confidences per species, as for the :ref:`Segments tab
+    <segment-review-species-min-conf>`. Each species it names gets its own minimum
+    instead of the one above, and has to be in the model.
+
 :guilabel:`Use top N species` (default off)
     Keeps the N species with the highest scores in each segment, whatever their scores
     are. The minimum confidence is not applied then.
