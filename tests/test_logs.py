@@ -5,17 +5,6 @@ import pytest
 from birdnet_analyzer import cli, logs, settings, utils
 
 
-@pytest.fixture
-def error_log(monkeypatch, tmp_path):
-    log_path = tmp_path / "error_log.txt"
-    monkeypatch.setattr(settings, "ERROR_LOG_FILE", str(log_path))
-    logs.setup_logging()
-
-    yield log_path
-
-    logs._remove_installed_handlers()
-
-
 def _raised(message: str) -> Exception:
     """Returns an exception that carries a stacktrace, as an except block gets it."""
     try:
@@ -107,14 +96,14 @@ def test_unconfigured_library_use_writes_no_files(monkeypatch, tmp_path):
     log_path = tmp_path / "error_log.txt"
     monkeypatch.setattr(settings, "ERROR_LOG_FILE", str(log_path))
 
-    settings.write_error_log(_raised("library mode"))
+    settings.write_error_log(_raised("library mode"), "Error:")
 
     assert not log_path.exists()
 
 
 def test_long_stacktraces_are_shortened(monkeypatch, error_log):
     monkeypatch.setattr(settings, "MAX_ERROR_LOG_ENTRY_SIZE", 200)
-    settings.write_error_log(_raised("x" * 5000 + "tail"))
+    settings.write_error_log(_raised("x" * 5000 + "tail"), "Error:")
 
     content = error_log.read_text(encoding="utf-8")
 
@@ -130,7 +119,7 @@ def test_error_log_is_rotated_when_it_gets_too_large(monkeypatch, error_log):
     logs.setup_logging()  # picks up the lowered size limit
     error_log.write_text("old entry\n" + "x" * 1000, encoding="utf-8")
 
-    settings.write_error_log(_raised("new entry"))
+    settings.write_error_log(_raised("new entry"), "Error:")
 
     backup = error_log.with_name("error_log.txt.1")
 
@@ -143,8 +132,8 @@ def test_error_log_is_rotated_when_it_gets_too_large(monkeypatch, error_log):
 
 
 def test_error_log_is_not_rotated_while_it_is_small(error_log):
-    settings.write_error_log(_raised("old entry"))
-    settings.write_error_log(_raised("new entry"))
+    settings.write_error_log(_raised("old entry"), "Error:")
+    settings.write_error_log(_raised("new entry"), "Error:")
 
     content = error_log.read_text(encoding="utf-8")
 
@@ -233,8 +222,12 @@ def test_a_failed_verbose_command_prints_its_stacktrace_once(failing_command, ca
             "invalid start byte",
         ),
         (EOFError(), "Error: EOFError()"),
+        (
+            KeyError("species"),
+            "Unexpected error, a fault in the program: KeyError: 'species'",
+        ),
     ],
-    ids=["several arguments", "no message"],
+    ids=["several arguments", "no message", "a fault in the program"],
 )
 def test_a_failed_command_names_the_reason_of_any_error(
     failing_command, capsys, error, line

@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import sys
+import traceback
 import warnings
 from contextlib import suppress
 from functools import cache
@@ -101,7 +102,7 @@ def runtime_error_handler(f):
 
             raise SystemExit(130) from None
         except Exception as ex:
-            write_error_log(ex, f"Error: {explain_error(ex)}")
+            write_error_log(ex, error_log_heading(ex, explain_error(ex)))
 
             if not logging.getLogger(__name__).isEnabledFor(logging.DEBUG):
                 print(
@@ -113,6 +114,28 @@ def runtime_error_handler(f):
             raise SystemExit(1) from ex
 
     return wrapper
+
+
+# The error types that mean a mistake in the program rather than in its input.
+PROGRAMMING_ERRORS = (
+    ArithmeticError,
+    AssertionError,
+    AttributeError,
+    LookupError,
+    NameError,
+    TypeError,
+)
+
+
+def error_log_heading(error: BaseException, told: str) -> str:
+    """The first line of the error log entry of ``error``: what the user was
+    ``told``, or that the error is a fault in the program."""
+    if isinstance(error, PROGRAMMING_ERRORS):
+        reason = "".join(traceback.format_exception_only(error)).strip()
+
+        return f"Unexpected error, a fault in the program: {reason}"
+
+    return f"Error: {told}"
 
 
 _EXTRA_OF_MODULE = {

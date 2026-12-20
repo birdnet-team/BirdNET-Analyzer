@@ -439,10 +439,9 @@ def test_a_picked_folder_is_kept_and_a_cancelled_pick_changes_nothing(
     assert select("segments-audio-dir") == ((picked, picked) if picked else unchanged)
 
 
-def test_a_failing_folder_pick_is_logged_and_shown(appdir, handler, monkeypatch):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
+def test_a_failing_folder_pick_is_logged_and_shown(
+    appdir, handler, monkeypatch, logged
+):
     def fail(*args, **kwargs):
         raise OSError("disk")
 

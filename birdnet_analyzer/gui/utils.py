@@ -1,5 +1,6 @@
 # ruff: noqa: PLW0603
 import base64
+import dis
 import errno
 import functools
 import io
@@ -14,7 +15,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 from enum import StrEnum
-from html import escape
+from html import escape, unescape
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, get_args
 from urllib.parse import urlencode, urlsplit
 
@@ -274,18 +275,54 @@ def gui_runtime_error_handler(f):
             return f(*args, **kwargs)
         except gr.Error as e:
             if e.__cause__ is not None:
-                utils.write_error_log(e)
+                _log_failure(e, e.__cause__, e.message)
             else:
                 logger.info(e.message)
 
             e.duration = None
             raise
         except Exception as e:
-            utils.write_error_log(e)
-            message = _download_failure_message(e) or _explanation(e)
+            message = _explanation(e)
+            _log_failure(e, e, message)
             raise gr.Error(message=message, duration=None) from e
 
     return wrapper
+
+
+def _log_failure(raised: Exception, error: BaseException, told: str) -> None:
+    """Writes the ``error`` that ended a handler to the error log, under what the
+    user was ``told`` about it.
+
+    With the stacktrace of ``raised``, unless the program explained the error or
+    raised it itself: a text of its own for the user is no fault to track down.
+    """
+    heading = utils.error_log_heading(error, unescape(told))
+
+    if not isinstance(error, utils.PROGRAMMING_ERRORS) and (
+        _explained(error) or _raised_by_the_package(error)
+    ):
+        utils.write_error_log(error, heading, stacktrace=False)
+    else:
+        utils.write_error_log(raised, heading)
+
+
+_RAISE = dis.opmap["RAISE_VARARGS"]
+
+
+def _raised_by_the_package(error: BaseException) -> bool:
+    """Whether a ``raise`` statement of this package raised ``error``, and not a
+    call it made into a library or into Python itself."""
+    site = settings.raise_site(error)
+
+    if site is None:
+        return False
+
+    frame = site.tb_frame
+
+    return (
+        frame.f_globals.get("__name__", "").startswith("birdnet_analyzer.")
+        and frame.f_code.co_code[site.tb_lasti] == _RAISE
+    )
 
 
 @contextmanager
@@ -315,19 +352,12 @@ def after_either_outcome(event) -> tuple:
     return event.then, event.failure
 
 
-# The error types that mean a mistake in the program rather than in its input.
-_PROGRAMMING_ERRORS = (
-    ArithmeticError,
-    AssertionError,
-    AttributeError,
-    LookupError,
-    NameError,
-    TypeError,
-)
+def _explained(error: BaseException) -> str | None:
+    """The program's own words for a failed download, a full disk and a path that
+    is missing or locked, None for any other error."""
+    if message := _download_failure_message(error):
+        return message
 
-
-def _explanation(error: Exception) -> str:
-    """What to tell the user about an error no handler explained."""
     if isinstance(error, OSError):
         if error.errno == errno.ENOSPC:
             return loc.localize("error-disk-full")
@@ -344,7 +374,15 @@ def _explanation(error: Exception) -> str:
                 path=escape(str(error.filename), quote=False)
             )
 
-    if isinstance(error, _PROGRAMMING_ERRORS):
+    return None
+
+
+def _explanation(error: Exception) -> str:
+    """What to tell the user about an error no handler explained."""
+    if explained := _explained(error):
+        return explained
+
+    if isinstance(error, utils.PROGRAMMING_ERRORS):
         name = type(error).__name__
         text = textwrap.shorten(str(error), 300, placeholder=" ...")
 
@@ -365,7 +403,7 @@ def _missing_part(path: str) -> str:
     return path
 
 
-def _download_failure_message(error: Exception) -> str | None:
+def _download_failure_message(error: BaseException) -> str | None:
     """What to tell the user when ``error`` is a failed model download, else None."""
     import requests
     from birdnet.globals import ENV_VAR_OFFLINE
@@ -3004,7 +3042,7 @@ def _get_network_shortcuts():
     except FileNotFoundError:
         return []
     except Exception as e:
-        utils.write_error_log(e)
+        utils.write_error_log(e, "The network shortcuts could not be listed:")
         return []
 
     shortcuts = []

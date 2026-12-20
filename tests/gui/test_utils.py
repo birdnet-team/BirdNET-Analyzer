@@ -104,7 +104,7 @@ def test_a_dialog_whose_folder_is_gone_opens_in_the_nearest_folder_above_it(
 
 
 def test_one_unreadable_network_shortcut_does_not_hide_the_others(
-    monkeypatch, tmp_path, caplog
+    monkeypatch, tmp_path, caplog, logged
 ):
     for name in ("readable", "unreadable"):
         (tmp_path / name).mkdir()
@@ -142,17 +142,15 @@ def test_one_unreadable_network_shortcut_does_not_hide_the_others(
         "win32com.shell",
         SimpleNamespace(shell=shell, shellcon=SimpleNamespace(CSIDL_NETHOOD=0)),
     )
-    unhandled = []
-    monkeypatch.setattr(gu.utils, "write_error_log", unhandled.append)
 
     with caplog.at_level(logging.ERROR, logger=gu.logger.name):
         assert gu._get_network_shortcuts() == [r"\\server\readable"]
 
-    assert unhandled == []
+    assert logged == []
     assert [r.message for r in caplog.records if "unreadable" in r.message]
 
 
-def test_a_profile_without_network_shortcuts_has_none(monkeypatch, tmp_path):
+def test_a_profile_without_network_shortcuts_has_none(monkeypatch, tmp_path, logged):
     def folder_path(hwnd, csidl, token, flags):
         # The shell refuses to name a folder that does not exist unless told not
         # to verify it.
@@ -170,11 +168,9 @@ def test_a_profile_without_network_shortcuts_has_none(monkeypatch, tmp_path):
             shellcon=SimpleNamespace(CSIDL_NETHOOD=0),
         ),
     )
-    unhandled = []
-    monkeypatch.setattr(gu.utils, "write_error_log", unhandled.append)
 
     assert gu._get_network_shortcuts() == []
-    assert unhandled == []
+    assert logged == []
 
 
 def test_the_error_handler_keeps_the_handlers_signature():
@@ -192,12 +188,8 @@ def test_the_error_handler_keeps_the_handlers_signature():
     assert [fn.tracks_progress for fn in demo.fns.values()] == [True]
 
 
-def test_a_gr_error_from_the_handler_keeps_its_message_and_stays_open(
-    monkeypatch, caplog
-):
+def test_a_gr_error_from_the_handler_keeps_its_message_and_stays_open(caplog, logged):
     error = gr.Error("x")
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
 
     def handler():
         raise error
@@ -215,10 +207,7 @@ def test_a_gr_error_from_the_handler_keeps_its_message_and_stays_open(
     assert [(r.levelno, r.message) for r in caplog.records] == [(logging.INFO, "x")]
 
 
-def test_a_gr_error_wrapping_a_failure_is_logged_with_it(monkeypatch):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
+def test_a_gr_error_wrapping_a_failure_is_logged_with_it(logged):
     def handler():
         try:
             raise OSError("disk")
@@ -232,10 +221,8 @@ def test_a_gr_error_wrapping_a_failure_is_logged_with_it(monkeypatch):
     assert logged == [raised.value]
 
 
-def test_any_other_error_reaches_the_user_as_a_gr_error(monkeypatch):
+def test_any_other_error_reaches_the_user_as_a_gr_error(logged):
     error = ValueError("y")
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
 
     def handler():
         raise error
@@ -249,9 +236,85 @@ def test_any_other_error_reaches_the_user_as_a_gr_error(monkeypatch):
     assert logged == [error]
 
 
+def _in_the_package(statement: str):
+    """A function of a module of the package that runs ``statement``."""
+    module = {"__name__": "birdnet_analyzer.made_up"}
+    exec(f"def function():\n    {statement}", module)
+
+    return module["function"]
+
+
+def _of_a_library():
+    raise RuntimeError("The worker stopped.")
+
+
+def _explained_by_its_handler():
+    try:
+        raise PermissionError(13, "Permission denied", "R&D.csv")
+    except PermissionError as e:
+        raise gr.Error("Close R&amp;D.csv first.") from e
+
+
+_DENIED_IN_LINE = _explained_by_its_handler.__code__.co_firstlineno + 2
+_STACKTRACE = "Traceback (most recent call last):"
+
+
+@pytest.mark.parametrize(
+    ("handler", "heading", "below"),
+    [
+        (
+            _in_the_package("open('no-such-folder/recording.wav')"),
+            "Error: gone|no-such-folder",
+            "FileNotFoundError: [Errno 2] No such file or directory: "
+            "'no-such-folder/recording.wav' (birdnet_analyzer.made_up, line 2)",
+        ),
+        (
+            _in_the_package("raise ValueError('The folder holds no recordings.')"),
+            "Error: The folder holds no recordings.",
+            "ValueError (birdnet_analyzer.made_up, line 2)",
+        ),
+        (
+            _explained_by_its_handler,
+            "Error: Close R&D.csv first.",
+            "PermissionError: [Errno 13] Permission denied: 'R&D.csv' "
+            f"({__name__}, line {_DENIED_IN_LINE})",
+        ),
+        (
+            _in_the_package("float('abc')"),
+            "Error: could not convert string to float: 'abc'",
+            _STACKTRACE,
+        ),
+        (_of_a_library, "Error: The worker stopped.", _STACKTRACE),
+        (
+            _in_the_package("raise KeyError('species')"),
+            "Unexpected error, a fault in the program: KeyError: 'species'",
+            _STACKTRACE,
+        ),
+    ],
+    ids=[
+        "missing path",
+        "refusal of the package",
+        "explained by its handler",
+        "failed call in the package",
+        "error of a library",
+        "fault in the program",
+    ],
+)
+def test_the_error_log_tells_a_fault_in_the_program_from_an_explained_error(
+    monkeypatch, error_log, handler, heading, below
+):
+    monkeypatch.setitem(gu.loc.LANGUAGE_LOOKUP, "error-path-not-found", "gone|{path}")
+
+    with pytest.raises(gr.Error):
+        gu.gui_runtime_error_handler(handler)()
+
+    entry = error_log.read_text(encoding="utf-8").splitlines()
+
+    assert entry[1:3] == [heading, below]
+
+
 @pytest.fixture
-def download_failure(monkeypatch, tmp_path):
-    monkeypatch.setattr(gu.utils, "write_error_log", lambda e: None)
+def download_failure(monkeypatch, tmp_path, logged):
     monkeypatch.setenv("BIRDNET_APP_DATA", str(tmp_path))
     monkeypatch.delenv("BIRDNET_OFFLINE", raising=False)
     monkeypatch.setitem(
@@ -339,9 +402,8 @@ def test_downloads_switched_off_by_the_user_are_reported_as_such(
     ids=lambda value: value if isinstance(value, str) else type(value).__name__,
 )
 def test_an_error_no_handler_explained_is_put_into_the_users_words(
-    monkeypatch, error, message
+    monkeypatch, error, message, logged
 ):
-    monkeypatch.setattr(gu.utils, "write_error_log", lambda e: None)
     texts = {
         "error-path-not-found": "gone|{path}",
         "error-path-no-access": "locked|{path}",
@@ -363,9 +425,8 @@ def test_an_error_no_handler_explained_is_put_into_the_users_words(
 
 
 def test_a_missing_folder_is_named_instead_of_the_file_that_was_to_be_written(
-    monkeypatch, tmp_path
+    monkeypatch, tmp_path, logged
 ):
-    monkeypatch.setattr(gu.utils, "write_error_log", lambda e: None)
     monkeypatch.setitem(gu.loc.LANGUAGE_LOOKUP, "error-path-not-found", "gone|{path}")
     species_list = tmp_path / "unplugged" / "lists" / "species.txt"
 
@@ -396,11 +457,8 @@ def test_a_language_is_saved_and_announced_once_per_choice(
     ("name", "value"), [("on_theme_change", "dark"), ("on_language_change", "de")]
 )
 def test_a_failed_settings_write_is_logged_and_shown(
-    appdir, handler, monkeypatch, name, value
+    appdir, handler, monkeypatch, name, value, logged
 ):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
     def fail(*args, **kwargs):
         raise OSError("disk")
 
@@ -482,10 +540,9 @@ def test_a_species_named_in_english_is_not_reported_in_another_locale(
     )
 
 
-def test_an_unreadable_species_list_is_logged_and_shown(appdir, handler, monkeypatch):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
+def test_an_unreadable_species_list_is_logged_and_shown(
+    appdir, handler, monkeypatch, logged
+):
     def fail(*args, **kwargs):
         raise OSError("disk")
 

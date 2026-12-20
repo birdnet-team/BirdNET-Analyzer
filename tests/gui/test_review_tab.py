@@ -89,11 +89,11 @@ def test_no_thresholds_are_marked_when_higher_confidences_are_more_often_wrong(
     assert not any(isinstance(c, LineCollection) for c in axes.collections)
 
 
-def test_a_failed_move_is_logged_and_shown(appdir, handler, monkeypatch, tmp_path):
+def test_a_failed_move_is_logged_and_shown(
+    appdir, handler, monkeypatch, tmp_path, logged
+):
     clip = tmp_path / "0.900_a.wav"
     clip.touch()
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
 
     def fail(*args, **kwargs):
         raise OSError("disk")
@@ -108,10 +108,7 @@ def test_a_failed_move_is_logged_and_shown(appdir, handler, monkeypatch, tmp_pat
     assert len(logged) == 1
 
 
-def test_running_out_of_files_is_reported_as_is(appdir, handler, monkeypatch, tmp_path):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
+def test_running_out_of_files_is_reported_as_is(appdir, handler, tmp_path, logged):
     with pytest.raises(gr.Error) as raised:
         handler(review.build_review_tab, "next_review")(_review_state(tmp_path, []))
 

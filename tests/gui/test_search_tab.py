@@ -81,13 +81,11 @@ def test_a_search_embeds_the_query_with_the_model_of_the_database(
 
 
 def test_picking_a_folder_without_a_database_is_rejected_and_left_as_is(
-    appdir, handler, monkeypatch, tmp_path
+    appdir, handler, monkeypatch, tmp_path, logged
 ):
     folder = tmp_path / "recordings"
     folder.mkdir()
     monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(folder))
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
     message = loc.localize("embeddings-search-db-selection-error")
 
     with pytest.raises(gr.Error, match=re.escape(message)):
@@ -227,9 +225,9 @@ def test_rendering_results_closes_the_database_when_drawing_fails(
     assert hoplite_connections.still_open() == []
 
 
-def test_a_failing_export_is_logged_and_shown(appdir, handler, monkeypatch, tmp_path):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
+def test_a_failing_export_is_logged_and_shown(
+    appdir, handler, monkeypatch, tmp_path, logged
+):
     monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(tmp_path))
 
     def fail(*args, **kwargs):

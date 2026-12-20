@@ -158,10 +158,8 @@ def test_saving_under_an_invalid_name_shows_an_error(appdir):
     assert settings.list_presets("multi") == []
 
 
-def test_a_failing_delete_is_logged_and_shown(appdir, monkeypatch):
+def test_a_failing_delete_is_logged_and_shown(appdir, monkeypatch, logged):
     _, controls, demo = build_tab()
-    logged = []
-    monkeypatch.setattr(utils, "write_error_log", logged.append)
 
     def fail(*args, **kwargs):
         raise OSError("disk")

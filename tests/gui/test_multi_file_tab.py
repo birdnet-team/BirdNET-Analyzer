@@ -19,10 +19,8 @@ from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
 
 def test_a_failing_folder_pick_is_logged_and_shown(
-    appdir, handler, monkeypatch, tmp_path
+    appdir, handler, monkeypatch, tmp_path, logged
 ):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
     monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(tmp_path))
 
     def fail(*args, **kwargs):
