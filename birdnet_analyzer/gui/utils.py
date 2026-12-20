@@ -10,13 +10,16 @@ import os
 import sys
 import textwrap
 import threading
+import time
 from abc import ABCMeta
 from collections.abc import Callable
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from enum import StrEnum
 from html import escape, unescape
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, get_args
+from unicodedata import east_asian_width
 from urllib.parse import urlencode, urlsplit
 
 import gradio as gr
@@ -251,13 +254,39 @@ def player_spectrogram_settings() -> dict:
     }
 
 
+# This long after their last click or pick, the user may have turned away.
+UNATTENDED_AFTER_SECONDS = 5
+
+_USER_ACTED: ContextVar[float] = ContextVar("user_acted")
+
+
+def _user_acted() -> None:
+    if _USER_ACTED.get(None) is not None:
+        _USER_ACTED.set(time.monotonic())
+
+
+def toast_seconds(message: str) -> float | None:
+    """How long an error with ``message`` stays: the time to read it, or None, until
+    the user closes it, when they may no longer be at the screen."""
+    acted = _USER_ACTED.get(None)
+
+    if acted is not None and time.monotonic() - acted > UNATTENDED_AFTER_SECONDS:
+        return None
+
+    # The Chinese language files say the same in a third of the characters.
+    length = sum(3 if east_asian_width(char) in "WF" else 1 for char in message)
+
+    # Time to read it in a language that is not one's own; gradio's 10 s at least.
+    return max(10.0, length / 10)
+
+
 def gui_runtime_error_handler(f):
     """Wrap ``f`` so any exception is logged and re-raised as a ``gr.Error``.
 
     A ``gr.Error`` raised by ``f`` itself keeps its message and reaches the error log
     only when it wraps another exception (``raise gr.Error(...) from e``); a message
-    raised on its own is a validation result and is logged at INFO. Every error stays
-    on screen until the user closes it.
+    raised on its own is a validation result and is logged at INFO. The error stays
+    on screen for ``toast_seconds``.
 
     Args:
         f: The callable to wrap.
@@ -271,6 +300,8 @@ def gui_runtime_error_handler(f):
 
     @functools.wraps(f)
     def wrapper(*args, **kwargs):
+        clicked = _USER_ACTED.set(time.monotonic())
+
         try:
             return f(*args, **kwargs)
         except gr.Error as e:
@@ -279,12 +310,14 @@ def gui_runtime_error_handler(f):
             else:
                 logger.info(e.message)
 
-            e.duration = None
+            e.duration = toast_seconds(e.message)
             raise
         except Exception as e:
             message = _explanation(e)
             _log_failure(e, e, message)
-            raise gr.Error(message=message, duration=None) from e
+            raise gr.Error(message=message, duration=toast_seconds(message)) from e
+        finally:
+            _USER_ACTED.reset(clicked)
 
     return wrapper
 
@@ -928,6 +961,8 @@ def select_folder(state_key=None):
             webview.FileDialog.FOLDER, directory=initial_dir
         )
         folder_selected = dirname[0] if dirname else None
+
+    _user_acted()
 
     if folder_selected and state_key:
         settings.set_state(state_key, folder_selected)
@@ -2159,7 +2194,10 @@ def _create_file_dialog(*args, **kwargs):
     assert _WINDOW is not None
 
     if sys.platform != "win32":
-        return _WINDOW.create_file_dialog(*args, **kwargs)
+        chosen = _WINDOW.create_file_dialog(*args, **kwargs)
+        _user_acted()
+
+        return chosen
 
     create_file_dialog = _WINDOW.create_file_dialog
     shown: Future = Future()
@@ -2174,6 +2212,7 @@ def _create_file_dialog(*args, **kwargs):
     thread = threading.Thread(target=show, daemon=True)
     thread.start()
     thread.join()
+    _user_acted()
 
     return shown.result()
 
@@ -3170,8 +3209,6 @@ def shutdown_running_analyses(timeout: float = 15.0) -> None:
         timeout: Seconds to wait for cancelled sessions to shut down cleanly
             before force-terminating leftover subprocesses.
     """
-    import time
-
     from birdnet_analyzer import model_utils
 
     # No early-out on an empty registry: a Gradio worker thread can still
