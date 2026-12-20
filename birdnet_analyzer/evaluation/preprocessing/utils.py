@@ -23,9 +23,9 @@ _TABLE_SUFFIX = re.compile(
     r"|birdnet|table\.\d+\.selections|selections)$",
     re.IGNORECASE,
 )
+# Not every format an analysis takes: ".raw" or ".au" in a name is seldom one.
 _AUDIO_EXTENSIONS = frozenset(
-    f".{extension}".casefold()
-    for extension in (*config.ALLOWED_FILETYPES, "wave", "m4a", "aac")
+    {".wav", ".wave", ".flac", ".mp3", ".ogg", ".aiff", ".aif", ".m4a", ".aac"}
 )
 
 _REQUIRED_FIELDS = {

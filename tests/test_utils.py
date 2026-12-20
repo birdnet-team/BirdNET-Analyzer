@@ -4,6 +4,7 @@ import os
 import numpy as np
 import pytest
 import soundfile as sf
+from birdnet.utils.audio_files import get_supported_audio_files_recursive
 
 from birdnet_analyzer import utils
 
@@ -136,13 +137,20 @@ def test_a_signal_with_a_sample_that_is_not_finite_is_not_drawn():
         utils.spectrogram_from_audio(np.array([0, np.nan]), 48000)
 
 
-def test_a_folder_scan_offers_only_formats_the_analysis_reads(tmp_path):
-    for name in ("a.wav", "b.m4a", "c.wma", "d.flac"):
+def test_a_folder_scan_offers_the_formats_the_analysis_reads_and_no_others(tmp_path):
+    for name in ("a.wav", "b.m4a", "c.wma", "d.flac", "e.opus", "f.AIFC", "g.w64"):
         (tmp_path / name).write_bytes(b"")
 
     found = utils.collect_audio_files(str(tmp_path))
 
-    assert [os.path.basename(f) for f in found] == ["a.wav", "d.flac"]
+    assert [os.path.basename(f) for f in found] == [
+        "a.wav",
+        "d.flac",
+        "e.opus",
+        "f.AIFC",
+        "g.w64",
+    ]
+    assert found == sorted(map(str, get_supported_audio_files_recursive(tmp_path)))
 
 
 def test_a_long_recording_is_drawn_at_pixel_resolution_keeping_peaks():

@@ -7,6 +7,7 @@ from birdnet.globals import (
     VALID_MODEL_LANGUAGES_V2_4,
     VALID_MODEL_LANGUAGES_V3_0,
 )
+from birdnet.utils.audio_files import SF_FORMATS
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
 RANDOM_SEED: int = 42
@@ -33,14 +34,8 @@ GEO_MODEL_LANGUAGES: list[str] = list(VALID_MODEL_LANGUAGES_V3_0)
 SCORE_FUNCTIONS = Literal["cosine", "euclidean", "dot"]
 CROP_MODES = Literal["center", "first", "segments"]
 CODES_FILE: str = os.path.join(SCRIPT_DIR, "eBird_taxonomy_codes_2024E.json")
-ALLOWED_FILETYPES: list[str] = [
-    "wav",
-    "flac",
-    "mp3",
-    "ogg",
-    "aiff",
-    "aif",
-]
+# The suffixes an analysis takes for recordings, which is the library's choice.
+ALLOWED_FILETYPES: list[str] = sorted(suffix[1:].lower() for suffix in SF_FORMATS)
 RESULT_TYPES = Literal["table", "audacity", "kaleidoscope", "csv", "parquet"]
 ADDITIONAL_COLUMNS = Literal[
     "lat", "lon", "week", "overlap", "sensitivity", "min_conf", "species_list", "model"

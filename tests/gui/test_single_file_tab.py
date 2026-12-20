@@ -541,10 +541,11 @@ def test_the_player_labels_are_translated(key):
     assert untranslated == []
 
 
+@pytest.mark.parametrize("name", ["clip.wav", "clip.raw"])
 def test_a_damaged_recording_is_reported_in_plain_words_when_it_is_picked(
-    appdir, handler, monkeypatch, logged, tmp_path
+    appdir, handler, monkeypatch, logged, tmp_path, name
 ):
-    damaged = tmp_path / "May & June" / "clip.wav"
+    damaged = tmp_path / "May & June" / name
     damaged.parent.mkdir()
     damaged.write_bytes(bytes(2000))
     monkeypatch.setattr(gu, "select_file", lambda *a, **k: str(damaged))

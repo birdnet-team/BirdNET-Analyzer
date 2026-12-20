@@ -29,6 +29,7 @@ from birdnet_analyzer.evaluation.preprocessing.utils import (
         ("rec.WAV.Table.1.selections.txt", "rec"),
         ("rec.selections.txt", "rec"),
         ("rec.aiff.txt", "rec"),
+        ("dawn.raw.wav", "dawn.raw"),
         ("REC.Wav", "REC"),
         ("rec", "rec"),
         (".hidden", ".hidden"),
