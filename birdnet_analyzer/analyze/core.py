@@ -138,7 +138,8 @@ def analyze(
             by "_Labels.txt".
         lat (float | None, optional): Latitude of the recording location. Together
             with ``lon``, the detections are limited to the species the geo model
-            predicts there. Defaults to None.
+            predicts there and to the model's non-event classes, such as Engine.
+            Defaults to None.
         lon (float | None, optional): Longitude of the recording location.
             Defaults to None.
         week (int | None, optional): Week of the year (1-48) for the geo model.
@@ -375,6 +376,7 @@ def analyze(
                 speed=audio_speed,
                 min_confidence=min_conf,
                 custom_species_list=slist,
+                species_from_location=species_from_location,
                 species_min_conf=min_confs,
                 label_language=locale,
                 classifier=classifier,
@@ -604,11 +606,16 @@ def _resume_fingerprint_params(**params) -> dict:
     """
     if params["device"] == "CPU":
         # Only on a GPU do these change the scores. Leaving them out keeps CPU journals
-        # of 3.0.0 valid: test_a_3_0_0_journal_continues_unless_the_geo_model_changed.
+        # of 3.0.0 valid: test_a_3_0_0_journal_continues_unless_filtered_by_location.
         del params["device"], params["batch_size"]
 
+    if params["geo_model"] is not None:
+        # A location filter of 3.0.0 removed the non-event classes, so its journals
+        # start over.
+        params["non_event_classes"] = "kept"
+
     if params["geo_model"] in (None, "2.4"):
-        # 3.0.0 filtered these runs the same way, so its journals stay valid.
+        # Unchanged since 3.0.0, which did not record it.
         del params["geo_model"]
 
     if params["species_min_conf"] is None:
