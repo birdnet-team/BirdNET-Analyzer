@@ -30,6 +30,7 @@ from birdnet_analyzer.config import (
 from birdnet_analyzer.model_utils import GLOBAL_PREFETCH_RATIO
 from birdnet_analyzer.params import TRAIN_PARAMS, by_header
 from birdnet_analyzer.train.errors import TrainingInputError
+from birdnet_analyzer.train.files import SAMPLE_COUNTS_SUFFIX
 from birdnet_analyzer.train.folders import (
     audio_files,
     check_audio_files,
@@ -90,7 +91,7 @@ def save_sample_counts(labels, y_train, output_dir: str):
         )
         samples_per_label[label] = np.sum(np.all(y_train == label_combination, axis=1))
 
-    csv_file_path = output_dir + "_sample_counts.csv"
+    csv_file_path = output_dir + SAMPLE_COUNTS_SUFFIX
 
     with open(csv_file_path, mode="w", newline="", encoding="utf-8") as csv_file:
         writer = csv.writer(csv_file)

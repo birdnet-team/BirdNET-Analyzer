@@ -20,6 +20,7 @@ from birdnet_analyzer.analyze import cli as analyze_cli
 from birdnet_analyzer.analyze.core import (
     _split_tables,
     analyze,
+    earlier_results,
     save_as_audacity,
     save_as_csv,
     save_as_kaleidoscope,
@@ -1090,8 +1091,8 @@ def test_split_tables_keep_files_reached_through_a_link_under_the_link(tmp_path)
     assert (tmp_path / "out" / "linked" / "b.BirdNET.results.csv").is_file()
 
 
-def _detections_in_three_files(input_dir):
-    files = [input_dir / "a.wav", input_dir / "b.wav", input_dir / "sub" / "c.wav"]
+def _detections_in_three_files(input_dir, names=("a.wav", "b.wav", "sub/c.wav")):
+    files = [input_dir / name for name in names]
     for afile in files:
         afile.parent.mkdir(parents=True, exist_ok=True)
         sf.write(afile, np.zeros(6 * 48000, dtype="float32"), 48000)
@@ -1326,6 +1327,95 @@ def test_an_analysis_names_the_files_it_could_not_read(
     assert [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING] == [
         f"1 of 3 audio files could not be read and were skipped:\n  {b}"
     ]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "named"),
+    [
+        ({}, {}, "replaced, settings"),
+        ({}, {"site": "b"}, "replaced, settings"),
+        ({"beside": True}, {"beside": True, "min_conf": 0.5}, "replaced, settings"),
+        ({"rtype": ["table", "csv"]}, {}, "replaced, kept, settings"),
+        ({"rtype": "csv"}, {}, "kept, settings"),
+        ({"split_tables": True}, {"split_tables": True}, "replaced, settings"),
+        ({"split_tables": True}, {"split_tables": True, "site": "b"}, "kept, settings"),
+        ({"split_tables": True}, {}, "kept, settings"),
+        ({}, {"split_tables": True}, "kept, settings"),
+        ({}, {"split_tables": True, "site": "c"}, "kept, settings"),
+        ({"split_tables": True, "site": "c"}, {"site": "c"}, "kept, settings"),
+        ({"save_params": False}, {}, "replaced"),
+        ({}, {"save_params": False}, "replaced"),
+    ],
+    ids=[
+        "same-types",
+        "another-input-folder",
+        "beside-the-recordings",
+        "fewer-types",
+        "another-type",
+        "one-table-per-recording",
+        "one-table-per-recording-of-another-input-folder",
+        "one-table-per-recording-then-combined",
+        "combined-then-one-table-per-recording",
+        "combined-then-one-table-per-recording-in-subfolders",
+        "one-table-per-recording-in-subfolders-then-combined",
+        "no-earlier-settings-file",
+        "no-settings-file-written",
+    ],
+)
+@patch("birdnet_analyzer.model_utils.run_inference")
+def test_the_earlier_results_named_before_an_analysis_are_those_it_replaces_or_keeps(
+    mock_run_inference, tmp_path, first, second, named
+):
+    earlier = b"earlier"
+    sites = [
+        _detections_in_three_files(tmp_path / "a"),
+        _detections_in_three_files(tmp_path / "b", ("x.wav", "y.wav", "sub/z.wav")),
+        _detections_in_three_files(
+            tmp_path / "c", ("d1/x.wav", "d1/y.wav", "d2/z.wav")
+        ),
+    ]
+    _mock_result(mock_run_inference, pd.concat(sites, ignore_index=True))
+
+    def arguments(
+        site="a",
+        beside=False,
+        rtype="table",
+        split_tables=False,
+        save_params=True,
+        **kw,
+    ):
+        return {
+            "audio_input": str(tmp_path / site),
+            "output": None if beside else str(tmp_path / "out"),
+            "rtype": rtype,
+            "split_tables": split_tables,
+            "save_params": save_params,
+        }, kw
+
+    first_args, first_settings = arguments(**first)
+    second_args, second_settings = arguments(**second)
+    root = Path(second_args["output"] or second_args["audio_input"])
+
+    def files():
+        return {p for p in root.rglob("*") if p.is_file() and p.suffix != ".wav"}
+
+    analyze(**first_args, **first_settings)
+    (root / "notes.txt").touch()
+
+    for path in files():
+        path.write_bytes(earlier)
+
+    marked = files()
+    found = earlier_results(**second_args)
+    analyze(**second_args, **second_settings)
+
+    untouched = {p for p in marked if p.is_file() and p.read_bytes() == earlier}
+    assert {Path(p) for p in found.replaced + found.settings} == marked - untouched
+    assert {Path(p) for p in found.kept} == untouched - {
+        root / "notes.txt",
+        root / cfg.ANALYSIS_PARAMS_FILENAME,
+    }
+    assert named == ", ".join(name for name, paths in vars(found).items() if paths)
 
 
 def test_split_tables_write_nothing_for_an_unused_input_category(tmp_path):

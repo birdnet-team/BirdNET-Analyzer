@@ -8,6 +8,7 @@ import soundfile as sf
 
 gr = pytest.importorskip("gradio")
 
+import birdnet_analyzer.config as cfg  # noqa: E402
 import birdnet_analyzer.gui.localization as loc  # noqa: E402
 import birdnet_analyzer.gui.multi_file as mfa  # noqa: E402
 from birdnet_analyzer import utils  # noqa: E402
@@ -244,3 +245,22 @@ def test_a_folder_picked_in_a_dialog_counts_until_the_next_run_is_done(
         own,
         second,
     )
+
+
+def test_the_earlier_results_box_does_not_come_up_while_an_analysis_runs_there(
+    appdir, monkeypatch, tmp_path
+):
+    monkeypatch.chdir(tmp_path)
+    os.mkdir("recordings")
+
+    for name in ("a.wav", cfg.OUTPUT_RAVEN_FILENAME):
+        (tmp_path / "recordings" / name).touch()
+
+    def box():
+        return mfa.earlier_results_notice("recordings", None, ["table"], False)
+
+    during = []
+    _run_tab_analysis(monkeypatch, lambda **kwargs: during.append(box()))
+
+    assert during == [None]
+    assert box() is not None

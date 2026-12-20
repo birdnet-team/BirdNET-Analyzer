@@ -931,20 +931,28 @@ def test_a_species_list_shows_what_the_selected_model_will_skip(
     assert tab.list_notice.value == said(
         "unmatched-warning", count=len(skipped), total=3
     )
+    assert gu.Notice.WARNING in tab.list_notice.elem_classes
 
 
 @pytest.mark.parametrize(
-    ("entries", "notice", "summary"),
+    ("entries", "notice", "kind", "summary"),
     [
         (
             ["Foo bar_Baz", "Kohlmeise"],
             lambda: refused("none-known-warning", total=2),
+            gu.Notice.STOP,
             None,
         ),
-        (["Kohlmeise"], lambda: refused("none-known-warning-one"), None),
-        ([], lambda: said("empty-warning"), None),
+        (
+            ["Kohlmeise"],
+            lambda: refused("none-known-warning-one"),
+            gu.Notice.STOP,
+            None,
+        ),
+        ([], lambda: said("empty-warning"), gu.Notice.WARNING, None),
         (
             ["Parus major", "Pica pica"],
+            None,
             None,
             lambda: said("summary-all-known", total=2),
         ),
@@ -952,7 +960,7 @@ def test_a_species_list_shows_what_the_selected_model_will_skip(
     ids=["none known", "the only one unknown", "empty", "all known"],
 )
 def test_a_species_list_says_what_the_analysis_will_do_with_it(
-    appdir, tmp_path, model_species, entries, notice, summary
+    appdir, tmp_path, model_species, entries, notice, kind, summary
 ):
     tab = build(
         species_list_radio=gu.CUSTOM_SPECIES,
@@ -960,6 +968,7 @@ def test_a_species_list_says_what_the_analysis_will_do_with_it(
     )
 
     assert tab.list_notice.value == (notice() if notice else "")
+    assert kind is None or kind in tab.list_notice.elem_classes
     assert tab.list_summary.value == (summary() if summary else "")
 
 
