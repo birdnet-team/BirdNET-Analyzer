@@ -192,7 +192,7 @@ def test_the_error_handler_keeps_the_handlers_signature():
     assert [fn.tracks_progress for fn in demo.fns.values()] == [True]
 
 
-def test_a_gr_error_from_the_handler_keeps_its_message_and_stays_open(
+def test_a_gr_error_from_the_handler_keeps_its_message_and_is_not_logged_as_an_error(
     monkeypatch, caplog
 ):
     error = gr.Error("x")
@@ -210,7 +210,6 @@ def test_a_gr_error_from_the_handler_keeps_its_message_and_stays_open(
 
     assert raised.value is error
     assert raised.value.message == "x"
-    assert raised.value.duration is None
     assert logged == []
     assert [(r.levelno, r.message) for r in caplog.records] == [(logging.INFO, "x")]
 
@@ -244,9 +243,44 @@ def test_any_other_error_reaches_the_user_as_a_gr_error(monkeypatch):
         gu.gui_runtime_error_handler(handler)()
 
     assert raised.value.message == "y"
-    assert raised.value.duration is None
     assert raised.value.__cause__ is error
     assert logged == [error]
+
+
+@pytest.mark.parametrize(
+    ("seconds", "dialog", "stays"),
+    [
+        (1, None, False),
+        (60, None, True),
+        (60, "select_file", False),
+        (60, "select_folder", False),
+    ],
+)
+def test_an_error_stays_only_when_the_user_last_clicked_or_picked_a_while_ago(
+    monkeypatch, dialogs, seconds, dialog, stays
+):
+    now = [0.0]
+    monkeypatch.setattr(gu, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(gu.utils, "write_error_log", lambda *_: None)
+
+    def handler(error):
+        now[0] += seconds
+
+        if dialog:
+            getattr(gu, dialog)()
+
+        raise error
+
+    for error in (gr.Error("x"), ValueError("y")):
+        with pytest.raises(gr.Error) as raised:
+            gu.gui_runtime_error_handler(handler)(error)
+
+        assert (raised.value.duration is None) == stays
+
+
+def test_a_message_is_shown_for_the_time_it_takes_to_read():
+    assert gu.toast_seconds("x" * 600) > gu.toast_seconds("x") >= 10
+    assert gu.toast_seconds(chr(0x9E1F) * 600) > gu.toast_seconds("x" * 600)
 
 
 @pytest.fixture

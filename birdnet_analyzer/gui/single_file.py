@@ -509,8 +509,9 @@ def build_single_analysis_tab() -> None:
         @gu.gui_runtime_error_handler
         def select_and_load_audio_file(show_spectrogram):
             """Use webview dialog to select audio file and load it."""
+            patterns = ";".join(f"*.{suffix}" for suffix in cfg.ALLOWED_FILETYPES)
             file_path = gu.select_file(
-                filetypes=("Audio files (*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif)",),
+                filetypes=(f"Audio files ({patterns})",),
                 state_key="single_file_audio",
             )
 
@@ -524,7 +525,8 @@ def build_single_analysis_tab() -> None:
             # An unreadable file is reported when it is picked, not in the player.
             try:
                 sf.info(file_path)
-            except sf.SoundFileError as e:
+            # A file without a header (.raw) ends in a TypeError.
+            except (sf.SoundFileError, TypeError) as e:
                 raise gr.Error(_unreadable(file_path)) from e
 
             # The player shows up right away: decoding an mp3/ogg into a
