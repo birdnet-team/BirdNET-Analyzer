@@ -736,7 +736,7 @@ python<span class="w"> </span>-m<span class="w"> </span>birdnet_analyzer.analyze
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Setting a custom classifier will also set the new labels file. The species names come from that file, so <code class="docutils literal notranslate"><span class="pre">--locale</span></code> has no effect. A location (<code class="docutils literal notranslate"><span class="pre">--lat</span></code>/<code class="docutils literal notranslate"><span class="pre">--lon</span></code>) keeps only the classifier’s species that the geo model predicts there, or, with a warning, all of them if it predicts none.</p>
+<p>Setting a custom classifier will also set the new labels file. The species names come from that file, so <code class="docutils literal notranslate"><span class="pre">--locale</span></code> has no effect. A location (<code class="docutils literal notranslate"><span class="pre">--lat</span></code>/<code class="docutils literal notranslate"><span class="pre">--lon</span></code>) keeps the classifier’s species that the geo model predicts there or that a predicted species <a class="reference internal" href="../best-practices/species-lists.html#split-species"><span class="std std-ref">counts for</span></a>; if it predicts none of them, all are kept, with a warning.</p>
 </div>
 <p><strong>Negative samples</strong></p>
 <p>You can include negative samples for classes by prefixing the folder names with a ‘-’ (e.g., <code class="docutils literal notranslate"><span class="pre">-Poecile</span> <span class="pre">atricapillus_Black-capped</span> <span class="pre">Chickadee</span></code>).
