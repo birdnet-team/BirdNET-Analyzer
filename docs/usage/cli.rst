@@ -175,7 +175,7 @@ birdnet_analyzer.train
       python -m birdnet_analyzer.analyze /path/to/audio/folder --classifier checkpoints/custom/Custom_Classifier.tflite
 
    .. note::
-      Setting a custom classifier will also set the new labels file. The species names come from that file, so ``--locale`` has no effect. A location (``--lat``/``--lon``) keeps only the classifier's species that the geo model predicts there, or, with a warning, all of them if it predicts none.
+      Setting a custom classifier will also set the new labels file. The species names come from that file, so ``--locale`` has no effect. A location (``--lat``/``--lon``) keeps the classifier's species that the geo model predicts there or that a predicted species :ref:`counts for <split-species>`; if it predicts none of them, all are kept, with a warning.
    
    **Negative samples**
 

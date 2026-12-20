@@ -220,7 +220,8 @@ def analyze(
             Runtime cannot use, none of the species in an ``slist`` file (with
             ``strict_species_list``, not all of them) are in the model, or
             ``species_min_conf`` names no species, a species the model does not have
-            or one species with different values, or holds a value outside [0, 1).
+            or one class of the model with different values, or holds a value
+            outside [0, 1).
         FileNotFoundError: If the ``slist`` file or ``classifier`` does not exist.
         NotADirectoryError: If ``output`` or a folder above it is a file.
         PermissionError: If no file may be created in ``output``, or in the folder it

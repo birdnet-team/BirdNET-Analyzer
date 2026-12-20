@@ -28,6 +28,13 @@ Perch labels are scientific names only, so with Perch an entry matches by its sc
 An entry that matches no label of the model is skipped with a warning, and with ``--strict`` the analysis stops instead; if no entry matches, the analysis stops in any case.
 :doc:`../breaking-changes` explains which names changed with BirdNET 3.0 and what happens to an entry for a species that was split.
 
+.. _split-species:
+
+Some species were split after a model was trained, and the model's class for the species they were split from stands for them as well.
+An entry with the scientific name of such a species matches that class, and the results name the class: *Cistothorus paludicola*, the Western Marsh Wren, matches BirdNET 3.0's *Cistothorus palustris*, the Eastern Marsh Wren.
+The analysis knows 25 such species for classes of BirdNET 3.0, with every model, and 11 more with BirdNET 2.4 and Perch, which BirdNET 3.0 has classes of their own for, such as *Setophaga aestiva*, the American Yellow Warbler.
+It does not match other splits.
+
 Save the list as plain text in UTF-8, as Notepad and other text editors do. A list saved
 from Excel does not work reliably: *CSV UTF-8* puts an invisible mark in front of the first
 line, and an entry there that is a scientific or a common name alone is then not
@@ -117,13 +124,15 @@ One analysis uses one week or the whole year. For recordings that span several w
 use :guilabel:`Year-round`, or analyze the periods separately.
 
 Such a list comes from the BirdNET location model 4.0, which also predicts species
-the acoustic models do not have; the analysis skips those with a warning. :doc:`../models`
-names the model. Its scores follow how often a species is reported at a place: a common
-species scores near 1, a rare visitor near 0. The default threshold of 0.03 keeps rare
-visitors as well. The model's authors recommend 0.1 for a list of the species to expect,
-the score of a species reported on about 0.3 % of eBird checklists. BirdNET-Analyzer
-3.0.0 used the location model 3.0.4, whose lists are longer at most places, so filter the
-recordings of one project with one version.
+the acoustic models do not have; the analysis skips those with a warning. A species that
+was :ref:`split from one <split-species>` the acoustic model has a class for counts for
+that class: where the location model expects the Western Marsh Wren, BirdNET 3.0 keeps
+its Eastern Marsh Wren. :doc:`../models` names the model. Its scores follow how often a
+species is reported at a place: a common species scores near 1, a rare visitor near 0.
+The default threshold of 0.03 keeps rare visitors as well. The model's authors recommend
+0.1 for a list of the species to expect, the score of a species reported on about 0.3 %
+of eBird checklists. BirdNET-Analyzer 3.0.0 used the location model 3.0.4, whose lists
+are longer at most places, so filter the recordings of one project with one version.
 
 With BirdNET 2.4 and with custom classifiers trained on it, a location
 filter uses the location model of BirdNET 2.4, which the next section describes.
