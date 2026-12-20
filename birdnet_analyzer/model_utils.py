@@ -88,6 +88,64 @@ _SPLIT_BEFORE_3_0 = {
     "Vireo swainsoni": "Vireo gilvus",
 }
 
+# The classes of each BirdNET version that are no species, by the first part of their
+# labels, which no label language translates:
+# test_the_non_event_classes_of_the_faq_are_found_in_every_label_language.
+_NON_EVENT_CLASSES = {
+    "3.0": frozenset(
+        {
+            "Aircraft",
+            "Boat",
+            "Chainsaw",
+            "Engine",
+            "Explosion",
+            "Fire",
+            "Fireworks",
+            "Gun",
+            "Hammer",
+            "Motor vehicle",
+            "Music",
+            "Power tool",
+            "Sawing",
+            "Siren",
+            "Train",
+            "Vehicle horn",
+        }
+    ),
+    "2.4": frozenset(
+        {
+            "Dog",
+            "Engine",
+            "Environmental",
+            "Fireworks",
+            "Gun",
+            "Human non-vocal",
+            "Human vocal",
+            "Human whistle",
+            "Noise",
+            "Power tools",
+            "Siren",
+        }
+    ),
+}
+
+
+def non_event_classes(
+    model_species: Collection[str], model: str, version: str
+) -> set[str]:
+    """The labels of ``model_species`` that are sounds without a range, such as Engine.
+
+    For Perch, its sound classes: every label that is no binomial. Otherwise the labels
+    named like a non-event class of the BirdNET ``version``, which for a classifier is
+    the one it was trained on.
+    """
+    if model == "perch":
+        return {label for label in model_species if " " not in label}
+
+    names = _NON_EVENT_CLASSES[version]
+
+    return {label for label in model_species if label.partition("_")[0] in names}
+
 
 def match_species_to_model(
     requested_species: Collection[str],
@@ -714,6 +772,7 @@ def run_inference(
     speed=1.0,
     min_confidence=0.1,
     custom_species_list=None,
+    species_from_location: bool = False,
     species_min_conf: dict[str, float] | None = None,
     label_language: MODEL_LANGUAGES = "en_us",
     classifier: str | None = None,
@@ -779,6 +838,13 @@ def run_inference(
             english_species=english_species,
             older_names=older_names,
         )
+
+        # An empty list filters nothing; the non-event classes alone would remove every
+        # species.
+        if species_from_location and custom_species_list:
+            custom_species_list |= non_event_classes(
+                acoustic_model.species_list, model, version
+            )
 
     if species_min_conf:
         species_min_conf = _model_min_confs(

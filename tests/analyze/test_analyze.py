@@ -383,6 +383,113 @@ def test_birdnet_2_4_and_its_classifiers_take_the_location_from_the_geo_2_4_mode
     assert mock_run_geomodel.call_args.kwargs["version"] == geo_version
 
 
+AMERICAN_ROBIN = "Turdus migratorius_American Robin"
+
+
+@pytest.fixture
+def species_lists_passed(monkeypatch):
+    """The species lists the analyses hand to the library, which is faked: its model
+    has the labels in ``labels``, and the location expects the species in
+    ``predicted``."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from birdnet_analyzer import model_utils
+
+    passed = SimpleNamespace(lists=[], labels=[], predicted={AMERICAN_ROBIN})
+
+    @contextmanager
+    def predict_session(**kwargs):
+        passed.lists.append(kwargs["custom_species_list"])
+        yield MagicMock()
+
+    def load(*_args, **_kwargs):
+        return SimpleNamespace(
+            species_list=passed.labels, predict_session=predict_session
+        )
+
+    monkeypatch.setattr(model_utils.birdnet, "load", load)
+    monkeypatch.setattr(model_utils.birdnet, "load_custom", load)
+    monkeypatch.setattr(model_utils.birdnet, "load_perch_v2", load)
+    monkeypatch.setattr(model_utils, "classifier_version", lambda _path: "2.4")
+    monkeypatch.setattr(
+        model_utils,
+        "run_geomodel",
+        lambda *_args, **_kwargs: SimpleNamespace(to_set=lambda: passed.predicted),
+    )
+
+    return passed
+
+
+@pytest.mark.parametrize(
+    ("arguments", "labels", "non_event"),
+    [
+        (
+            {"locale": "de"},
+            [
+                "Turdus migratorius_Wanderdrossel",
+                "Anaxipha latipennis_Anaxipha latipennis",
+                "Motor vehicle_Kraftfahrzeug",
+                "Siren_Sirene",
+            ],
+            {"Motor vehicle_Kraftfahrzeug", "Siren_Sirene"},
+        ),
+        (
+            {"birdnet": "2.4"},
+            [
+                AMERICAN_ROBIN,
+                "Gryllus assimilis_Gryllus assimilis",
+                "Engine_Engine",
+                "Human vocal_Human vocal",
+            ],
+            {"Engine_Engine", "Human vocal_Human vocal"},
+        ),
+        (
+            {"model": "perch"},
+            ["Turdus migratorius", "Pica pica", "Motor_vehicle_(road)", "Siren"],
+            {"Motor_vehicle_(road)", "Siren"},
+        ),
+        (
+            {"classifier": "cc.tflite"},
+            [AMERICAN_ROBIN, "Dog_Dog", "gibbon.female"],
+            {"Dog_Dog"},
+        ),
+    ],
+    ids=["BirdNET 3.0 in German", "BirdNET 2.4", "Perch", "classifier on 2.4"],
+)
+def test_a_location_keeps_the_non_event_classes_and_a_species_list_does_not(
+    species_lists_passed, tmp_path, arguments, labels, non_event
+):
+    species_lists_passed.labels = labels
+    species_list = tmp_path / "species_list.txt"
+    species_list.write_text(AMERICAN_ROBIN + "\n", encoding="utf-8")
+
+    analyze(SOUNDSCAPE, lat=42.5, lon=-76.45, _return_only=True, **arguments)
+    analyze(SOUNDSCAPE, slist=str(species_list), _return_only=True, **arguments)
+
+    assert species_lists_passed.lists == [{labels[0], *non_event}, {labels[0]}]
+
+
+def test_a_location_that_expects_none_of_the_species_filters_nothing(
+    species_lists_passed, caplog
+):
+    species_lists_passed.labels = [AMERICAN_ROBIN, "Engine_Engine"]
+    species_lists_passed.predicted = {"Pekania pennanti_Fisher"}
+
+    with caplog.at_level(logging.WARNING):
+        analyze(
+            SOUNDSCAPE,
+            classifier="cc.tflite",
+            lat=42.5,
+            lon=-76.45,
+            _return_only=True,
+        )
+
+    assert species_lists_passed.lists == [set()]
+    assert "not filtered by species" in caplog.text
+
+
 @patch("birdnet_analyzer.model_utils.run_inference")
 def test_analyze_without_location_passes_no_species_list(mock_run_inference, env):
     mock_run_inference.return_value = object()
@@ -737,6 +844,49 @@ def test_birdnet_2_4_has_every_species_its_geo_model_predicts():
     assert "Setophaga petechia_Yellow Warbler" in predicted
     assert unmatched == []
     assert len(matched) == len(predicted)
+
+
+@pytest.mark.parametrize(
+    ("version", "faq"),
+    [
+        (
+            "3.0",
+            "Aircraft, Boat, Chainsaw, Engine, Explosion, Fire, Fireworks, Gun, "
+            "Hammer, Motor vehicle, Music, Power tool, Sawing, Siren, Train, "
+            "Vehicle horn",
+        ),
+        (
+            "2.4",
+            "Human non-vocal, Human vocal, Human whistle, Noise, Dog, Engine, "
+            "Environmental, Fireworks, Gun, Power tools, Siren",
+        ),
+    ],
+    ids=["BirdNET 3.0", "BirdNET 2.4"],
+)
+def test_the_non_event_classes_of_the_faq_are_found_in_every_label_language(
+    version, faq
+):
+    from birdnet.globals import VALID_MODEL_LANGUAGES_V2_4, VALID_MODEL_LANGUAGES_V3_0
+
+    from birdnet_analyzer.model_utils import acoustic_species_list, non_event_classes
+
+    languages = (
+        VALID_MODEL_LANGUAGES_V3_0 if version == "3.0" else VALID_MODEL_LANGUAGES_V2_4
+    )
+
+    def found(language):
+        labels = acoustic_species_list(version, language)
+
+        return {
+            labels.index(c): c for c in non_event_classes(labels, "birdnet", version)
+        }
+
+    in_english = found("en_us")
+
+    assert sorted(in_english.values()) == sorted(f"{n}_{n}" for n in faq.split(", "))
+    assert {language: sorted(found(language)) for language in languages} == {
+        language: sorted(in_english) for language in languages
+    }
 
 
 def test_an_analysis_without_detections_writes_every_result_type(

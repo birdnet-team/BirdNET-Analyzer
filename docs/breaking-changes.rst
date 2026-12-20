@@ -282,9 +282,13 @@ Locations and species lists
 * Lists for a location come from the geolocation model 4.0 and include species the
   acoustic model does not have, such as insects. They are sorted alphabetically; v2.4.0
   used the acoustic model's labels and sorted them by occurrence frequency.
+* A location keeps the :ref:`non-event classes <faq-non-event-classes>` of the model,
+  and with Perch its sound classes. v2.4.0 removed them.
 
 **Consequence.** Scripts that pass -1 get a filter for the wrong place, which finds
 next to nothing, or an error. ``--lat -1 --lon -1`` logs a warning that says so.
+With a location, results of BirdNET 2.4 contain rows such as *Engine*, *Dog* and
+*Human vocal*, and with ``--top_n`` such a row can take the place of a species.
 Using a location list as ``--slist`` logs the species the model lacks as skipped, and
 fails with ``--strict``, except a species that :ref:`counts for the class it was split
 from <split-species>`. A species with another scientific name in the acoustic model
@@ -296,7 +300,9 @@ model.
 **What to do.** Omit ``--lat``, ``--lon`` and ``--week`` rather than passing -1, and
 drop ``--strict`` for lists made by ``birdnet_analyzer.species``. Write a list in
 English or in the ``--locale`` of the analysis. With ``--birdnet 2.4``, pass ``--lat``
-and ``--lon`` to the analysis instead of a list.
+and ``--lon`` to the analysis instead of a list. To leave the non-event classes out,
+remove their rows from the results; with BirdNET 3.0, you can pass the list of the
+location from ``birdnet_analyzer.species`` with ``--slist`` instead.
 
 
 Top-N results keep the confidence threshold

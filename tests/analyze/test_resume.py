@@ -744,12 +744,12 @@ _DEFAULT_PARAMS_OF_3_0_0 = {
     ("settings", "started_over"),
     [
         ({}, False),
-        ({"birdnet": "2.4", "lat": 42.5, "lon": -76.45}, False),
+        ({"birdnet": "2.4", "lat": 42.5, "lon": -76.45}, True),
         ({"lat": 42.5, "lon": -76.45}, True),
     ],
     ids=["no location", "location with BirdNET 2.4", "location with BirdNET 3.0"],
 )
-def test_a_3_0_0_journal_continues_unless_the_geo_model_changed(
+def test_a_3_0_0_journal_continues_unless_filtered_by_location(
     env, settings, started_over
 ):
     interrupted_by_3_0_0(env, 2, **settings)

@@ -124,7 +124,8 @@ One analysis uses one week or the whole year. For recordings that span several w
 use :guilabel:`Year-round`, or analyze the periods separately.
 
 Such a list comes from the BirdNET location model 4.0, which also predicts species
-the acoustic models do not have; the analysis skips those with a warning. A species that
+the acoustic models do not have. A saved list used as :guilabel:`Custom species list`
+skips those with a warning, :guilabel:`Species by location` without one. A species that
 was :ref:`split from one <split-species>` the acoustic model has a class for counts for
 that class: where the location model expects the Western Marsh Wren, BirdNET 3.0 keeps
 its Eastern Marsh Wren. :doc:`../models` names the model. Its scores follow how often a
@@ -133,6 +134,18 @@ The default threshold of 0.03 keeps rare visitors as well. The model's authors r
 0.1 for a list of the species to expect, the score of a species reported on about 0.3 %
 of eBird checklists. BirdNET-Analyzer 3.0.0 used the location model 3.0.4, whose lists
 are longer at most places, so filter the recordings of one project with one version.
+
+:guilabel:`Species by location` also keeps the classes for sounds that have no range: the
+:ref:`non-event classes <faq-non-event-classes>` of BirdNET 3.0 and 2.4, such as *Motor
+vehicle* and *Siren*, and with ``--lat`` and ``--lon`` the 198 sound classes of Perch. A
+saved list names species only, so as :guilabel:`Custom species list` it leaves these
+classes out: use one to analyze only the species of a location. With BirdNET 2.4, whose
+location filter uses a location model of its own, remove the rows of these classes from
+the results instead.
+
+The location model 4.0 has no label for 54 species of BirdNET 3.0, most of them insects
+and amphibians, and for 836 species of Perch. Neither way of filtering by location keeps
+them; a list of your own that names them does.
 
 With BirdNET 2.4 and with custom classifiers trained on it, a location
 filter uses the location model of BirdNET 2.4, which the next section describes.
