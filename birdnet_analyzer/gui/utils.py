@@ -2713,7 +2713,13 @@ def unknown_species(
         if labels is None:
             return None
 
-        return set(model_utils.match_species_to_model(requested, *labels)[1])
+        older_names = model_choice in (USE_PERCH, USE_BIRDNET_2_4)
+
+        return set(
+            model_utils.match_species_to_model(
+                requested, *labels, older_names=older_names
+            )[1]
+        )
     except Exception:
         logger.debug("Species list could not be matched", exc_info=True)
         return None

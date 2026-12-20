@@ -41,19 +41,17 @@ GLOBAL_PREFETCH_RATIO = 2
 # Attribute of the log record that reports a species filter that matched nothing.
 SPECIES_FILTER_DROPPED = "species_filter_dropped"
 
-# Each species and the one it was split from: model-converter's geomodel_ids.csv, the
-# split_from column of BirdNET+ Taxonomy v0.6, and Bubo nacurutu, which neither lists.
+# Species that BirdNET 3.0 has no class for, each with the one it was split from, whose
+# class stands for both: model-converter's geomodel_ids.csv, the split_from column of
+# BirdNET+ Taxonomy v0.6, and Bubo nacurutu, which neither lists.
 _SPLIT_FROM = {
-    "Atlapetes nigrifrons": "Atlapetes latinuchus",
     "Bubo nacurutu": "Bubo virginianus",
-    "Butorides atricapilla": "Butorides striata",
     "Camptostoma caucae": "Camptostoma obsoletum",
     "Camptostoma flaviventre": "Camptostoma obsoletum",
     "Camptostoma napaeum": "Camptostoma obsoletum",
     "Camptostoma pusillum": "Camptostoma obsoletum",
     "Camptostoma sclateri": "Camptostoma obsoletum",
     "Cistothorus paludicola": "Cistothorus palustris",
-    "Dacnis egregia": "Dacnis lineata",
     "Diglossa melanopis": "Diglossa cyanea",
     "Enicurus frontalis": "Enicurus leschenaulti",
     "Enicurus sinensis": "Enicurus leschenaulti",
@@ -63,22 +61,30 @@ _SPLIT_FROM = {
     "Mitrephanes aurantiiventris": "Mitrephanes phaeocercus",
     "Myophonus flavirostris": "Myophonus caeruleus",
     "Myzomela annabellae": "Myzomela boiei",
-    "Numenius hudsonicus": "Numenius phaeopus",
     "Oenanthe halophila": "Oenanthe lugens",
-    "Oriolus consanguineus": "Oriolus cruentus",
     "Patagona peruviana": "Patagona gigas",
-    "Pteroglossus erythropygius": "Pteroglossus torquatus",
     "Pycnonotus porphyreus": "Pycnonotus plumosus",
-    "Pyrrhura emma": "Pyrrhura picta",
-    "Setophaga aestiva": "Setophaga petechia",
-    "Strix hadorami": "Strix butleri",
     "Tanysiptera doris": "Tanysiptera galatea",
     "Tanysiptera margarethae": "Tanysiptera galatea",
     "Tanysiptera nais": "Tanysiptera galatea",
     "Tanysiptera rosseliana": "Tanysiptera galatea",
     "Tringa inornata": "Tringa semipalmata",
-    "Turdus daguae": "Turdus assimilis",
     "Turdus phaeopygus": "Turdus albicollis",
+}
+
+# The other splits of that column. BirdNET 3.0 names both species, and so may a
+# classifier; only the older names of BirdNET 2.4 and Perch give one class for both.
+_SPLIT_BEFORE_3_0 = {
+    "Atlapetes nigrifrons": "Atlapetes latinuchus",
+    "Butorides atricapilla": "Butorides striata",
+    "Dacnis egregia": "Dacnis lineata",
+    "Numenius hudsonicus": "Numenius phaeopus",
+    "Oriolus consanguineus": "Oriolus cruentus",
+    "Pteroglossus erythropygius": "Pteroglossus torquatus",
+    "Pyrrhura emma": "Pyrrhura picta",
+    "Setophaga aestiva": "Setophaga petechia",
+    "Strix hadorami": "Strix butleri",
+    "Turdus daguae": "Turdus assimilis",
     "Vireo swainsoni": "Vireo gilvus",
 }
 
@@ -87,6 +93,8 @@ def match_species_to_model(
     requested_species: Collection[str],
     model_species: Collection[str],
     english_species: Collection[str] | None = None,
+    *,
+    older_names: bool = False,
 ) -> tuple[set[str], list[str]]:
     """Reconcile requested species onto a model's own labels.
 
@@ -104,21 +112,22 @@ def match_species_to_model(
     prediction carries English ones. With ``english_species`` an entry that matched
     nothing is therefore matched against the English labels the same way.
 
-    An entry that still matched nothing, for a species split from one the model has,
-    is matched to that species' class: a location in Utah predicts
-    ``Cistothorus paludicola``, and BirdNET 3.0's only Marsh Wren class is
-    ``Cistothorus palustris``.
+    An entry that still matched nothing, for a species of ``_SPLIT_FROM`` (and with
+    ``older_names`` of ``_SPLIT_BEFORE_3_0``), is matched to the class of the species
+    it was split from: a location in Utah predicts ``Cistothorus paludicola``, and
+    BirdNET 3.0's only Marsh Wren class is ``Cistothorus palustris``.
 
     Args:
         requested_species: Species to keep - a user list or a geo-model prediction.
         model_species: The model's own species labels.
         english_species: The same labels in English, in the same order.
+        older_names: The labels are BirdNET 2.4's or Perch's.
 
     Returns:
         ``(matched, unmatched)``: the set of model labels to use, and the requested
         entries that matched nothing (order preserved, for reporting to the user).
     """
-    match = _species_matcher(model_species, english_species)
+    match = _species_matcher(model_species, english_species, older_names=older_names)
     matched: set[str] = set()
     unmatched: list[str] = []
 
@@ -136,11 +145,14 @@ def match_species_to_model(
 def _species_matcher(
     model_species: Collection[str],
     english_species: Collection[str] | None = None,
+    *,
+    older_names: bool = False,
 ) -> Callable[[str], str | None]:
     """The model label an entry names, as :func:`match_species_to_model` matches it.
 
     The name indexes are built once, so a long list is matched in linear time.
     """
+    splits = {**_SPLIT_FROM, **_SPLIT_BEFORE_3_0} if older_names else _SPLIT_FROM
     labels = set(model_species)
     by_scientific: dict[str, str] = {}
     by_common: dict[str, str] = {}
@@ -160,7 +172,7 @@ def _species_matcher(
     in_english = None
 
     if english_species is not None:
-        in_english = _species_matcher(english_species)
+        in_english = _species_matcher(english_species, older_names=older_names)
         model_label = dict(zip(english_species, model_species, strict=True))
 
     def match(requested: str) -> str | None:
@@ -177,7 +189,7 @@ def _species_matcher(
             label = in_english(requested)
             if label is not None:
                 return model_label[label]
-        split_from = _SPLIT_FROM.get(scientific)
+        split_from = splits.get(scientific)
         return by_scientific.get(split_from) if split_from else None
 
     return match
@@ -189,12 +201,14 @@ def _reconcile_species_list(
     *,
     strict: bool,
     english_species: Collection[str] | None = None,
+    older_names: bool = False,
 ) -> set[str]:
     """Reconcile a custom species list against a model's labels.
 
     ``species_list`` is either a path to a user ``--slist`` file/folder or an
     in-memory collection (e.g. a geo-model prediction). It is matched onto the model's
-    own labels via :func:`match_species_to_model`, which takes ``english_species``.
+    own labels via :func:`match_species_to_model`, which takes ``english_species``
+    and ``older_names``.
 
     For a user file, species the model does not know are reported - skipped with a
     warning, or raised when ``strict`` - because the user expects every entry to
@@ -217,7 +231,7 @@ def _reconcile_species_list(
         requested = species_list
 
     matched, unmatched = match_species_to_model(
-        requested, model_species, english_species
+        requested, model_species, english_species, older_names=older_names
     )
 
     if not is_user_file and not matched:
@@ -257,6 +271,8 @@ def _model_min_confs(
     min_confs: dict[str, float],
     model_species: Collection[str],
     english_species: Collection[str] | None = None,
+    *,
+    older_names: bool = False,
 ) -> dict[str, float]:
     """The minimum confidences per species by the model's own labels.
 
@@ -267,7 +283,7 @@ def _model_min_confs(
         ValueError: If an entry names no species of the model, or two entries
             name one class of the model with different minimum confidences.
     """
-    match = _species_matcher(model_species, english_species)
+    match = _species_matcher(model_species, english_species, older_names=older_names)
     by_label: dict[str, tuple[str, float]] = {}
     unmatched = []
 
@@ -750,6 +766,8 @@ def run_inference(
             "use a custom classifier."
         )
 
+    older_names = not classifier and (model == "perch" or version == "2.4")
+
     # A custom species list (user --slist or geo prediction) may name labels the model
     # lacks verbatim (names drift across versions/languages), which the library rejects;
     # reconcile it against the model's own labels first (see _reconcile_species_list).
@@ -759,11 +777,15 @@ def run_inference(
             acoustic_model.species_list,
             strict=strict_species_list,
             english_species=english_species,
+            older_names=older_names,
         )
 
     if species_min_conf:
         species_min_conf = _model_min_confs(
-            species_min_conf, acoustic_model.species_list, english_species
+            species_min_conf,
+            acoustic_model.species_list,
+            english_species,
+            older_names=older_names,
         )
 
     from birdnet.acoustic.inference.configs import InferenceConfig

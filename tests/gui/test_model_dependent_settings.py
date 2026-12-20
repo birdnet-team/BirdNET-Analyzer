@@ -908,15 +908,37 @@ def refused(key, **fields) -> str:
             ["Parus major_Great Tit", "Pica pica"],
         ),
         ({"locale_dropdown": "de"}, ["Kohlmeise ", "Foo", "Elster"], ["Foo"]),
+        (
+            {"model_selection_radio": gu.USE_PERCH},
+            ["Setophaga aestiva", "Foo bar_Baz", "Pica pica"],
+            ["Foo bar_Baz"],
+        ),
+        (
+            {"model_selection_radio": gu.CUSTOM_CLASSIFIER},
+            ["Setophaga aestiva", "Foo bar_Baz", "Pica pica"],
+            ["Setophaga aestiva", "Pica pica"],
+        ),
     ],
-    ids=["3.0", "perch", "classifier", "label language"],
+    ids=[
+        "3.0",
+        "perch",
+        "classifier",
+        "label language",
+        "split species, perch",
+        "split species, classifier",
+    ],
 )
 def test_a_species_list_shows_what_the_selected_model_will_skip(
-    appdir, tmp_path, model_species, persisted, entries, skipped
+    appdir, tmp_path, model_species, monkeypatch, persisted, entries, skipped
 ):
+    monkeypatch.setattr(
+        model_utils, "perch_species_list", lambda: ["Pica pica", "Setophaga petechia"]
+    )
     classifier = tmp_path / "my.tflite"
     classifier.write_bytes(b"")
-    (tmp_path / "my_Labels.txt").write_text("Foo bar_Baz", encoding="utf-8")
+    (tmp_path / "my_Labels.txt").write_text(
+        "Foo bar_Baz\nSetophaga petechia_Mangrove Warbler", encoding="utf-8"
+    )
 
     tab = build(
         species_list_radio=gu.CUSTOM_SPECIES,

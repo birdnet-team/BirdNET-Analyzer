@@ -518,27 +518,6 @@ def test_match_species_to_model_takes_an_english_name_in_another_label_language(
     assert match_species_to_model(requested, model_species) == (set(), requested)
 
 
-def test_a_species_split_since_takes_the_class_it_was_split_from_unless_it_has_one():
-    from birdnet_analyzer.model_utils import match_species_to_model
-
-    model_species = [
-        "Cistothorus palustris_Eastern Marsh Wren",
-        "Setophaga petechia_Mangrove Warbler",
-        "Setophaga aestiva_American Yellow Warbler",
-    ]
-
-    matched, unmatched = match_species_to_model(
-        ["Cistothorus paludicola_Western Marsh Wren", "Setophaga aestiva"],
-        model_species,
-    )
-
-    assert matched == {
-        "Cistothorus palustris_Eastern Marsh Wren",
-        "Setophaga aestiva_American Yellow Warbler",
-    }
-    assert unmatched == []
-
-
 def test_reconcile_species_list_file_warns_and_skips(tmp_path, caplog):
     import logging
 
