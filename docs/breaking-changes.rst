@@ -288,7 +288,7 @@ Locations and species lists
 **Consequence.** Scripts that pass -1 get a filter for the wrong place, which finds
 next to nothing, or an error. ``--lat -1 --lon -1`` logs a warning that says so.
 With a location, results of BirdNET 2.4 contain rows such as *Engine*, *Dog* and
-*Human vocal*.
+*Human vocal*, and with ``--top_n`` such a row can take the place of a species.
 Using a location list as ``--slist`` logs the species the model lacks as skipped, and
 fails with ``--strict``, except a species that :ref:`counts for the class it was split
 from <split-species>`. A species with another scientific name in the acoustic model

@@ -452,8 +452,8 @@ def species_lists_passed(monkeypatch):
         ),
         (
             {"classifier": "cc.tflite"},
-            [AMERICAN_ROBIN, "Engine_Engine", "gibbon.female"],
-            {"Engine_Engine"},
+            [AMERICAN_ROBIN, "Dog_Dog", "gibbon.female"],
+            {"Dog_Dog"},
         ),
     ],
     ids=["BirdNET 3.0 in German", "BirdNET 2.4", "Perch", "classifier on 2.4"],
@@ -846,9 +846,25 @@ def test_birdnet_2_4_has_every_species_its_geo_model_predicts():
     assert len(matched) == len(predicted)
 
 
-@pytest.mark.parametrize(("version", "count"), [("3.0", 16), ("2.4", 11)])
+@pytest.mark.parametrize(
+    ("version", "faq"),
+    [
+        (
+            "3.0",
+            "Aircraft, Boat, Chainsaw, Engine, Explosion, Fire, Fireworks, Gun, "
+            "Hammer, Motor vehicle, Music, Power tool, Sawing, Siren, Train, "
+            "Vehicle horn",
+        ),
+        (
+            "2.4",
+            "Human non-vocal, Human vocal, Human whistle, Noise, Dog, Engine, "
+            "Environmental, Fireworks, Gun, Power tools, Siren",
+        ),
+    ],
+    ids=["BirdNET 3.0", "BirdNET 2.4"],
+)
 def test_the_non_event_classes_of_the_faq_are_found_in_every_label_language(
-    version, count
+    version, faq
 ):
     from birdnet.globals import VALID_MODEL_LANGUAGES_V2_4, VALID_MODEL_LANGUAGES_V3_0
 
@@ -858,17 +874,19 @@ def test_the_non_event_classes_of_the_faq_are_found_in_every_label_language(
         VALID_MODEL_LANGUAGES_V3_0 if version == "3.0" else VALID_MODEL_LANGUAGES_V2_4
     )
 
-    def positions(language):
+    def found(language):
         labels = acoustic_species_list(version, language)
 
-        return {labels.index(c) for c in non_event_classes(labels, "birdnet", version)}
+        return {
+            labels.index(c): c for c in non_event_classes(labels, "birdnet", version)
+        }
 
-    in_english = positions("en_us")
+    in_english = found("en_us")
 
-    assert len(in_english) == count
-    assert {language: positions(language) for language in languages} == dict.fromkeys(
-        languages, in_english
-    )
+    assert sorted(in_english.values()) == sorted(f"{n}_{n}" for n in faq.split(", "))
+    assert {language: sorted(found(language)) for language in languages} == {
+        language: sorted(in_english) for language in languages
+    }
 
 
 def test_an_analysis_without_detections_writes_every_result_type(
