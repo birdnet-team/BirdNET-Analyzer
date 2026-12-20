@@ -102,7 +102,8 @@ def runtime_error_handler(f):
 
             raise SystemExit(130) from None
         except Exception as ex:
-            write_error_log(ex, error_log_heading(ex, explain_error(ex)))
+            fault = ex if isinstance(ex, PROGRAMMING_ERRORS) else None
+            write_error_log(ex, error_log_heading(explain_error(ex), fault))
 
             if not logging.getLogger(__name__).isEnabledFor(logging.DEBUG):
                 print(
@@ -127,15 +128,15 @@ PROGRAMMING_ERRORS = (
 )
 
 
-def error_log_heading(error: BaseException, told: str) -> str:
-    """The first line of the error log entry of ``error``: what the user was
-    ``told``, or that the error is a fault in the program."""
-    if isinstance(error, PROGRAMMING_ERRORS):
-        reason = "".join(traceback.format_exception_only(error)).strip()
+def error_log_heading(told: str, fault: BaseException | None = None) -> str:
+    """The first line of an error log entry: what the user was ``told``, or that
+    the error is a ``fault`` in the program."""
+    if fault is None:
+        return f"Error: {told}"
 
-        return f"Unexpected error, a fault in the program: {reason}"
+    reason = "".join(traceback.format_exception_only(fault)).strip()
 
-    return f"Error: {told}"
+    return f"Unexpected error, a fault in the program: {reason}"
 
 
 _EXTRA_OF_MODULE = {

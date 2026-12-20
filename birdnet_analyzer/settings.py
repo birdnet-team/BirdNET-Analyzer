@@ -944,7 +944,8 @@ def write_error_log(ex: BaseException, message: str, stacktrace: bool = True):
         ex: An exception that occurred.
         message: The line printed to the console and above the stacktrace.
         stacktrace: Whether the stacktrace follows. Without it, one line names the
-            exception and where it was raised.
+            exception and where it was raised, and one more the exception it was
+            raised from.
     """
     log = logging.getLogger(__name__)
 
@@ -952,14 +953,24 @@ def write_error_log(ex: BaseException, message: str, stacktrace: bool = True):
         log.error(message, exc_info=ex)
         return
 
-    text = str(ex)
-    summary = type(ex).__name__
+    lines = [message, _named(ex, message)]
 
-    if text and text not in message:
-        summary += f": {text}"
+    if ex.__cause__ is not None:
+        lines.append(f"caused by {_named(ex.__cause__)}")
+
+    log.error("%s", "\n".join(lines))
+
+
+def _named(ex: BaseException, said: str = "") -> str:
+    """The type of ``ex``, its text unless ``said`` holds it, and its raise site."""
+    name = type(ex).__name__
+    text = str(ex)
+
+    if text and text not in said:
+        name += f": {text}"
 
     if site := raise_site(ex):
         module = site.tb_frame.f_globals.get("__name__")
-        summary += f" ({module}, line {site.tb_lineno})"
+        name += f" ({module}, line {site.tb_lineno})"
 
-    log.error("%s\n%s", message, summary)
+    return name

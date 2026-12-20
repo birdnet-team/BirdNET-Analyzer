@@ -255,8 +255,32 @@ def _explained_by_its_handler():
         raise gr.Error("Close R&amp;D.csv first.") from e
 
 
+def _fault_explained_by_its_handler():
+    try:
+        int(None)
+    except TypeError as e:
+        raise gr.Error("clip.raw could not be read.") from e
+
+
+def _failed_download():
+    import requests
+
+    raise requests.ConnectionError("no route")
+
+
+def _download_read_twice():
+    import requests
+
+    raise requests.exceptions.StreamConsumedError
+
+
 _DENIED_IN_LINE = _explained_by_its_handler.__code__.co_firstlineno + 2
+_NO_ROUTE_IN_LINE = _failed_download.__code__.co_firstlineno + 3
 _STACKTRACE = "Traceback (most recent call last):"
+_NOT_A_NUMBER = """try:
+        float('abc')
+    except ValueError as e:
+        raise ValueError('Not a number.') from e"""
 
 
 @pytest.mark.parametrize(
@@ -280,6 +304,28 @@ _STACKTRACE = "Traceback (most recent call last):"
             f"({__name__}, line {_DENIED_IN_LINE})",
         ),
         (
+            _fault_explained_by_its_handler,
+            "Error: clip.raw could not be read.",
+            _STACKTRACE,
+        ),
+        (
+            _failed_download,
+            "Error: no download|ConnectionError",
+            f"ConnectionError: no route ({__name__}, line {_NO_ROUTE_IN_LINE})",
+        ),
+        (
+            _download_read_twice,
+            "Error: no download|StreamConsumedError",
+            _STACKTRACE,
+        ),
+        (
+            _in_the_package(_NOT_A_NUMBER),
+            "Error: Not a number.",
+            "ValueError (birdnet_analyzer.made_up, line 5)\n"
+            "caused by ValueError: could not convert string to float: 'abc' "
+            "(birdnet_analyzer.made_up, line 3)",
+        ),
+        (
             _in_the_package("float('abc')"),
             "Error: could not convert string to float: 'abc'",
             _STACKTRACE,
@@ -295,6 +341,10 @@ _STACKTRACE = "Traceback (most recent call last):"
         "missing path",
         "refusal of the package",
         "explained by its handler",
+        "fault explained by its handler",
+        "failed download",
+        "failed download that is a TypeError",
+        "raised by the package from another error",
         "failed call in the package",
         "error of a library",
         "fault in the program",
@@ -303,14 +353,19 @@ _STACKTRACE = "Traceback (most recent call last):"
 def test_the_error_log_tells_a_fault_in_the_program_from_an_explained_error(
     monkeypatch, error_log, handler, heading, below
 ):
+    monkeypatch.delenv("BIRDNET_OFFLINE", raising=False)
     monkeypatch.setitem(gu.loc.LANGUAGE_LOOKUP, "error-path-not-found", "gone|{path}")
+    monkeypatch.setitem(
+        gu.loc.LANGUAGE_LOOKUP, "model-download-failed-error", "no download|{reason}"
+    )
 
     with pytest.raises(gr.Error):
         gu.gui_runtime_error_handler(handler)()
 
     entry = error_log.read_text(encoding="utf-8").splitlines()
+    expected = [heading, *below.splitlines()]
 
-    assert entry[1:3] == [heading, below]
+    assert entry[1 : 1 + len(expected)] == expected
 
 
 @pytest.mark.parametrize(

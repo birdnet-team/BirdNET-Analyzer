@@ -324,12 +324,14 @@ def gui_runtime_error_handler(f):
 
 def _log_failure(raised: Exception, error: BaseException, told: str) -> None:
     """Writes the ``error`` that ended a handler to the error log, under what the
-    user was ``told`` about it.
+    user was ``told`` about it. ``raised`` is ``error``, or the gr.Error of a
+    handler that explained it.
 
     With the stacktrace of ``raised``, unless the program explained the error or
     raised it itself: a text of its own for the user is no fault to track down.
     """
-    heading = utils.error_log_heading(error, unescape(told))
+    unexpected = raised is error and _unexpected(error)
+    heading = utils.error_log_heading(unescape(told), error if unexpected else None)
 
     if not isinstance(error, utils.PROGRAMMING_ERRORS) and (
         _explained(error) or _raised_by_the_package(error)
@@ -410,12 +412,14 @@ def _explained(error: BaseException) -> str | None:
     return None
 
 
+def _unexpected(error: BaseException) -> bool:
+    """Whether ``error`` is a mistake in the program that it has no words for."""
+    return isinstance(error, utils.PROGRAMMING_ERRORS) and not _explained(error)
+
+
 def _explanation(error: Exception) -> str:
     """What to tell the user about an error no handler explained."""
-    if explained := _explained(error):
-        return explained
-
-    if isinstance(error, utils.PROGRAMMING_ERRORS):
+    if _unexpected(error):
         name = type(error).__name__
         text = textwrap.shorten(str(error), 300, placeholder=" ...")
 
@@ -423,7 +427,7 @@ def _explanation(error: Exception) -> str:
             error=escape(f"{name}: {text}" if text else name, quote=False)
         )
 
-    return escape(str(error) or repr(error), quote=False)
+    return _explained(error) or escape(str(error) or repr(error), quote=False)
 
 
 def _missing_part(path: str) -> str:
