@@ -237,7 +237,8 @@ place and time to be included. A lower value gives a longer list. The default is
 <p>One analysis uses one week or the whole year. For recordings that span several weeks,
 use <span class="guilabel">Year-round</span>, or analyze the periods separately.</p>
 <p>Such a list comes from the BirdNET location model 4.0, which also predicts species
-the acoustic models do not have; the analysis skips those with a warning. A species that
+the acoustic models do not have. A saved list used as <span class="guilabel">Custom species list</span>
+skips those with a warning, <span class="guilabel">Species by location</span> without one. A species that
 was <a class="reference internal" href="#split-species"><span class="std std-ref">split from one</span></a> the acoustic model has a class for counts for
 that class: where the location model expects the Western Marsh Wren, BirdNET 3.0 keeps
 its Eastern Marsh Wren. <a class="reference internal" href="../models.html"><span class="doc">Models</span></a> names the model. Its scores follow how often a
@@ -246,6 +247,16 @@ The default threshold of 0.03 keeps rare visitors as well. The model’s authors
 0.1 for a list of the species to expect, the score of a species reported on about 0.3 %
 of eBird checklists. BirdNET-Analyzer 3.0.0 used the location model 3.0.4, whose lists
 are longer at most places, so filter the recordings of one project with one version.</p>
+<p><span class="guilabel">Species by location</span> also keeps the classes for sounds that have no range: the
+<a class="reference internal" href="../faq.html#faq-non-event-classes"><span class="std std-ref">non-event classes</span></a> of BirdNET 3.0 and 2.4, such as <em>Motor
+vehicle</em> and <em>Siren</em>, and with <code class="docutils literal notranslate"><span class="pre">--lat</span></code> and <code class="docutils literal notranslate"><span class="pre">--lon</span></code> the 198 sound classes of Perch. A
+saved list names species only, so as <span class="guilabel">Custom species list</span> it leaves these
+classes out: use one to analyze only the species of a location. With BirdNET 2.4, whose
+location filter uses a location model of its own, remove the rows of these classes from
+the results instead.</p>
+<p>The location model 4.0 has no label for 54 species of BirdNET 3.0, most of them insects
+and amphibians, and for 836 species of Perch. Neither way of filtering by location keeps
+them; a list of your own that names them does.</p>
 <p>With BirdNET 2.4 and with custom classifiers trained on it, a location
 filter uses the location model of BirdNET 2.4, which the next section describes.</p>
 </section>

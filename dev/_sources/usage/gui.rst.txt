@@ -143,7 +143,8 @@ Under :guilabel:`Species selection`:
 
 :guilabel:`Species by location`
     Only the species expected at the :guilabel:`Latitude` and :guilabel:`Longitude` you enter,
-    for one :guilabel:`Week` or :guilabel:`Year-round`. The :guilabel:`Location filter threshold`
+    for one :guilabel:`Week` or :guilabel:`Year-round`, and the sounds without a range, such as
+    engines and sirens. The :guilabel:`Location filter threshold`
     (default 0.03) sets how likely a species has to be there. Not offered with Perch v2.
     :ref:`species-by-location` explains the weeks and the threshold.
 

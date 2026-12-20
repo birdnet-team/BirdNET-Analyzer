@@ -89,7 +89,7 @@ directory contains:
   pack that reaches 1 GiB is followed by the next one.
 * ``results/<key>.parquet`` — where version 3.0.0 stored the detections, one file
   per input file. An analysis that 3.0.0 left unfinished continues with them, and its
-  new results go to a pack.
+  new results go to a pack. One limited to a location starts from the beginning instead.
 
 While an analysis runs, the ``birdnet`` library invokes an ``on_file_complete``
 callback after each finished file, off the inference hot path. The callback appends

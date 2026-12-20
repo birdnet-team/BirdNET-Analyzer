@@ -222,7 +222,7 @@ unprocessable are stored without detections, so a resume does not retry them. A
 pack that reaches 1 GiB is followed by the next one.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">results/&lt;key&gt;.parquet</span></code> — where version 3.0.0 stored the detections, one file
 per input file. An analysis that 3.0.0 left unfinished continues with them, and its
-new results go to a pack.</p></li>
+new results go to a pack. One limited to a location starts from the beginning instead.</p></li>
 </ul>
 <p>While an analysis runs, the <code class="docutils literal notranslate"><span class="pre">birdnet</span></code> library invokes an <code class="docutils literal notranslate"><span class="pre">on_file_complete</span></code>
 callback after each finished file, off the inference hot path. The callback appends
