@@ -518,6 +518,27 @@ def test_match_species_to_model_takes_an_english_name_in_another_label_language(
     assert match_species_to_model(requested, model_species) == (set(), requested)
 
 
+def test_a_species_split_since_takes_the_class_it_was_split_from_unless_it_has_one():
+    from birdnet_analyzer.model_utils import match_species_to_model
+
+    model_species = [
+        "Cistothorus palustris_Eastern Marsh Wren",
+        "Setophaga petechia_Mangrove Warbler",
+        "Setophaga aestiva_American Yellow Warbler",
+    ]
+
+    matched, unmatched = match_species_to_model(
+        ["Cistothorus paludicola_Western Marsh Wren", "Setophaga aestiva"],
+        model_species,
+    )
+
+    assert matched == {
+        "Cistothorus palustris_Eastern Marsh Wren",
+        "Setophaga aestiva_American Yellow Warbler",
+    }
+    assert unmatched == []
+
+
 def test_reconcile_species_list_file_warns_and_skips(tmp_path, caplog):
     import logging
 
@@ -698,7 +719,7 @@ def test_reconcile_species_list_warns_when_a_collection_matches_nothing(
     assert "not filtered" in caplog.text
 
 
-def test_a_location_keeps_the_same_classes_in_another_label_language():
+def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language():
     from birdnet_analyzer.model_utils import (
         _reconcile_species_list,
         acoustic_species_list,
@@ -707,13 +728,15 @@ def test_a_location_keeps_the_same_classes_in_another_label_language():
 
     english = acoustic_species_list("3.0")
     german = acoustic_species_list("3.0", "de")
-    predicted = run_geomodel(50.83, 12.92, week=20).to_set()
+    predicted = run_geomodel(39, -113, week=16).to_set()
 
     in_english = _reconcile_species_list(predicted, english, strict=False)
     in_german = _reconcile_species_list(
         predicted, german, strict=False, english_species=english
     )
 
+    assert "Cistothorus paludicola_Western Marsh Wren" in predicted
+    assert "Cistothorus palustris_Eastern Marsh Wren" in in_english
     assert {german.index(label) for label in in_german} == {
         english.index(label) for label in in_english
     }
@@ -799,6 +822,7 @@ def test_species_min_conf_entries_are_matched_to_the_labels_of_the_model():
         "Turdus merula_Eurasian Blackbird",
         "Cyanocitta cristata_Blue Jay",
         "Haemorhous mexicanus_House Finch",
+        "Cistothorus palustris_Eastern Marsh Wren",
     ]
 
     assert _model_min_confs(
@@ -806,18 +830,20 @@ def test_species_min_conf_entries_are_matched_to_the_labels_of_the_model():
             "Turdus merula": 0.7,
             "Cyanocitta cristata_Blue Jay": 0.5,
             "house finch": 0.1,
+            "Cistothorus paludicola": 0.3,
         },
         model_species,
     ) == {
         "Turdus merula_Eurasian Blackbird": 0.7,
         "Cyanocitta cristata_Blue Jay": 0.5,
         "Haemorhous mexicanus_House Finch": 0.1,
+        "Cistothorus palustris_Eastern Marsh Wren": 0.3,
     }
 
     with pytest.raises(ValueError, match="not in the model:\n  Turdus merulaa\n"):
         _model_min_confs({"Turdus merulaa": 0.7, "Blue Jay": 0.5}, model_species)
 
-    with pytest.raises(ValueError, match="same species, Turdus merula_Eurasian"):
+    with pytest.raises(ValueError, match="one class for both, Turdus merula_Eurasian"):
         _model_min_confs(
             {"Turdus merula": 0.7, "Eurasian Blackbird": 0.5}, model_species
         )

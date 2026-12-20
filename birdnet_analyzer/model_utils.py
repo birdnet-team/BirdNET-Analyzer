@@ -41,6 +41,47 @@ GLOBAL_PREFETCH_RATIO = 2
 # Attribute of the log record that reports a species filter that matched nothing.
 SPECIES_FILTER_DROPPED = "species_filter_dropped"
 
+# Each species and the one it was split from: model-converter's geomodel_ids.csv, the
+# split_from column of BirdNET+ Taxonomy v0.6, and Bubo nacurutu, which neither lists.
+_SPLIT_FROM = {
+    "Atlapetes nigrifrons": "Atlapetes latinuchus",
+    "Bubo nacurutu": "Bubo virginianus",
+    "Butorides atricapilla": "Butorides striata",
+    "Camptostoma caucae": "Camptostoma obsoletum",
+    "Camptostoma flaviventre": "Camptostoma obsoletum",
+    "Camptostoma napaeum": "Camptostoma obsoletum",
+    "Camptostoma pusillum": "Camptostoma obsoletum",
+    "Camptostoma sclateri": "Camptostoma obsoletum",
+    "Cistothorus paludicola": "Cistothorus palustris",
+    "Dacnis egregia": "Dacnis lineata",
+    "Diglossa melanopis": "Diglossa cyanea",
+    "Enicurus frontalis": "Enicurus leschenaulti",
+    "Enicurus sinensis": "Enicurus leschenaulti",
+    "Hierococcyx tiganada": "Hierococcyx bocki",
+    "Hypsipetes flavicaudus": "Hypsipetes affinis",
+    "Macropygia albicapilla": "Macropygia doreya",
+    "Mitrephanes aurantiiventris": "Mitrephanes phaeocercus",
+    "Myophonus flavirostris": "Myophonus caeruleus",
+    "Myzomela annabellae": "Myzomela boiei",
+    "Numenius hudsonicus": "Numenius phaeopus",
+    "Oenanthe halophila": "Oenanthe lugens",
+    "Oriolus consanguineus": "Oriolus cruentus",
+    "Patagona peruviana": "Patagona gigas",
+    "Pteroglossus erythropygius": "Pteroglossus torquatus",
+    "Pycnonotus porphyreus": "Pycnonotus plumosus",
+    "Pyrrhura emma": "Pyrrhura picta",
+    "Setophaga aestiva": "Setophaga petechia",
+    "Strix hadorami": "Strix butleri",
+    "Tanysiptera doris": "Tanysiptera galatea",
+    "Tanysiptera margarethae": "Tanysiptera galatea",
+    "Tanysiptera nais": "Tanysiptera galatea",
+    "Tanysiptera rosseliana": "Tanysiptera galatea",
+    "Tringa inornata": "Tringa semipalmata",
+    "Turdus daguae": "Turdus assimilis",
+    "Turdus phaeopygus": "Turdus albicollis",
+    "Vireo swainsoni": "Vireo gilvus",
+}
+
 
 def match_species_to_model(
     requested_species: Collection[str],
@@ -62,6 +103,11 @@ def match_species_to_model(
     A reclassified species is only found by its common name, and a geo-model
     prediction carries English ones. With ``english_species`` an entry that matched
     nothing is therefore matched against the English labels the same way.
+
+    An entry that still matched nothing, for a species split from one the model has,
+    is matched to that species' class: a location in Utah predicts
+    ``Cistothorus paludicola``, and BirdNET 3.0's only Marsh Wren class is
+    ``Cistothorus palustris``.
 
     Args:
         requested_species: Species to keep - a user list or a geo-model prediction.
@@ -131,7 +177,8 @@ def _species_matcher(
             label = in_english(requested)
             if label is not None:
                 return model_label[label]
-        return None
+        split_from = _SPLIT_FROM.get(scientific)
+        return by_scientific.get(split_from) if split_from else None
 
     return match
 
@@ -218,7 +265,7 @@ def _model_min_confs(
 
     Raises:
         ValueError: If an entry names no species of the model, or two entries
-            name one species with different minimum confidences.
+            name one class of the model with different minimum confidences.
     """
     match = _species_matcher(model_species, english_species)
     by_label: dict[str, tuple[str, float]] = {}
@@ -235,8 +282,8 @@ def _model_min_confs(
             if earlier_conf != min_conf:
                 raise ValueError(
                     f"{earlier} and {entry} in the minimum confidences per species "
-                    f"name the same species, {label}, with different minimum "
-                    "confidences."
+                    "have different minimum confidences, but the model has one "
+                    f"class for both, {label}."
                 )
 
     if unmatched:

@@ -24,6 +24,8 @@ the common name alone::
 
 The analysis matches each entry to the labels of the model it uses: by the exact label, then by the scientific name, then by the common name in the language of the analysis or in English.
 A list therefore keeps working where a model names a species differently, unless both the scientific and the common name differ; for BirdNET 2.4 and BirdNET 3.0, the table of names below marks these species.
+An entry for a species that the model has no class for, but that was split from a species it has, matches the class of that species, which stands for both: *Cistothorus paludicola*, the Western Marsh Wren, matches BirdNET 3.0's *Cistothorus palustris*, the Eastern Marsh Wren, and the results name the class.
+Such an entry has to give the scientific name; its common name alone does not match.
 Perch labels are scientific names only, so with Perch an entry matches by its scientific name alone, and a species that Perch names differently is not found.
 An entry that matches no label of the model is skipped with a warning, and with ``--strict`` the analysis stops instead; if no entry matches, the analysis stops in any case.
 :doc:`../breaking-changes` explains which names changed with BirdNET 3.0 and what happens to an entry for a species that was split.
@@ -117,9 +119,12 @@ One analysis uses one week or the whole year. For recordings that span several w
 use :guilabel:`Year-round`, or analyze the periods separately.
 
 Such a list comes from the BirdNET location model 4.0, which also predicts species
-the acoustic models do not have; the analysis skips those with a warning. :doc:`../models`
-names the model. Its scores follow how often a species is reported at a place: a common
-species scores near 1, a rare visitor near 0. The default threshold of 0.03 keeps rare
+the acoustic models do not have; the analysis skips those with a warning. A species that
+was split from one the acoustic model has a class for is not skipped but counts for that
+class, as in a list you write: where the location model expects the Western Marsh Wren,
+BirdNET 3.0 keeps its Eastern Marsh Wren. :doc:`../models` names the model. Its scores
+follow how often a species is reported at a place: a common species scores near 1, a rare
+visitor near 0. The default threshold of 0.03 keeps rare
 visitors as well. The model's authors recommend 0.1 for a list of the species to expect,
 the score of a species reported on about 0.3 % of eBird checklists. BirdNET-Analyzer
 3.0.0 used the location model 3.0.4, whose lists are longer at most places, so filter the
