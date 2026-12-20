@@ -7,6 +7,7 @@ import sys
 import threading
 from contextlib import suppress
 from pathlib import Path
+from types import TracebackType
 
 APP_NAME = "BirdNET-Analyzer-GUI"
 FROZEN = getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
@@ -43,6 +44,7 @@ GUI_SETTINGS_PATH = str(APPDIR / "gui-settings.json")
 LANG_DIR = str(Path(SCRIPT_DIR) / "lang")
 STATE_SETTINGS_PATH = str(APPDIR / "state.json")
 TAB_SETTINGS_KEY = "tab-settings"
+_STATE_NOT_SAVED = "The state of the GUI could not be saved:"
 # Gradio runs event handlers on several threads at once.
 _STATE_LOCK = threading.RLock()
 
@@ -563,6 +565,8 @@ def _read_json(path: str, *, before_write: bool = False) -> dict:
         dict: The object, or an empty dictionary if the file is missing, unreadable,
         corrupted or holds something else. Everything but a missing file is logged.
     """
+    unused = f"{path} could not be read, so its values are not used:"
+
     with _STATE_LOCK:
         try:
             with open(path, encoding="utf-8-sig") as f:
@@ -574,14 +578,13 @@ def _read_json(path: str, *, before_write: bool = False) -> dict:
                 raise
 
             # A corrupted settings file must never keep the GUI from starting.
-            e.add_note(path)
-            write_error_log(e)
+            write_error_log(e, unused)
             return {}
 
     if isinstance(data, dict):
         return data
 
-    write_error_log(ValueError(f"{path} does not hold a JSON object."))
+    write_error_log(ValueError("The file does not hold a JSON object."), unused)
 
     return {}
 
@@ -664,7 +667,7 @@ def update_state(values: dict):
 
             _write_state_dict(state)
     except Exception as e:
-        write_error_log(e)
+        write_error_log(e, _STATE_NOT_SAVED)
 
 
 def get_tab_settings(tab: str) -> dict:
@@ -730,7 +733,7 @@ def update_tab_settings(tab: str, values: dict):
 
             _write_state_dict(state)
     except Exception as e:
-        write_error_log(e)
+        write_error_log(e, _STATE_NOT_SAVED)
 
 
 def reset_tab_settings():
@@ -746,7 +749,7 @@ def reset_tab_settings():
             if state.pop(TAB_SETTINGS_KEY, None) is not None:
                 _write_state_dict(state)
     except Exception as e:
-        write_error_log(e)
+        write_error_log(e, _STATE_NOT_SAVED)
 
 
 PRESET_NAME_MAX_LENGTH = 60
@@ -789,7 +792,7 @@ def list_presets(tab: str) -> list[str]:
     try:
         names = [file.stem for file in (APPDIR / "presets" / tab).glob("*.json")]
     except OSError as e:
-        write_error_log(e)
+        write_error_log(e, "The presets could not be listed:")
         return []
 
     return sorted(names, key=str.casefold)
@@ -833,7 +836,7 @@ def load_preset(tab: str, name: str) -> dict | None:
         with open(_preset_file(tab, name), encoding="utf-8") as f:
             values = json.load(f)
     except (OSError, ValueError) as e:
-        write_error_log(e)
+        write_error_log(e, f"The preset {name!r} could not be read:")
         return None
 
     return values if isinstance(values, dict) else None
@@ -908,7 +911,9 @@ def adopt_earlier_settings() -> None:
             try:
                 _write_json_atomic(path, values)
             except OSError as e:
-                write_error_log(e)
+                write_error_log(
+                    e, "The settings of an earlier version could not be taken over:"
+                )
 
 
 def theme():
@@ -918,15 +923,54 @@ def theme():
     return current_theme if current_theme in options else "light"
 
 
-def write_error_log(ex: Exception, message: str = "Unhandled exception:"):
-    """Logs an exception with its stacktrace.
+def raise_site(ex: BaseException) -> TracebackType | None:
+    """The traceback entry of the statement that raised ``ex``, None before a raise."""
+    site = ex.__traceback__
 
-    The single funnel for unexpected exceptions: the shipped applications install a
-    handler that collects these in the error log file (see logs.setup_logging), while
-    a host application using birdnet_analyzer as a library configures logging itself.
+    while site is not None and site.tb_next is not None:
+        site = site.tb_next
+
+    return site
+
+
+def write_error_log(ex: BaseException, message: str, stacktrace: bool = True):
+    """Logs an exception under ``message``.
+
+    The shipped applications install a handler that collects these in the error log
+    file (see logs.setup_logging), while a host application using birdnet_analyzer as
+    a library configures logging itself.
 
     Args:
         ex: An exception that occurred.
         message: The line printed to the console and above the stacktrace.
+        stacktrace: Whether the stacktrace follows. Without it, one line names the
+            exception and where it was raised, and one more the exception it was
+            raised from.
     """
-    logging.getLogger(__name__).error(message, exc_info=ex)
+    log = logging.getLogger(__name__)
+
+    if stacktrace:
+        log.error(message, exc_info=ex)
+        return
+
+    lines = [message, _named(ex, message)]
+
+    if ex.__cause__ is not None:
+        lines.append(f"caused by {_named(ex.__cause__)}")
+
+    log.error("%s", "\n".join(lines))
+
+
+def _named(ex: BaseException, said: str = "") -> str:
+    """The type of ``ex``, its text unless ``said`` holds it, and its raise site."""
+    name = type(ex).__name__
+    text = str(ex)
+
+    if text and text not in said:
+        name += f": {text}"
+
+    if site := raise_site(ex):
+        module = site.tb_frame.f_globals.get("__name__")
+        name += f" ({module}, line {site.tb_lineno})"
+
+    return name

@@ -17,13 +17,6 @@ from birdnet_analyzer.gui import single_file  # noqa: E402
 from birdnet_analyzer.gui import utils as gu  # noqa: E402
 
 
-@pytest.fixture
-def logged(monkeypatch):
-    records = []
-    monkeypatch.setattr(gu.utils, "write_error_log", records.append)
-    return records
-
-
 @pytest.fixture(autouse=True)
 def preview_dir(tmp_path, monkeypatch):
     temp = tmp_path / "temp"

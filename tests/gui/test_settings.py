@@ -202,7 +202,7 @@ def test_gui_runtime_files_use_user_appdir_when_not_frozen(
     try:
         reloaded_settings.set_setting("theme", "light")
         reloaded_settings.set_state("train-data-dir", "/tmp/train")
-        reloaded_settings.write_error_log(RuntimeError("gui path test"))
+        reloaded_settings.write_error_log(RuntimeError("gui path test"), "Error:")
 
         assert (expected_appdir / "gui-settings.json").exists()
         assert (expected_appdir / "state.json").exists()

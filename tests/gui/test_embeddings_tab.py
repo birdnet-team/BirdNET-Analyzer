@@ -202,10 +202,8 @@ def test_picking_an_existing_database_shows_and_locks_its_settings(
 
 
 def test_a_failing_database_read_is_logged_and_shown(
-    appdir, handler, monkeypatch, tmp_path
+    appdir, handler, monkeypatch, tmp_path, logged
 ):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
     monkeypatch.setattr(gu, "select_folder", lambda *a, **k: str(tmp_path))
 
     def fail(*args, **kwargs):

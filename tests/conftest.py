@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -94,6 +95,18 @@ def isolated_appdir(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(
         settings, "EARLIER_SETTINGS_DIR", str(tmp_path_factory.mktemp("package"))
     )
+
+
+@pytest.fixture
+def error_log(isolated_appdir):
+    """The error log file, written as the shipped applications write it."""
+    from birdnet_analyzer import logs, settings
+
+    logs.setup_logging()
+
+    yield Path(settings.ERROR_LOG_FILE)
+
+    logs._remove_installed_handlers()
 
 
 @pytest.fixture

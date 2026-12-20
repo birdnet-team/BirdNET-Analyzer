@@ -231,14 +231,12 @@ def test_a_cache_file_name_is_used_without_surrounding_spaces(monkeypatch, tmp_p
 
 
 def test_a_training_error_with_a_localization_key_is_shown_translated(
-    monkeypatch, tmp_path
+    monkeypatch, tmp_path, logged
 ):
     from birdnet_analyzer.train.errors import TrainingInputError
 
     key = "validation-no-audio-files-in-training-folders"
     error = TrainingInputError(key, "untranslated", "R&D, b")
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
 
     with pytest.raises(gr.Error) as raised:
         _start_training(monkeypatch, tmp_path, fail_with=error)
@@ -248,12 +246,11 @@ def test_a_training_error_with_a_localization_key_is_shown_translated(
 
 
 def test_a_training_error_without_a_text_in_the_gui_keeps_its_own(
-    monkeypatch, tmp_path
+    monkeypatch, tmp_path, logged
 ):
     from birdnet_analyzer.train.errors import TrainingInputError
 
     error = TrainingInputError("validation-not-translated-yet", "Only in English.")
-    monkeypatch.setattr(gu.utils, "write_error_log", lambda e: None)
 
     with pytest.raises(gr.Error) as raised:
         _start_training(monkeypatch, tmp_path, fail_with=error)
@@ -261,10 +258,10 @@ def test_a_training_error_without_a_text_in_the_gui_keeps_its_own(
     assert raised.value.message == "Only in English."
 
 
-def test_any_other_training_error_is_logged_and_explained(monkeypatch, tmp_path):
+def test_any_other_training_error_is_logged_and_explained(
+    monkeypatch, tmp_path, logged
+):
     error = PermissionError(13, "Permission denied", "cc.tflite")
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
 
     with pytest.raises(gr.Error) as raised:
         _start_training(monkeypatch, tmp_path, fail_with=error)
@@ -276,11 +273,10 @@ def test_any_other_training_error_is_logged_and_explained(monkeypatch, tmp_path)
 
 
 def test_a_failed_download_during_training_shows_the_download_message(
-    monkeypatch, tmp_path
+    monkeypatch, tmp_path, logged
 ):
     import requests
 
-    monkeypatch.setattr(gu.utils, "write_error_log", lambda e: None)
     monkeypatch.setenv("BIRDNET_APP_DATA", str(tmp_path))
     monkeypatch.delenv("BIRDNET_OFFLINE", raising=False)
     monkeypatch.setitem(
@@ -693,10 +689,8 @@ def test_selecting_a_cache_shows_its_version(appdir, monkeypatch, tmp_path):
 
 
 def test_a_failing_folder_listing_is_logged_and_shown(
-    appdir, handler, monkeypatch, tmp_path
+    appdir, handler, monkeypatch, tmp_path, logged
 ):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
     monkeypatch.setattr(gu, "select_folder", lambda **_: str(tmp_path))
 
     def fail(*args, **kwargs):

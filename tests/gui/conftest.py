@@ -21,6 +21,19 @@ def appdir(monkeypatch):
 
 
 @pytest.fixture
+def logged(monkeypatch):
+    """The errors the GUI wrote to the error log, in place of writing them."""
+    from birdnet_analyzer.gui import utils as gu
+
+    errors = []
+    monkeypatch.setattr(
+        gu.utils, "write_error_log", lambda error, *_, **__: errors.append(error)
+    )
+
+    return errors
+
+
+@pytest.fixture
 def made_up_inputs(monkeypatch):
     """Lets a handler whose analysis is stubbed take an input that is not there."""
     from birdnet_analyzer.gui import utils as gu

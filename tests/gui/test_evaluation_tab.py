@@ -1127,10 +1127,8 @@ def test_calculating_without_a_metric_is_rejected(folders):
 
 
 def test_a_failed_data_table_export_is_logged_with_its_step(
-    folders, monkeypatch, tmp_path
+    folders, monkeypatch, tmp_path, logged
 ):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
     monkeypatch.setattr(
         gu, "save_file_dialog", lambda **k: str(tmp_path / "missing" / "data.csv")
     )
@@ -1146,10 +1144,7 @@ def test_a_failed_data_table_export_is_logged_with_its_step(
     assert len(logged) == 1
 
 
-def test_exporting_before_calculating_is_reported_as_is(demo, monkeypatch):
-    logged = []
-    monkeypatch.setattr(gu.utils, "write_error_log", logged.append)
-
+def test_exporting_before_calculating_is_reported_as_is(demo, logged):
     with pytest.raises(gr.Error) as raised:
         _event(demo, "download_results_table").fn(None, None, None, "macro")
 
