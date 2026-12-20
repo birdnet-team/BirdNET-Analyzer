@@ -119,4 +119,4 @@ BirdNET 2.4 has 11 non-event classes:
 
 `Noise_Noise` and `Environmental_Environmental` are auxiliary classes used for training and will never be predicted by the model.
 
-An analysis limited to a location (:guilabel:`Species by location`, or ``--lat`` and ``--lon``) keeps these classes, and with Perch its 198 sound classes, such as *Speech*, *Rain* and *Siren*: they have no range, so the model for species by location does not choose them. :ref:`species-by-location` says how to leave them out.
+An analysis limited to a location (:guilabel:`Species by location`, or ``--lat`` and ``--lon``) keeps these classes, and with Perch its 198 sound classes, such as *Speech*, *Rain* and *Siren*: these sounds have no range, so a location says nothing about them. :ref:`species-by-location` says how to leave them out.
