@@ -345,6 +345,87 @@ def test_run_inference_matches_english_names_in_another_label_language(
     assert seen["custom_species_list"] == {expected}
 
 
+WESTERN_MARSH_WREN = "Cistothorus paludicola_Western Marsh Wren"
+AMERICAN_YELLOW_WARBLER = "Setophaga aestiva_American Yellow Warbler"
+
+
+@pytest.mark.parametrize(
+    ("arguments", "labels", "kept"),
+    [
+        (
+            {},
+            [
+                "Cistothorus palustris_Eastern Marsh Wren",
+                "Setophaga petechia_Mangrove Warbler",
+                AMERICAN_YELLOW_WARBLER,
+            ],
+            {
+                WESTERN_MARSH_WREN: "Cistothorus palustris_Eastern Marsh Wren",
+                AMERICAN_YELLOW_WARBLER: AMERICAN_YELLOW_WARBLER,
+            },
+        ),
+        (
+            {"classifier": "cc.tflite"},
+            [
+                "Cistothorus palustris_Eastern Marsh Wren",
+                WESTERN_MARSH_WREN,
+                "Setophaga petechia_Mangrove Warbler",
+            ],
+            {WESTERN_MARSH_WREN: WESTERN_MARSH_WREN},
+        ),
+        (
+            {"version": "2.4"},
+            ["Cistothorus palustris_Marsh Wren", "Setophaga petechia_Yellow Warbler"],
+            {
+                WESTERN_MARSH_WREN: "Cistothorus palustris_Marsh Wren",
+                AMERICAN_YELLOW_WARBLER: "Setophaga petechia_Yellow Warbler",
+            },
+        ),
+        (
+            {"model": "perch"},
+            ["Cistothorus palustris", "Setophaga petechia"],
+            {
+                WESTERN_MARSH_WREN: "Cistothorus palustris",
+                AMERICAN_YELLOW_WARBLER: "Setophaga petechia",
+            },
+        ),
+    ],
+    ids=["BirdNET 3.0", "classifier", "BirdNET 2.4", "Perch"],
+)
+def test_a_species_split_from_a_class_of_the_model_counts_for_it_where_its_names_lump(
+    monkeypatch, tmp_path, arguments, labels, kept
+):
+    from contextlib import contextmanager
+    from unittest.mock import MagicMock
+
+    seen = {}
+
+    @contextmanager
+    def fake_predict_session(**kwargs):
+        seen.update(kwargs)
+        yield MagicMock()
+
+    fake_model = MagicMock()
+    fake_model.predict_session = fake_predict_session
+    fake_model.species_list = labels
+    monkeypatch.setattr(model_utils.birdnet, "load", lambda *a, **k: fake_model)
+    monkeypatch.setattr(model_utils.birdnet, "load_custom", lambda *a: fake_model)
+    monkeypatch.setattr(model_utils.birdnet, "load_perch_v2", lambda *a: fake_model)
+    monkeypatch.setattr(model_utils, "classifier_version", lambda path: "3.0")
+    audio = tmp_path / "a.wav"
+    audio.write_bytes(b"")
+
+    model_utils.run_inference(
+        str(audio),
+        custom_species_list={WESTERN_MARSH_WREN, AMERICAN_YELLOW_WARBLER},
+        species_min_conf=dict.fromkeys(kept, 0.5),
+        **arguments,
+    )
+
+    assert seen["custom_species_list"] == set(kept.values())
+    assert seen["custom_confidence_thresholds"] == dict.fromkeys(kept.values(), 0.5)
+
+
 @pytest.mark.parametrize(
     ("version", "language", "loaded"),
     [

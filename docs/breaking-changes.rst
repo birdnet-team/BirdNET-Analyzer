@@ -286,7 +286,8 @@ Locations and species lists
 **Consequence.** Scripts that pass -1 get a filter for the wrong place, which finds
 next to nothing, or an error. ``--lat -1 --lon -1`` logs a warning that says so.
 Using a location list as ``--slist`` logs the species the model lacks as skipped, and
-fails with ``--strict``. A species with another scientific name in the acoustic model
+fails with ``--strict``, except a species that :ref:`counts for the class it was split
+from <split-species>`. A species with another scientific name in the acoustic model
 is found by its common name, so it is skipped too when the list is neither in English
 nor in the language of the analysis, or when the 2.4 model also names it differently.
 Lists without a location are much longer, and the first such run downloads the acoustic
