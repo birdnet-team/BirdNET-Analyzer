@@ -115,8 +115,6 @@ Keep only the species expected at a location in one week, with a confidence of 0
 birdnet-analyze /path/to/recordings -o /path/to/results --lat 42.5 --lon -76.45 --week 4 --min_conf 0.5
 ```
 
-With version 3.0.0, a location needs the `birdnet` library below 1.7: `pip install "birdnet<1.7"`.
-
 The same analysis from Python. It starts worker processes, which is why the call belongs under the `__main__` guard:
 
 ```python

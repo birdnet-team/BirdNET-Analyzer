@@ -805,7 +805,29 @@ def test_reconcile_species_list_warns_when_a_collection_matches_nothing(
     assert "not filtered" in caplog.text
 
 
-def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language():
+@pytest.mark.parametrize(
+    ("lat", "lon", "week", "split_off", "trained_on"),
+    [
+        (
+            39,
+            -113,
+            16,
+            "Cistothorus paludicola_Western Marsh Wren",
+            "Cistothorus palustris_Eastern Marsh Wren",
+        ),
+        (
+            9.8,
+            118.7,
+            20,
+            "Mixornis woodi_Palawan Tit-Babbler",
+            "Mixornis gularis_Pin-striped Tit-Babbler",
+        ),
+    ],
+    ids=["Utah", "Palawan"],
+)
+def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language(
+    lat, lon, week, split_off, trained_on
+):
     from birdnet_analyzer.model_utils import (
         _reconcile_species_list,
         acoustic_species_list,
@@ -814,15 +836,16 @@ def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language(
 
     english = acoustic_species_list("3.0")
     german = acoustic_species_list("3.0", "de")
-    predicted = run_geomodel(39, -113, week=16).to_set()
+    predicted = run_geomodel(lat, lon, week=week).to_set()
 
     in_english = _reconcile_species_list(predicted, english, strict=False)
     in_german = _reconcile_species_list(
         predicted, german, strict=False, english_species=english
     )
 
-    assert "Cistothorus paludicola_Western Marsh Wren" in predicted
-    assert "Cistothorus palustris_Eastern Marsh Wren" in in_english
+    assert split_off in predicted
+    assert trained_on not in predicted
+    assert trained_on in in_english
     assert {german.index(label) for label in in_german} == {
         english.index(label) for label in in_english
     }

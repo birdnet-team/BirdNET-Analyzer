@@ -6,7 +6,7 @@
     "computing-settings-batchsize-number-label": "Batch-Größe",
     "computing-settings-producers-number-info": "Anzahl der Producer-Prozesse, die die Inferenz-Warteschlange befüllen. Lassen Sie diesen Wert unverändert, wenn Sie nicht genau wissen, was Sie tun.",
     "computing-settings-producers-number-label": "Produzenten",
-    "computing-settings-workers-auto-checkbox-info": "Startet so viele Worker-Prozesse, wie in den verfügbaren Speicher passen, höchstens einen pro CPU-Kern. Deaktivieren, um die Anzahl selbst festzulegen.",
+    "computing-settings-workers-auto-checkbox-info": "Wählt die Anzahl der Worker-Prozesse anhand des verfügbaren Speichers, der CPU-Kerne und der Batch-Größe, höchstens einen pro Kern. Deaktivieren, um die Anzahl selbst festzulegen.",
     "computing-settings-workers-auto-checkbox-label": "Automatische Worker-Anzahl",
     "computing-settings-workers-number-info": "Anzahl der Worker-Prozesse für die Inferenz. Jeder Worker lädt eine eigene Kopie des Modells, mehr Worker brauchen also mehr Speicher.",
     "computing-settings-workers-number-label": "Worker",

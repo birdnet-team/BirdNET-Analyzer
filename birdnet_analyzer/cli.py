@@ -522,8 +522,9 @@ def computing_resources_args():
         "--n_workers",
         type=_whole_number,
         help=(
-            "Number of worker processes for audio processing. On the CPU, defaults to "
-            "as many as fit the available memory, at most one per CPU core."
+            "Number of worker processes for audio processing. On the CPU, the "
+            "default is chosen from the available memory, the CPU cores and the "
+            "batch size, at most one per core."
         ),
     )
     p.add_argument(
