@@ -58,8 +58,8 @@ def embeddings(
         file_output (str | None, optional): Path to save the output embeddings. If None,
             embeddings are not saved to a file. Defaults to None.
         n_workers (int | None, optional): Number of worker processes to use for
-            processing. Defaults to None: as many as fit the available memory, at
-            most one per CPU core.
+            processing. Defaults to None: a number chosen from the available memory,
+            the CPU cores and the batch size, at most one per core.
         n_producers (int, optional): Number of producer processes to use for
             processing. Defaults to 1.
         birdnet (Literal["2.4", "3.0"] | None, optional): The BirdNET version to

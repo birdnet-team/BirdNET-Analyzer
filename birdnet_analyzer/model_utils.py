@@ -9,6 +9,7 @@ from contextlib import suppress
 from typing import TYPE_CHECKING, cast
 
 import birdnet
+from birdnet.acoustic.models.v3_0.splits import SPLIT_FROM
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
@@ -41,39 +42,9 @@ GLOBAL_PREFETCH_RATIO = 2
 # Attribute of the log record that reports a species filter that matched nothing.
 SPECIES_FILTER_DROPPED = "species_filter_dropped"
 
-# Species that BirdNET 3.0 has no class for, each with the one it was split from, whose
-# class stands for both: model-converter's geomodel_ids.csv, the split_from column of
-# BirdNET+ Taxonomy v0.6, and Bubo nacurutu, which neither lists.
-_SPLIT_FROM = {
-    "Bubo nacurutu": "Bubo virginianus",
-    "Camptostoma caucae": "Camptostoma obsoletum",
-    "Camptostoma flaviventre": "Camptostoma obsoletum",
-    "Camptostoma napaeum": "Camptostoma obsoletum",
-    "Camptostoma pusillum": "Camptostoma obsoletum",
-    "Camptostoma sclateri": "Camptostoma obsoletum",
-    "Cistothorus paludicola": "Cistothorus palustris",
-    "Diglossa melanopis": "Diglossa cyanea",
-    "Enicurus frontalis": "Enicurus leschenaulti",
-    "Enicurus sinensis": "Enicurus leschenaulti",
-    "Hierococcyx tiganada": "Hierococcyx bocki",
-    "Hypsipetes flavicaudus": "Hypsipetes affinis",
-    "Macropygia albicapilla": "Macropygia doreya",
-    "Mitrephanes aurantiiventris": "Mitrephanes phaeocercus",
-    "Myophonus flavirostris": "Myophonus caeruleus",
-    "Myzomela annabellae": "Myzomela boiei",
-    "Oenanthe halophila": "Oenanthe lugens",
-    "Patagona peruviana": "Patagona gigas",
-    "Pycnonotus porphyreus": "Pycnonotus plumosus",
-    "Tanysiptera doris": "Tanysiptera galatea",
-    "Tanysiptera margarethae": "Tanysiptera galatea",
-    "Tanysiptera nais": "Tanysiptera galatea",
-    "Tanysiptera rosseliana": "Tanysiptera galatea",
-    "Tringa inornata": "Tringa semipalmata",
-    "Turdus phaeopygus": "Turdus albicollis",
-}
-
-# The other splits of that column. BirdNET 3.0 names both species, and so may a
-# classifier; only the older names of BirdNET 2.4 and Perch give one class for both.
+# The splits in the split_from column of BirdNET+ Taxonomy v0.6 that the library's
+# SPLIT_FROM lacks: BirdNET 3.0 names both species, and so may a classifier; only the
+# older names of BirdNET 2.4 and Perch give one class for both.
 _SPLIT_BEFORE_3_0 = {
     "Atlapetes nigrifrons": "Atlapetes latinuchus",
     "Butorides atricapilla": "Butorides striata",
@@ -170,10 +141,11 @@ def match_species_to_model(
     prediction carries English ones. With ``english_species`` an entry that matched
     nothing is therefore matched against the English labels the same way.
 
-    An entry that still matched nothing, for a species of ``_SPLIT_FROM`` (and with
-    ``older_names`` of ``_SPLIT_BEFORE_3_0``), is matched to the class of the species
-    it was split from: a location in Utah predicts ``Cistothorus paludicola``, and
-    BirdNET 3.0's only Marsh Wren class is ``Cistothorus palustris``.
+    An entry that still matched nothing, for a species of the birdnet library's
+    ``SPLIT_FROM`` (and with ``older_names`` of ``_SPLIT_BEFORE_3_0``), is matched to
+    the class of the species it was split from: a location in Utah predicts
+    ``Cistothorus paludicola``, and BirdNET 3.0's only Marsh Wren class is
+    ``Cistothorus palustris``.
 
     Args:
         requested_species: Species to keep - a user list or a geo-model prediction.
@@ -210,7 +182,7 @@ def _species_matcher(
 
     The name indexes are built once, so a long list is matched in linear time.
     """
-    splits = {**_SPLIT_FROM, **_SPLIT_BEFORE_3_0} if older_names else _SPLIT_FROM
+    splits = {**SPLIT_FROM, **_SPLIT_BEFORE_3_0} if older_names else SPLIT_FROM
     labels = set(model_species)
     by_scientific: dict[str, str] = {}
     by_common: dict[str, str] = {}

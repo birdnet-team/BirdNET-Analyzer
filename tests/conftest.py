@@ -23,8 +23,7 @@ if "BIRDNET_APP_DATA" not in os.environ:
 def two_inference_workers():
     """Caps the birdnet library's default worker count at 2.
 
-    The default is one worker per physical core when memory allows, each loading
-    its own model.
+    The default can be one worker per physical core, each loading its own model.
     """
     from birdnet.acoustic.inference import session
 

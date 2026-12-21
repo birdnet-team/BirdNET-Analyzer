@@ -6,7 +6,7 @@
     "computing-settings-batchsize-number-label": "Taille du lot",
     "computing-settings-producers-number-info": "Nombre de processus producteurs alimentant la file d'inférence. Laissez cette valeur par défaut sauf si vous savez exactement ce que vous faites.",
     "computing-settings-producers-number-label": "Producteurs",
-    "computing-settings-workers-auto-checkbox-info": "Démarre autant de processus de travail que la mémoire disponible le permet, au plus un par cœur de processeur. Décochez pour définir le nombre vous-même.",
+    "computing-settings-workers-auto-checkbox-info": "Choisit le nombre de processus de travail en fonction de la mémoire disponible, des cœurs de processeur et de la taille du lot, au plus un par cœur. Décochez pour définir le nombre vous-même.",
     "computing-settings-workers-auto-checkbox-label": "Nombre de travailleurs automatique",
     "computing-settings-workers-number-info": "Nombre de processus de travail utilisés pour l'inférence. Chaque travailleur charge sa propre copie du modèle, donc plus de travailleurs demandent plus de mémoire.",
     "computing-settings-workers-number-label": "Travailleurs",
