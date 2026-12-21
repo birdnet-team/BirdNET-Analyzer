@@ -32,7 +32,7 @@ An entry that matches no label of the model is skipped with a warning, and with 
 
 Some species were split after a model was trained, and the model's class for the species they were split from stands for them as well.
 An entry with the scientific name of such a species matches that class, and the results name the class: *Cistothorus paludicola*, the Western Marsh Wren, matches BirdNET 3.0's *Cistothorus palustris*, the Eastern Marsh Wren.
-The analysis knows 25 such species for classes of BirdNET 3.0, with every model, and 11 more with BirdNET 2.4 and Perch, which BirdNET 3.0 has classes of their own for, such as *Setophaga aestiva*, the American Yellow Warbler.
+The analysis knows 33 such species for 24 classes of BirdNET 3.0, with every model, and 11 more with BirdNET 2.4 and Perch, which BirdNET 3.0 has classes of their own for, such as *Setophaga aestiva*, the American Yellow Warbler.
 It does not match other splits.
 
 Save the list as plain text in UTF-8, as Notepad and other text editors do. A list saved

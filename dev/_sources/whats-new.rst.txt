@@ -421,9 +421,9 @@ What computer do I need?
   or Fedora 36 and later.
 * **Python package:** Python 3.11 to 3.13.
 
-BirdNET 3.0 needs more memory and computing time than BirdNET 2.4. The program runs as many
-analyses side by side as fit into the memory of your computer, at most one per processor
-core, so a computer with less memory takes longer.
+BirdNET 3.0 needs more memory and computing time than BirdNET 2.4. The program chooses how
+many analyses run side by side from the memory and the processor cores of your computer, so
+a computer with less memory takes longer.
 
 .. _faq-other-birdnet-tools:
 

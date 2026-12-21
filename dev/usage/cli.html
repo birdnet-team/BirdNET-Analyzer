@@ -250,7 +250,7 @@ match the interrupted run, otherwise the analysis starts over; see
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">1</span></code></span></p>
 </dd>
 <dt><kbd>--n_workers</kbd></dt>
-<dd><p>Number of worker processes for audio processing. On the CPU, defaults to as many as fit the available memory, at most one per CPU core.</p>
+<dd><p>Number of worker processes for audio processing. On the CPU, the default is chosen from the available memory, the CPU cores and the batch size, at most one per core.</p>
 </dd>
 <dt><kbd>--n_producers</kbd></dt>
 <dd><p>Number of producer processes for audio processing. Defaults to 1.</p>
@@ -355,7 +355,7 @@ An existing database keeps the version it was created with, and <code class="doc
 <p class="bn-opt-meta bn-opt-default"><span class="bn-opt-label">Default</span> <span class="bn-opt-values"><code class="docutils literal notranslate"><span class="pre">8</span></code></span></p>
 </dd>
 <dt><kbd>--n_workers</kbd></dt>
-<dd><p>Number of worker processes for audio processing. On the CPU, defaults to as many as fit the available memory, at most one per CPU core.</p>
+<dd><p>Number of worker processes for audio processing. On the CPU, the default is chosen from the available memory, the CPU cores and the batch size, at most one per core.</p>
 </dd>
 <dt><kbd>--n_producers</kbd></dt>
 <dd><p>Number of producer processes for audio processing. Defaults to 1.</p>

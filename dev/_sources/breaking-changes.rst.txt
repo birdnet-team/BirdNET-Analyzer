@@ -549,10 +549,10 @@ Other changes
   it starts without settings of its own. The models v2.4.0 downloaded into the
   ``checkpoints`` folder of the package are not used: this version downloads its own
   (see :ref:`installation`), and that folder can be deleted.
-* **The GUI's worker count** is automatic by default: the birdnet library starts as
-  many worker processes as fit the available memory, at most one per CPU core, where
-  v2.4.0 started one per logical core. A count set in an earlier version is ignored
-  until "Automatic worker count" is unchecked.
+* **The GUI's worker count** is automatic by default: the birdnet library chooses the
+  number of worker processes from the available memory, the CPU cores and the batch
+  size, at most one per core, where v2.4.0 started one per logical core. A count set in
+  an earlier version is ignored until "Automatic worker count" is unchecked.
 * **m4a and wma files** are no longer offered, neither by the file dialog nor by the
   folder scans of the analysis, training, segments and review tabs. The birdnet
   library reads the formats libsndfile supports (wav, flac, mp3, ogg, aiff, ...);
