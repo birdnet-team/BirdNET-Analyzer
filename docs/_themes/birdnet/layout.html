@@ -1,5 +1,6 @@
 {%- extends "basic/layout.html" %}
 {%- set bn_wide = meta and meta.get("bn-layout") == "wide" %}
+{%- set bn_script = meta and meta.get("bn-script") %}
 {%- set bn_repo = "https://github.com/birdnet-team/BirdNET-Analyzer" %}
 
 {%- macro icon(name) -%}
@@ -9,6 +10,10 @@
 {%- block extrahead %}
     <link rel="preload" href="{{ pathto('_static/fonts/inter-latin-opsz-normal.woff2', 1) }}" as="font" type="font/woff2" crossorigin>
     <script src="{{ pathto('_static/birdnet.js', 1) }}" defer></script>
+    {%- if bn_script %}
+    {#- Not deferred: it chooses what the first paint shows. #}
+    <script src="{{ pathto('_static/' ~ bn_script ~ '.js', 1) }}"></script>
+    {%- endif %}
     {{ super() }}
 {%- endblock %}
 

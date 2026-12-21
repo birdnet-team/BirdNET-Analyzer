@@ -23,7 +23,7 @@ BirdNET-Analyzer documentation
          birds and other animals in your recordings, check the detections, and train
          classifiers for sounds of your own.</p>
        <div class="bn-buttons">
-         <a class="bn-btn bn-btn-primary" href="installation.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download and install</a>
+         <a class="bn-btn bn-btn-primary" href="download.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download and install</a>
          <a class="bn-btn bn-btn-outline" href="whats-new.html">What's new in 3.0</a>
        </div>
      </div>

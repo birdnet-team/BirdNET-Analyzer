@@ -51,7 +51,7 @@ function init() {
 
                         updateNotification.style.display = "block";
                         const linkElement = updateNotification.getElementsByTagName("a")[0]
-                        linkElement.href = response_object.html_url;
+                        linkElement.href = "https://birdnet-team.github.io/BirdNET-Analyzer/stable/download.html";
                         linkElement.target = "_blank";
                     }
                 })

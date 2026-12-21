@@ -32,6 +32,7 @@ extensions = [
     "sphinxarg.ext",
     "bn_nav",
     "bn_markup",
+    "bn_download",
 ]
 
 # Quotes and ellipses only: a converted "--" turns option names into dashes.
