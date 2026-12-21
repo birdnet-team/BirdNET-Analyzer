@@ -291,11 +291,16 @@ def test_a_gpu_analysis_starts_one_worker_unless_told_otherwise(
             "Troglodytes troglodytes_Eurasian Wren",
             "Nannus troglodytes_Zaunkönig",
         ),
+        (
+            "3.0",
+            "Troglodytes troglodytes_Zaunkönig",
+            "Nannus troglodytes_Zaunkönig",
+        ),
         ("2.4", "Coloeus monedula_Eurasian Jackdaw", "Corvus monedula_Dohle"),
     ],
 )
 @pytest.mark.parametrize("as_file", [False, True], ids=["collection", "file"])
-def test_run_inference_matches_english_names_in_another_label_language(
+def test_run_inference_matches_a_species_list_in_english_or_in_the_label_language(
     monkeypatch, tmp_path, version, requested, expected, as_file
 ):
     from contextlib import contextmanager

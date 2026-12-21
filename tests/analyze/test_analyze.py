@@ -389,8 +389,8 @@ AMERICAN_ROBIN = "Turdus migratorius_American Robin"
 @pytest.fixture
 def species_lists_passed(monkeypatch):
     """The species lists the analyses hand to the library, which is faked: its model
-    has the labels in ``labels``, and the location expects the species in
-    ``predicted``."""
+    has the labels in ``labels``, which can be given per language, and the location
+    expects the species in ``predicted``."""
     from contextlib import contextmanager
     from types import SimpleNamespace
     from unittest.mock import MagicMock
@@ -404,9 +404,12 @@ def species_lists_passed(monkeypatch):
         passed.lists.append(kwargs["custom_species_list"])
         yield MagicMock()
 
-    def load(*_args, **_kwargs):
+    def load(*_args, lang="en_us", **_kwargs):
+        labels = passed.labels
+
         return SimpleNamespace(
-            species_list=passed.labels, predict_session=predict_session
+            species_list=labels[lang] if isinstance(labels, dict) else labels,
+            predict_session=predict_session,
         )
 
     monkeypatch.setattr(model_utils.birdnet, "load", load)
@@ -488,6 +491,23 @@ def test_a_location_that_expects_none_of_the_species_filters_nothing(
 
     assert species_lists_passed.lists == [set()]
     assert "not filtered by species" in caplog.text
+
+
+def test_a_location_is_not_matched_by_the_common_names_of_another_label_language(
+    species_lists_passed,
+):
+    species_lists_passed.labels = {
+        "en_us": [AMERICAN_ROBIN, "Chrysomus ruficapillus_Chestnut-capped Blackbird"],
+        "pt": [
+            "Turdus migratorius_tordo-americano",
+            "Chrysomus ruficapillus_garibaldi",
+        ],
+    }
+    species_lists_passed.predicted = {AMERICAN_ROBIN, "Hypsypops rubicundus_Garibaldi"}
+
+    analyze(SOUNDSCAPE, lat=34.0, lon=-119.5, locale="pt", _return_only=True)
+
+    assert species_lists_passed.lists == [{"Turdus migratorius_tordo-americano"}]
 
 
 @patch("birdnet_analyzer.model_utils.run_inference")
@@ -825,7 +845,7 @@ def test_reconcile_species_list_warns_when_a_collection_matches_nothing(
     ],
     ids=["Utah", "Palawan"],
 )
-def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language(
+def test_a_location_keeps_a_class_whose_species_was_split_since_in_german_too(
     lat, lon, week, split_off, trained_on
 ):
     from birdnet_analyzer.model_utils import (
@@ -838,17 +858,14 @@ def test_a_location_keeps_a_class_whose_species_was_split_since_in_any_language(
     german = acoustic_species_list("3.0", "de")
     predicted = run_geomodel(lat, lon, week=week).to_set()
 
-    in_english = _reconcile_species_list(predicted, english, strict=False)
-    in_german = _reconcile_species_list(
-        predicted, german, strict=False, english_species=english
-    )
+    kept = _reconcile_species_list(predicted, english, strict=False)
 
     assert split_off in predicted
     assert trained_on not in predicted
-    assert trained_on in in_english
-    assert {german.index(label) for label in in_german} == {
-        english.index(label) for label in in_english
-    }
+    assert trained_on in kept
+    assert [label.partition("_")[0] for label in german] == [
+        label.partition("_")[0] for label in english
+    ]
 
 
 def test_birdnet_2_4_has_every_species_its_geo_model_predicts():

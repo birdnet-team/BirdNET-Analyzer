@@ -137,9 +137,10 @@ def match_species_to_model(
     common name (only when it maps to a single model label). Matched labels are taken
     verbatim from ``model_species``, so they are always valid for the model.
 
-    A reclassified species is only found by its common name, and a geo-model
-    prediction carries English ones. With ``english_species`` an entry that matched
-    nothing is therefore matched against the English labels the same way.
+    A reclassified species is only found by its common name, and a user list may name
+    it in English while the labels are in another language. With ``english_species``
+    an entry that matched nothing is therefore matched against the English labels the
+    same way.
 
     An entry that still matched nothing, for a species of the birdnet library's
     ``SPLIT_FROM`` (and with ``older_names`` of ``_SPLIT_BEFORE_3_0``), is matched to
@@ -236,9 +237,9 @@ def _reconcile_species_list(
     """Reconcile a custom species list against a model's labels.
 
     ``species_list`` is either a path to a user ``--slist`` file/folder or an
-    in-memory collection (e.g. a geo-model prediction). It is matched onto the model's
-    own labels via :func:`match_species_to_model`, which takes ``english_species``
-    and ``older_names``.
+    in-memory collection (e.g. a geo-model prediction). It is matched onto
+    ``model_species`` via :func:`match_species_to_model`, which takes
+    ``english_species`` and ``older_names``.
 
     For a user file, species the model does not know are reported - skipped with a
     warning, or raised when ``strict`` - because the user expects every entry to
@@ -800,16 +801,29 @@ def run_inference(
     older_names = not classifier and (model == "perch" or version == "2.4")
 
     # A custom species list (user --slist or geo prediction) may name labels the model
-    # lacks verbatim (names drift across versions/languages), which the library rejects;
-    # reconcile it against the model's own labels first (see _reconcile_species_list).
+    # lacks verbatim (names drift across versions/languages), which the library rejects.
     if custom_species_list is not None:
-        custom_species_list = _reconcile_species_list(
-            custom_species_list,
-            acoustic_model.species_list,
-            strict=strict_species_list,
-            english_species=english_species,
-            older_names=older_names,
-        )
+        if species_from_location and english_species is not None:
+            # In the label language an English name can be another species' common
+            # name: Garibaldi is a fish, the Portuguese "garibaldi" a blackbird.
+            in_english = _reconcile_species_list(
+                custom_species_list,
+                english_species,
+                strict=strict_species_list,
+                older_names=older_names,
+            )
+            model_label = dict(
+                zip(english_species, acoustic_model.species_list, strict=True)
+            )
+            custom_species_list = {model_label[label] for label in in_english}
+        else:
+            custom_species_list = _reconcile_species_list(
+                custom_species_list,
+                acoustic_model.species_list,
+                strict=strict_species_list,
+                english_species=english_species,
+                older_names=older_names,
+            )
 
         # An empty list filters nothing; the non-event classes alone would remove every
         # species.
