@@ -91,7 +91,7 @@ Homepage = "https://birdnet.cornell.edu/"
 Documentation = "https://birdnet-team.github.io/BirdNET-Analyzer/"
 Repository = "https://github.com/birdnet-team/BirdNET-Analyzer"
 Issues = "https://github.com/birdnet-team/BirdNET-Analyzer/issues"
-Download = "https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest"
+Download = "https://birdnet-team.github.io/BirdNET-Analyzer/stable/download.html"
 
 [tool.setuptools]
 packages = [
