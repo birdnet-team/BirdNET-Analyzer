@@ -1668,6 +1668,443 @@ a.bn-feature:hover .bn-tile {
   align-items: start;
 }
 
+/* ---------- Download page ---------- */
+
+/* download.js marks the root element: data-bn-dl names the system shown (without it the
+   three follow one another), data-bn-dl-os the visitor's system, data-bn-dl-device a phone
+   or tablet, and data-bn-dl-api, set while sizes and sums are awaited or known, keeps their
+   room free. */
+
+.bn-dl-tabs {
+  display: none;
+  gap: 4px;
+  width: fit-content;
+  margin: 24px 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bn-slate-100);
+}
+
+[data-bn-dl] .bn-dl-tabs {
+  display: flex;
+}
+
+.bn-dl-tab {
+  min-height: 40px;
+  padding: 7px 21px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bn-text);
+  font: inherit;
+  font-size: 15.2px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.bn-dl-tab:hover {
+  color: var(--bn-slate-900);
+}
+
+[data-bn-dl="windows"] .bn-dl-tab[aria-controls="windows"],
+[data-bn-dl="macos"] .bn-dl-tab[aria-controls="macos"],
+[data-bn-dl="linux"] .bn-dl-tab[aria-controls="linux"] {
+  border-color: var(--bn-blue);
+  background: #fff;
+  box-shadow: var(--bn-shadow-md);
+  color: var(--bn-blue);
+}
+
+/* A contrast theme draws transparent borders too: there only the chosen tab keeps one. */
+@media (forced-colors: active) {
+  .bn-dl-tab {
+    border-color: Canvas;
+  }
+
+  [data-bn-dl="windows"] .bn-dl-tab[aria-controls="windows"],
+  [data-bn-dl="macos"] .bn-dl-tab[aria-controls="macos"],
+  [data-bn-dl="linux"] .bn-dl-tab[aria-controls="linux"] {
+    border-color: Highlight;
+  }
+}
+
+/* Printed, the three systems follow one another. */
+@media screen {
+  [data-bn-dl] .bn-dl-system {
+    display: none;
+    scroll-margin-top: 110px;
+  }
+
+  [data-bn-dl="windows"] #windows,
+  [data-bn-dl="macos"] #macos,
+  [data-bn-dl="linux"] #linux {
+    display: block;
+  }
+
+  [data-bn-dl] .bn-dl-system > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  [data-bn-dl] .bn-dl-system > h2 > .headerlink {
+    display: none;
+  }
+}
+
+.bn-dl-handheld {
+  display: none;
+}
+
+[data-bn-dl-device="handheld"] .bn-dl-handheld {
+  display: block;
+}
+
+/* Until download.js writes it, the text keeps its room unseen. */
+[data-bn-text]:empty::before {
+  content: attr(data-bn-text);
+  visibility: hidden;
+}
+
+/* The texts of a .bn-dl-swap share one place, which is as high as the highest of them,
+   so that showing one moves nothing. */
+.bn-dl-swap > :not(.bn-dl-on) {
+  display: none;
+}
+
+[data-bn-dl-api] .bn-dl-swap {
+  display: grid;
+}
+
+[data-bn-dl-api] .bn-dl-swap > * {
+  display: block;
+  grid-area: 1 / 1;
+}
+
+[data-bn-dl-api] .bn-dl-swap > :not(.bn-dl-on) {
+  visibility: hidden;
+}
+
+.bn-dl-status {
+  display: none;
+  margin: -6px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.bn-dl-released {
+  color: var(--bn-muted);
+}
+
+.bn-dl-get {
+  max-width: 30rem;
+  margin: 0 0 10px;
+}
+
+[data-bn-dl-api] .bn-dl-get {
+  display: grid;
+  margin-bottom: 4px;
+}
+
+[data-bn-dl-api] .bn-dl-get > * {
+  grid-area: 1 / 1;
+}
+
+.bn-dl-btn,
+.bn-dl-missing {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 13px 24px 13px 20px;
+  border-radius: 20px;
+  line-height: 1.4;
+}
+
+/* Not "all": the focus ring is there at once. */
+.bn-dl-btn {
+  transition-property: transform, box-shadow;
+}
+
+/* The darker part of the gradient: the small second line needs the contrast. */
+[data-bn-dl]:not([data-bn-dl-device]) #windows .bn-dl-main,
+[data-bn-dl]:not([data-bn-dl-device]) #macos .bn-dl-main,
+[data-bn-dl]:not([data-bn-dl-device], [data-bn-dl-os="linux-arm"]) #linux .bn-dl-main {
+  border-color: transparent;
+  background: var(--bn-gradient);
+  background-size: 160% 160%;
+  background-position: 100% 100%;
+  box-shadow: 0 2px 6px rgba(26, 95, 180, 0.15);
+  color: #fff;
+}
+
+[data-bn-dl]:not([data-bn-dl-device]) #windows .bn-dl-main:hover,
+[data-bn-dl]:not([data-bn-dl-device]) #macos .bn-dl-main:hover,
+[data-bn-dl]:not([data-bn-dl-device], [data-bn-dl-os="linux-arm"]) #linux .bn-dl-main:hover {
+  box-shadow: 0 4px 10px rgba(26, 95, 180, 0.25);
+}
+
+.bn-dl-missing {
+  display: none;
+  border: 1px dashed var(--bn-slate-400);
+  background: var(--bn-slate-50);
+  color: var(--bn-text);
+  font-weight: 600;
+}
+
+[data-bn-dl-api] .bn-dl-missing {
+  display: flex;
+  visibility: hidden;
+}
+
+[data-bn-dl-api] .bn-dl-absent > .bn-dl-btn {
+  visibility: hidden;
+}
+
+[data-bn-dl-api] .bn-dl-absent > .bn-dl-missing {
+  visibility: visible;
+}
+
+.bn-dl-btn > .bn-icon,
+.bn-dl-missing > .bn-icon {
+  font-size: 22px;
+}
+
+.bn-dl-text {
+  min-width: 0;
+}
+
+.bn-dl-label,
+.bn-dl-name,
+.bn-dl-why {
+  display: block;
+}
+
+.bn-dl-name,
+.bn-dl-why {
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 19px;
+}
+
+.bn-dl-name {
+  font-family: var(--bn-mono);
+  font-size: 12.5px;
+}
+
+.bn-dl-why {
+  font-size: 13px;
+}
+
+.bn-dl-size {
+  display: none;
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.bn-dl-which {
+  margin-bottom: 28px;
+}
+
+/* Digits of one width: the version renamed after the answer keeps the line breaks. */
+.bn-dl-files-intro {
+  font-variant-numeric: tabular-nums;
+}
+
+table.bn-dl-files {
+  font-size: 14.5px;
+}
+
+table.bn-dl-files tbody th {
+  font-weight: 400;
+}
+
+.bn-dl-os {
+  color: var(--bn-strong);
+  font-weight: 600;
+}
+
+.bn-dl-yours {
+  display: none;
+  color: var(--bn-strong);
+  font-weight: 600;
+}
+
+[data-bn-dl-os="windows"] tr[data-bn-os="windows"] .bn-dl-yours,
+[data-bn-dl-os="macos"] tr[data-bn-os="macos"] .bn-dl-yours,
+[data-bn-dl-os="linux"] tr[data-bn-os="linux"] .bn-dl-yours {
+  display: inline;
+}
+
+[data-bn-dl-os="windows"] tr[data-bn-os="windows"] > *,
+[data-bn-dl-os="macos"] tr[data-bn-os="macos"] > *,
+[data-bn-dl-os="linux"] tr[data-bn-os="linux"] > * {
+  background: var(--bn-blue-tint);
+}
+
+.bn-dl-needs,
+.bn-dl-what {
+  display: block;
+  color: var(--bn-text);
+  font-size: 14px;
+}
+
+.bn-dl-link,
+.bn-dl-link:visited {
+  display: inline-block;
+  padding: 2px 0;
+  font-family: var(--bn-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.bn-dl-link:not([href]) {
+  color: var(--bn-muted);
+}
+
+.bn-dl-col-size {
+  display: none;
+}
+
+[data-bn-dl-api] .bn-dl-col-size {
+  display: table-cell;
+  width: 6.75em;
+  padding-left: 6px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bn-dl-size-head {
+  visibility: hidden;
+}
+
+[data-bn-dl-api="ok"] .bn-dl-size-head {
+  visibility: visible;
+}
+
+.bn-dl-not {
+  display: none;
+  color: var(--bn-muted);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.bn-dl-absent .bn-dl-not {
+  display: inline;
+}
+
+table.bn-dl-files tfoot td {
+  border-top: 1px solid var(--bn-border);
+  border-bottom: 0;
+  font-size: 14px;
+}
+
+table.bn-dl-sums tbody th {
+  font-weight: 400;
+}
+
+table.bn-dl-sums tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.bn-dl-fname {
+  display: block;
+  color: var(--bn-strong);
+  font-family: var(--bn-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.bn-dl-bytes {
+  display: block;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-bn-dl-api] .bn-dl-bytes {
+  min-height: 1.55em;
+}
+
+.bn-dl-sum {
+  display: inline-block;
+  max-width: 36ch;
+  color: var(--bn-slate-900);
+  font-family: var(--bn-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  vertical-align: top;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+/* Two lines of four groups. */
+[data-bn-dl-api] .bn-dl-sum {
+  width: 36ch;
+  max-width: 100%;
+}
+
+.bn-dl-sum > span {
+  margin-right: 0.75ch;
+}
+
+.bn-dl-sums-known {
+  display: none;
+}
+
+[data-bn-dl-api] .bn-dl-sums-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-bn-dl-api] .bn-dl-sums-area > * {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+[data-bn-dl-api]:not([data-bn-dl-api="fail"]) .bn-dl-sums-known {
+  display: block;
+}
+
+[data-bn-dl-api]:not([data-bn-dl-api="fail"]) .bn-dl-elsewhere {
+  display: none;
+}
+
+[data-bn-dl-api="fail"] .bn-dl-held > .bn-dl-sums-known {
+  display: block;
+  visibility: hidden;
+}
+
+/* Each command is one box; a file name in it moves to a line of its own and breaks only
+   where it cannot fit on one. */
+.bn-dl-commands code,
+.bn-dl-commands code .bn-wrap {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+/* 45 characters in a font of 0.6 em fit a 390 px window that has a scroll bar. */
+@media (max-width: 439.98px) {
+  .bn-article .bn-dl-commands code {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 640px) {
+  .bn-dl-link {
+    white-space: nowrap;
+  }
+}
+
 /* ---------- Footer ---------- */
 
 .bn-footer {
@@ -2082,6 +2519,73 @@ span.highlighted {
   .bn-copy {
     opacity: 1;
   }
+
+  .bn-dl-tabs {
+    width: auto;
+  }
+
+  .bn-dl-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .bn-dl-btn,
+  .bn-dl-missing {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  table.bn-dl-files thead,
+  table.bn-dl-sums thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  table.bn-dl-files,
+  table.bn-dl-files :is(tbody, tfoot),
+  table.bn-dl-sums,
+  table.bn-dl-sums :is(tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  table.bn-dl-files tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  table.bn-dl-files tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 2px;
+    border-bottom: 0;
+  }
+
+  [data-bn-dl-api] table.bn-dl-files td.bn-dl-col-size {
+    display: block;
+    width: 6.25rem;
+    padding-left: 0;
+  }
+
+  table.bn-dl-sums tbody th {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+
+  table.bn-dl-sums td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--bn-muted);
+    font-size: 13px;
+  }
+
+  .bn-article dl.bn-dl-commands > dd {
+    margin-left: 0;
+  }
 }
 
 @media (hover: none) {
@@ -2118,5 +2622,46 @@ span.highlighted {
 
   .bn-page {
     display: block;
+  }
+
+  .bn-dl-tabs,
+  .bn-dl-handheld {
+    display: none !important;
+  }
+
+  .bn-dl-btn,
+  .bn-dl-missing {
+    border: 1px solid var(--bn-slate-400) !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  .bn-dl-code .highlight {
+    border: 1px solid var(--bn-slate-400);
+    background: none !important;
+  }
+
+  .bn-dl-code .highlight pre,
+  .bn-dl-code .highlight pre span {
+    color: #000 !important;
+  }
+
+  table.bn-dl-files tfoot {
+    display: table-row-group;
+  }
+
+  table.bn-dl-files tr,
+  table.bn-dl-sums tr {
+    break-inside: avoid;
+  }
+
+  /* A row moved to the next page would leave an empty frame behind. */
+  .bn-dl-wrap {
+    border: 0;
+  }
+
+  .bn-article:has(.bn-dl-tabs) :is(h2, h3, dt) {
+    break-after: avoid;
   }
 }

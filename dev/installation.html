@@ -7,7 +7,7 @@
 
     <title>Installation &#8212; BirdNET-Analyzer documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=c309799c" />
-    <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=559ed0c4" />
+    <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=c80a922c" />
     <script src="_static/documentation_options.js?v=3ce10a4d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
@@ -16,7 +16,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Upgrading from 2.4" href="upgrading.html" />
-    <link rel="prev" title="Get started" href="get-started.html" />
+    <link rel="prev" title="Download" href="download.html" />
     <link rel="preload" href="_static/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script src="_static/birdnet.js" defer></script>
      
@@ -105,6 +105,9 @@
       <nav class="bn-tree-nav" aria-label="Get started">
         <a class="bn-tree-title" href="get-started.html">Get started</a>
         <ul class="bn-tree">
+          <li class="">
+            <a href="download.html">Download</a>
+          </li>
           <li class="current active">
             <a href="" aria-current="page">Installation</a>
           </li>
@@ -135,7 +138,7 @@
 <span id="id1"></span><h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
 <section id="gui-installer">
 <h2>GUI installer<a class="headerlink" href="#gui-installer" title="Link to this heading">#</a></h2>
-<p>Installers for Windows and macOS and packages for Linux are attached to each release on our <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">Releases page</a>. Download the file for your system; the sections below name the files.</p>
+<p>Installers for Windows and macOS and packages for Linux are on the <a class="reference internal" href="download.html"><span class="doc">download page</span></a>. Download the file for your system; the sections below name the files.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The macOS installer needs a Mac with Apple silicon (M1 or newer) and macOS 15 or later.</p>
@@ -144,7 +147,7 @@
 <section id="windows">
 <h2>Windows<a class="headerlink" href="#windows" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
-<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the Releases page (about 620 MB).</p></li>
+<li><p>Download <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-win_amd64.exe</span></span></code> from the <a class="reference internal" href="download.html"><span class="doc">download page</span></a>.</p></li>
 <li><p>Double-click the file. On a first installation, Setup asks whether to install for you only or for all users of the computer.
 <span class="guilabel">Install for me only (recommended)</span> needs no administrator rights.</p></li>
 <li><p>Accept the license and follow the remaining pages; you can keep the suggested folder.</p></li>
@@ -162,24 +165,24 @@ settings.</p>
 </section>
 <section id="macos">
 <h2>macOS<a class="headerlink" href="#macos" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-mac_arm64.dmg</span></span></code> (about 0.8 GB, about 1.7 GB once installed) is a disk image. Open it and
+<p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-mac_arm64.dmg</span></span></code> (about 1.7 GB once installed) is a disk image. Open it and
 drag BirdNET-Analyzer-GUI onto the Applications folder; if an earlier version is there, the Finder asks whether to
 replace it.</p>
 <p>Settings and the models are kept in <code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/BirdNET-Analyzer-GUI</span></code>.</p>
 </section>
 <section id="linux">
 <h2>Linux<a class="headerlink" href="#linux" title="Link to this heading">#</a></h2>
-<p>Two packages are attached to each <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest">release</a>.
+<p>Two packages are on the <a class="reference internal" href="download.html"><span class="doc">download page</span></a>.
 Both need an x86_64 distribution with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 36 and later.</p>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span></code> (about 0.9 GB) runs without installation and without
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage</span></span></code> runs without installation and without
 administrator rights. In a terminal, in the folder with the download, make the file executable and start it:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chmod<span class="w"> </span>+x<span class="w"> </span>BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
 ./BirdNET-Analyzer-&lt;version&gt;-linux_x86_64.AppImage
 </pre></div>
 </div>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet-analyzer_&lt;version&gt;_amd64.deb</span></span></code> (about 0.85 GB, about 2.5 GB once installed) is for Debian, Ubuntu and their
+<li><p><code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">birdnet-analyzer_&lt;version&gt;_amd64.deb</span></span></code> (about 2.5 GB once installed) is for Debian, Ubuntu and their
 derivatives. It adds a menu entry and the <code class="docutils literal notranslate"><span class="pre">birdnet-analyzer-gui</span></code> and <code class="docutils literal notranslate"><span class="pre">birdnet-analyze</span></code> commands:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>./birdnet-analyzer_&lt;version&gt;_amd64.deb
 </pre></div>
@@ -351,7 +354,7 @@ libraries; on Debian and Ubuntu, <code class="docutils literal notranslate"><spa
 
     </div>
     <nav class="bn-pager" aria-label="Previous and next page">
-      <a class="bn-pager-prev" href="get-started.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Get started</span></a>
+      <a class="bn-pager-prev" href="download.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-left"/></svg><span><small>Previous</small>Download</span></a>
       <a class="bn-pager-next" href="upgrading.html"><span><small>Next</small>Upgrading from 2.4</span><svg class="bn-icon" aria-hidden="true"><use href="#bi-chevron-right"/></svg></a>
     </nav>
   </main>

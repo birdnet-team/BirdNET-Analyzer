@@ -4,6 +4,7 @@ Get started
 .. toctree::
    :hidden:
 
+   download
    installation
    upgrading
    usage/gui
@@ -15,6 +16,13 @@ interface or as command-line tools. Start with the installation; if you used ver
 before, read what changes for your projects.
 
 .. container:: bn-cards
+
+   .. container:: bn-card
+
+      :doc:`download`
+
+      The application for Windows, macOS and Linux: the file for your system and the steps
+      after the download.
 
    .. container:: bn-card
 
