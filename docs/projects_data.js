@@ -1236,4 +1236,19 @@ var projects_data = [
     "Species Image Credit": "Sandra Standbridge / Depositphotos",
     "Species Icon": "feather"
   },
+  {
+    "Project name": "Haifa Port Bird Monitoring",
+    "Organization/Project lead": "Alik Chebotar",
+    "Target species": "Birds",
+    "Country": "Israel",
+    "Region/Location": "Haifa",
+    "Latitude": 32.821,
+    "Longitude": 34.998,
+    "Contact": "kip0d@pm.me",
+    "Website": null,
+    "Paper": null,
+    "Species Image": "_static/dummy_birds_image.jpg",
+    "Species Image Credit": "ChatGPT",
+    "Species Icon": "feather"
+  },
 ];
