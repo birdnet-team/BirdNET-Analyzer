@@ -47,6 +47,9 @@ detections as in 2.4.0. It scores differently in each of these cases:
 
 On twenty field recordings at 32 kHz, about one detection in six above a confidence of
 0.25 was found by only one of the two versions.
+In every version, 2.4.0 included, detections of BirdNET 2.4 near the minimum confidence
+can appear or disappear when the audio is shifted by a single sample.
+:ref:`The Models page <birdnet-2-4-shift>` explains why.
 
 **What to do:** If your recordings fall under one of these cases, finish a running
 project with 2.4.0 before you update, or analyze all of it again with the new version.
@@ -160,10 +163,10 @@ that only BirdNET 2.4 has, analyze with BirdNET 2.4.
 m4a and wma files are no longer read
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-BirdNET-Analyzer reads wav, flac, mp3, ogg and aiff files. It no longer reads m4a and
-wma files. Version 2.4.0 read them only on computers with ffmpeg installed, and m4a
-files also on a Mac. Some damaged or unusual files that version 2.4.0 could still read
-now give an error as well.
+BirdNET-Analyzer reads wav, flac, mp3, ogg, opus and aiff files and less common formats
+such as caf, au and w64. It no longer reads m4a and wma files. Version 2.4.0 read them
+only on computers with ffmpeg installed, and m4a files also on a Mac. Some damaged or
+unusual files that version 2.4.0 could still read now give an error as well.
 
 **What to do:** Convert such files to wav or flac before you analyze them.
 
