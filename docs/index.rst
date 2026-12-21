@@ -24,7 +24,7 @@ BirdNET-Analyzer documentation
          classifiers for sounds of your own.</p>
        <div class="bn-buttons">
          <a class="bn-btn bn-btn-primary" href="download.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download and install</a>
-         <a class="bn-btn bn-btn-outline" href="whats-new.html">What's new in 3.0</a>
+         <a class="bn-btn bn-btn-outline" href="whats-new.html">What's new in 3.1</a>
        </div>
      </div>
      <div class="bn-media">

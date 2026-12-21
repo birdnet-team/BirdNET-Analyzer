@@ -1,27 +1,29 @@
 :bn-layout: wide
 :bn-nav-title: What's new
-:bn-nav-badge: 3.0
+:bn-nav-badge: 3.1
 
-What's new in BirdNET-Analyzer 3.0
+What's new in BirdNET-Analyzer 3.1
 ==================================
 
 .. raw:: html
 
    <div class="bn-intro">
      <div class="bn-intro-text">
-       <p class="bn-label">Release 3.0.0</p>
-       <p class="bn-display">BirdNET-Analyzer 3.0</p>
-       <p class="bn-lead">Version 3.0 analyzes recordings with BirdNET 3.0 by default.
-         BirdNET 2.4 and Perch v2 remain available. This page compares version 3.0.0 with
-         version 2.4.0.</p>
+       <p class="bn-label">Release 3.1.0</p>
+       <p class="bn-display">BirdNET-Analyzer 3.1</p>
+       <p class="bn-lead">Version 3.1 keeps BirdNET 3.0 as the default model and changes
+         some results, for example with a location and for MP3 recordings with a low
+         bitrate. After the list of what is new in version 3.1, this page compares version
+         3.0.0 with version 2.4.0.</p>
        <div class="bn-buttons">
-         <a class="bn-btn bn-btn-primary" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download 3.0</a>
+         <a class="bn-btn bn-btn-primary" href="download.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download</a>
+         <a class="bn-btn bn-btn-outline" href="upgrading-3-0.html">Upgrading from 3.0</a>
          <a class="bn-btn bn-btn-outline" href="upgrading.html">Upgrading from 2.4</a>
        </div>
      </div>
      <figure class="bn-facts">
        <table class="bn-data">
-         <thead><tr><th>Version</th><th>2.4.0</th><th>3.0.0</th></tr></thead>
+         <thead><tr><th>Version</th><th>2.4.0</th><th>3.0.0 and 3.1.0</th></tr></thead>
          <tbody>
            <tr><td>Default model</td><td>BirdNET 2.4</td><td>BirdNET 3.0</td></tr>
            <tr><td>Classes of the default model</td><td>6,522</td><td>11,725</td></tr>
@@ -35,6 +37,48 @@ What's new in BirdNET-Analyzer 3.0
        <figcaption class="bn-note">Average precision of the default model on 945 bird
          species at 66 sites, see <a href="#accuracy">Accuracy on the WABAD benchmark</a>.</figcaption>
      </figure>
+   </div>
+
+   <div class="bn-band" id="features-3-1">
+     <div class="bn-band-head">
+       <h2>New in version 3.1</h2>
+       <p>Additions since version 3.0.0.</p>
+     </div>
+     <dl class="bn-points">
+       <div><dt><a href="usage/gui.html#settings-of-an-analysis">Minimum confidence per species</a></dt>
+         <dd>Analyses and the Segments tab can take the minimum confidence of individual
+           species from a file, for example the thresholds found in the Review tab.</dd></div>
+       <div><dt><a href="best-practices/segment-review.html#setting-parameters">Segments for review</a></dt>
+         <dd>The Segments tab can extract a percentage of each species' detections instead
+           of a maximum number, and the detections of chosen species only.</dd></div>
+       <div><dt><a href="best-practices/training.html#training-data-from-annotations">Training data from annotations</a></dt>
+         <dd>The Train tab cuts recordings annotated in Raven selection tables, or in other
+           tables with a begin, an end and a class column, into training data.</dd></div>
+       <div><dt><a href="usage/gui.html#analyze-one-recording">Spectrogram player</a></dt>
+         <dd>With <span class="guilabel">Show spectrogram</span> ticked, the Single analysis
+           tab shows the recording as a spectrogram that you can zoom and play, with the
+           detections on it.</dd></div>
+       <div><dt><a href="usage/gui.html#analyze-a-folder-of-recordings">Which files a run replaces and writes</a></dt>
+         <dd>Before a run, a box says when it would replace earlier files. After a run, the
+           tab says what it wrote where, and <span class="guilabel">Open folder</span> opens
+           that folder.</dd></div>
+       <div><dt>Less memory for large folders</dt>
+         <dd>With the default settings and the installers of version 3.0.0, a folder analysis
+           needed more than 3 MB for each recording of 2 minutes, so large folders could run
+           out of memory.
+           In version 3.1 the memory hardly grows with the number of recordings.</dd></div>
+       <div><dt><a href="report-a-problem.html">Report a problem</a></dt>
+         <dd><span class="guilabel">Report a problem</span> in the Settings tab opens the
+           problem form in your browser, with the version and your system filled in.</dd></div>
+       <div><dt><a href="usage/gpu.html">NVIDIA graphics cards</a></dt>
+         <dd>With BirdNET-Analyzer installed as a Python package, an NVIDIA graphics card
+           can run analyses with BirdNET 3.0 and compute the embeddings of a training on
+           BirdNET 3.0. The GUI, the installers, the Linux packages and the Docker image
+           use the processor only.</dd></div>
+     </dl>
+     <p class="bn-note"><a href="upgrading-3-0.html">Upgrading from 3.0</a> says what
+       changes in results and files. All changes are listed in the
+       <a href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/tag/v3.1.0">release notes</a>.</p>
    </div>
 
    <div class="bn-band" id="classes">
@@ -187,7 +231,7 @@ What's new in BirdNET-Analyzer 3.0
 
    <div class="bn-band" id="features">
      <div class="bn-band-head">
-       <h2>New in BirdNET-Analyzer 3.0</h2>
+       <h2>New in version 3.0</h2>
        <p>The changes to the application itself that matter most in everyday work.</p>
      </div>
      <dl class="bn-points">
@@ -230,15 +274,16 @@ Questions and answers
 Can I update if I have …
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-Short answers for common situations. :ref:`upgrading` explains every change, and
-:doc:`breaking-changes` has the technical details.
+Short answers for common situations. :doc:`upgrading-3-0` and
+:ref:`upgrading` explain every change, and :doc:`breaking-changes` has the technical
+details.
 
 .. _faq-update-project:
 
 A project that is only partly analyzed
 """"""""""""""""""""""""""""""""""""""
 
-Yes, if you either keep analyzing the project with BirdNET 2.4, which version 3.0 still
+Yes, if you either keep analyzing the project with BirdNET 2.4, which version 3.1 still
 offers, or analyze all of its recordings again with BirdNET 3.0. Results of the two models
 should not be mixed. There is one exception: BirdNET 2.4 scores differently than it did
 in 2.4.0 in each of these cases:
@@ -247,7 +292,10 @@ in 2.4.0 in each of these cases:
 * you use an audio speed modification;
 * you use a minimum bandpass frequency.
 
-Finish such a project with 2.4.0 before you update. See :ref:`upgrade-2-4-scores`.
+Finish such a project with 2.4.0 before you update. See :ref:`upgrade-2-4-scores`. With a
+location, the results now also contain the :ref:`non-event classes <faq-non-event-classes>`,
+such as *Engine* and *Dog*, which 2.4.0 removed. For a project started with version 3.0.0,
+see :ref:`faq-update-3-0-0`.
 
 .. _faq-update-thresholds:
 
@@ -277,7 +325,7 @@ A project that looks for human voices
 
 Yes. BirdNET 3.0 has one class for people, *Human*, where BirdNET 2.4 has *Human vocal*,
 *Human whistle* and *Human non-vocal*; look for the new name, or keep analyzing with
-BirdNET 2.4, which version 3.0 still offers. See :ref:`upgrade-human-voices`.
+BirdNET 2.4, which version 3.1 still offers. See :ref:`upgrade-human-voices`.
 
 .. _faq-update-classifiers:
 
@@ -316,6 +364,21 @@ recording (one table per recording remains an option), Raven selection tables ha
 additional column and another column order, and some command-line options were removed.
 :ref:`upgrading` lists what changed, :doc:`breaking-changes` every detail.
 
+.. _faq-update-3-0-0:
+
+Version 3.0.0 installed
+"""""""""""""""""""""""
+
+Yes. On Windows the installer replaces version 3.0.0. On a Mac, open the disk image, drag
+BirdNET-Analyzer-GUI onto the Applications folder and choose :guilabel:`Replace` when the
+Finder asks. On Linux, install the new Debian package the way you installed the old one,
+or replace the AppImage file with the new one. Your settings and the models you downloaded
+are kept and stay in use.
+
+Some results change. If a project uses a location, either finish it before you update or
+analyze all of its recordings again. Analyze MP3 recordings with a low bitrate again.
+:doc:`upgrading-3-0` lists each change and what to do.
+
 .. _faq-update-2-4-0:
 
 Version 2.4.0 installed
@@ -340,8 +403,8 @@ BirdNET 2.4 is downloaded the first time you use it.
 A Mac with macOS 14 or older
 """"""""""""""""""""""""""""
 
-Not until you update macOS. The Mac app of version 3.0 needs macOS 15 or later and, like
-version 2.4.0, a Mac with Apple silicon. Until then, keep using version 2.4.0.
+Not until you update macOS. The Mac app of version 3.0 and later needs macOS 15 or later
+and, like version 2.4.0, a Mac with Apple silicon. Until then, keep using version 2.4.0.
 
 .. _faq-update-1x:
 
@@ -358,9 +421,9 @@ A Python (pip) installation
 """""""""""""""""""""""""""
 
 Yes, with ``pip install --upgrade birdnet_analyzer`` (add the extras you use, such as
-``"birdnet_analyzer[gui]"``) on Python 3.11 to 3.13. The models are downloaded again the
-first time they are used; the ones version 2.4.0 kept inside the package folder are no
-longer read.
+``"birdnet_analyzer[gui]"``) on Python 3.11 to 3.14. After an update from version 2.4.0,
+the models are downloaded again the first time they are used; the ones 2.4.0 kept inside
+the package folder are no longer read.
 
 .. _faq-update-admin:
 
@@ -383,8 +446,8 @@ are used: BirdNET 2.4 (77 MB, already part of the Mac app), its model for specie
 location (46 MB) and Perch v2 (379 MB), as well as the model a training needs for some
 export formats. To bring them to a computer that stays offline, see :ref:`Computers without internet access <install-offline>`.
 
-About version 3.0
-^^^^^^^^^^^^^^^^^
+About versions 3.0 and 3.1
+^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. _faq-side-by-side:
 
@@ -419,7 +482,7 @@ What computer do I need?
 * **macOS:** a Mac with Apple silicon (M1 or newer) and macOS 15 or later.
 * **Linux:** a 64-bit x86 system with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12
   or Fedora 36 and later.
-* **Python package:** Python 3.11 to 3.13.
+* **Python package:** Python 3.11 to 3.14.
 
 BirdNET 3.0 needs more memory and computing time than BirdNET 2.4. The program chooses how
 many analyses run side by side from the memory and the processor cores of your computer, so
@@ -440,9 +503,9 @@ Are my recordings sent anywhere?
 """"""""""""""""""""""""""""""""
 
 No. The analysis runs on your computer, and recordings and results stay there. The program
-connects to the internet to download models and to show the OpenStreetMap map of the
-location settings, and it switches off the usage statistics that some of the libraries it
-uses would otherwise send.
+connects to the internet to download models, to show the OpenStreetMap map of the location
+settings and, when the GUI starts, to check whether a newer version exists. It switches off
+the usage statistics that some of the libraries it uses would otherwise send.
 
 .. _faq-free:
 

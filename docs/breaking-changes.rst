@@ -1,11 +1,13 @@
 Breaking changes in detail
 ==========================
 
-This page lists every incompatibility with the previous release, **v2.4.0**, and what to
-do about it, with the command-line options, file formats and Python functions involved.
-It is meant for people who run BirdNET-Analyzer from scripts or pipelines;
-:doc:`upgrading` describes the changes that matter in daily use in plain words. Users of
-a 1.x release find what else applies to them under :ref:`coming-from-1x`.
+This page lists every incompatibility with **v2.4.0**, the release before v3.0.0, and
+what to do about it, with the command-line options, file formats and Python functions
+involved. It is meant for people who run BirdNET-Analyzer from scripts or pipelines;
+:doc:`upgrading` describes the changes that matter in daily use in plain words.
+`Changes since v3.0.0`_ lists what changed for scripts since then, and
+:doc:`upgrading-3-0` what changed for results and files. Users of a 1.x release find
+what else applies to them under :ref:`coming-from-1x`.
 
 .. contents::
    :local:
@@ -520,7 +522,8 @@ functions of ``birdnet_analyzer.model``, and the run-time settings of
 ``birdnet_analyzer.config`` such as ``cfg.MIN_CONFIDENCE``. ``birdnet_analyzer.audio``
 lost ``get_audio_file_length`` and ``get_sample_rate``; use ``get_audio_info``, which
 returns both. ``analyze()`` returns the result of the birdnet library instead of
-``None``.
+``None``; for a folder, that result names the files but holds no detections: read them
+from the result files.
 
 **What to do.** Update scripts as listed.
 
@@ -569,14 +572,55 @@ Other changes
   space dropped. v2.4.0 used the name as it was, which nested the folders of a name with
   ``/`` (``Eurasian/Green-winged Teal``) and failed on Windows for a name with ``?``.
   Segments extracted again into an existing output folder land in the new folder.
-* **A command that fails** prints ``Error:`` with the reason and ends with exit status
-  1; the stacktrace is in the error log file and, with ``--verbose``, on the console.
+* **A command that fails** prints ``Error:`` with the reason, or
+  ``Unexpected error, a fault in the program:`` for a fault in the program itself, and
+  ends with exit status 1; the stacktrace is in the error log file and, with
+  ``--verbose``, on the console.
   v2.4.0 printed the stacktrace. Error messages are printed to the standard error
   stream, all other messages to the standard output; v2.4.0 printed both to the
   standard output.
 * **Training data that cannot be used** raises a ``TrainingInputError``, a
   ``ValueError`` whose text is the message and whose ``key`` names the GUI text. v2.4.0
   raised a ``ValueError`` with the message and the key as its two arguments.
+
+
+.. _breaking-changes-3-0:
+
+Changes since v3.0.0
+--------------------
+
+* **The birdnet library** brings some of the changes that :doc:`upgrading-3-0`
+  describes: the exact end time of a recording's last segment, the cuts at some overlaps
+  and audio speeds and ``.aif`` recordings came with birdnet 1.7.0, the reading of MP3
+  recordings with 1.8.0, which this version requires. A pip installation of v3.0.0 that
+  installed such a version of the library has these changes already, and its location
+  filters and species lists for a location stop with an ``AssertionError``, except with
+  BirdNET 2.4.
+* **Described above** and new since v3.0.0: a location keeps the non-event classes
+  (`Locations and species lists`_); ``analyze()`` returns no detections for a folder,
+  and ``birdnet_analyzer.audio`` lost ``get_audio_file_length`` and ``get_sample_rate``
+  (`Removed options and parameters`_); a fault in the program is announced as
+  ``Unexpected error, a fault in the program:`` (`Other changes`_).
+* **The parameters file** ``birdnet.analyze-params.csv`` has two more lines, ``Device``
+  and ``Minimum confidence per species file``.
+* **Helper processes** start clean: the GUI and the command-line tools set
+  ``BIRDNET_START_METHOD`` to ``spawn`` unless it is set. Results stay the same, and
+  nothing changes on Windows and macOS. In a pip installation on Linux with Python 3.11
+  to 3.13, later jobs need more memory, and with Python 3.11 and 3.12 a single analysis
+  with a custom classifier as well: in a test, the helper processes of a BirdNET 2.4 job
+  used 1.3 GB instead of 0.4 GB.
+* **The CSV export of an embeddings database** (``--file_output``) is sorted by the path
+  of the recording and the start of the segment. v3.0.0 wrote the rows in the order the
+  database stored them, which can differ for a database filled in several runs.
+* **The evaluation package** stores annotation columns and labels as ``int8`` instead of
+  ``int64``. ``EvaluationResult.sample_data`` is the processor's table, not a copy; with
+  about 50 classes or more, adding a column to it gives a pandas ``PerformanceWarning``
+  unless you copy it first. ``DataProcessor`` lost the methods ``create_tensors``,
+  ``initialize_samples``, ``process_recording``, ``update_samples_with_annotations`` and
+  ``update_samples_with_predictions``, and the attributes ``prediction_tensors`` and
+  ``label_tensors``.
+* **The GUI's window** listens on this computer only and opens no public link:
+  ``GRADIO_SERVER_NAME`` and ``GRADIO_SHARE`` no longer change it.
 
 
 .. _coming-from-1x:

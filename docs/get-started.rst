@@ -6,6 +6,7 @@ Get started
 
    download
    installation
+   upgrading-3-0
    upgrading
    usage/gui
    usage/docker
@@ -13,7 +14,7 @@ Get started
 
 BirdNET-Analyzer runs on Windows, macOS and Linux, as an application with a graphical
 interface or as command-line tools. Start with the installation; if you used version 2.4
-before, read what changes for your projects.
+or 3.0 before, read what changes for your projects.
 
 .. container:: bn-cards
 
@@ -30,6 +31,13 @@ before, read what changes for your projects.
 
       Installers for Windows, macOS and Linux, the Python package, and what to do on a
       computer without internet access.
+
+   .. container:: bn-card
+
+      :doc:`upgrading-3-0`
+
+      What changes for your results and files when you move from version 3.0 to 3.1, in
+      plain words.
 
    .. container:: bn-card
 
