@@ -836,11 +836,6 @@ def _find_segments(
     return found
 
 
-# Right after a seek an mp3 decodes wrong: 63 of 2000 parts did, for up to 65 ms
-# (libsndfile 1.2.2). None did with 0.1 s decoded ahead of the part.
-_LEAD_IN_S = 1.0
-
-
 class _Recording:
     """Reads parts of a recording at ``sample_rate``, or at its own rate if that is
     None, sped up by ``speed``.
@@ -856,14 +851,12 @@ class _Recording:
     def read(self, start: float, end: float) -> np.ndarray:
         """The signal between two times of the recording, in seconds."""
         rate = self._file.samplerate
-        first = min(round(start * rate), self._file.frames)
-        lead_in = min(first, int(_LEAD_IN_S * rate))
-        self._file.seek(first - lead_in)
-        sig = self._file.read(
-            lead_in + max(0, round((end - start) * rate)),
-            dtype="float32",
+        sig = audio.read_part(
+            self._file,
+            round(start * rate),
+            max(0, round((end - start) * rate)),
             always_2d=True,
-        )[lead_in:].mean(axis=1)
+        ).mean(axis=1)
 
         return audio.resample(sig, int(rate * self._speed), self.sample_rate)
 

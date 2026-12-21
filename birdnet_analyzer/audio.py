@@ -43,6 +43,26 @@ def resample(sig, rate, target_rate):
     return np.pad(resampled, (0, missing)) if missing else resampled
 
 
+# Right after a seek an mp3 decodes wrong, for up to 1.9 s in the encodings measured
+# (libsndfile 1.2.2).
+_LEAD_IN_S = 2.5
+
+
+def read_part(
+    file: sf.SoundFile, first: int, frames: int, always_2d: bool = False
+) -> np.ndarray:
+    """Reads ``frames`` frames, or all if negative, from frame ``first`` on."""
+    first = min(first, file.frames)
+    lead_in = max(0, min(first, int(_LEAD_IN_S * file.samplerate)))
+    file.seek(first - lead_in)
+
+    if frames >= 0:
+        frames += lead_in
+
+    # In one read: soundfile seeks after each.
+    return file.read(frames, dtype="float32", always_2d=always_2d)[lead_in:]
+
+
 def open_audio_file(
     path: str,
     sample_rate=48000,
@@ -75,13 +95,12 @@ def open_audio_file(
     """
     with open_recording(path) as file:
         rate = file.samplerate
+        frames = -1 if duration is None else int(duration * rate)
 
         if offset:
-            file.seek(min(int(offset * rate), file.frames))
-
-        # In one read: soundfile seeks after each, and a seek changes mp3 samples.
-        frames = -1 if duration is None else int(duration * rate)
-        sig = file.read(frames, dtype="float32")
+            sig = read_part(file, int(offset * rate), frames)
+        else:
+            sig = file.read(frames, dtype="float32")
 
     if sig.ndim > 1:
         sig = sig.mean(axis=1)
