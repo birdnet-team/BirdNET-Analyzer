@@ -33,6 +33,10 @@ Mostly yes. We compared versions 1.2.0, 1.5.0, 2.4.0 and 3.0.0. They all use the
 BirdNET 2.4 model file. With a sensitivity of 1, no overlap and recordings at 44.1 kHz or
 more, they found the same detections in our tests. The scores differed by less than 0.004,
 so a detection right at the minimum confidence can appear in one version and not in another.
+Version 3.1 was not part of this comparison. It changes some results of BirdNET 2.4 from
+those of version 3.0.0, for example for MP3 recordings with a low bitrate, with a location
+and with a species list that names a split species; :doc:`upgrading-3-0` describes these
+changes.
 
 The results differ in these cases:
 

@@ -71,7 +71,7 @@
     </a>
     <span class="bn-version-slot" title="Documentation version">dev</span>
     <nav class="bn-topnav" aria-label="Sections">
-      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.1</span></a>
       <a class="bn-topnav-link" href="get-started.html">Get started</a>
       <a class="bn-topnav-link" href="best-practices.html">Guides</a>
       <a class="bn-topnav-link active" href="reference.html" aria-current="true">Reference</a>
@@ -130,11 +130,13 @@
       
   <section id="breaking-changes-in-detail">
 <h1>Breaking changes in detail<a class="headerlink" href="#breaking-changes-in-detail" title="Link to this heading">#</a></h1>
-<p>This page lists every incompatibility with the previous release, <strong>v2.4.0</strong>, and what to
-do about it, with the command-line options, file formats and Python functions involved.
-It is meant for people who run BirdNET-Analyzer from scripts or pipelines;
-<a class="reference internal" href="upgrading.html"><span class="doc">Upgrading from 2.4</span></a> describes the changes that matter in daily use in plain words. Users of
-a 1.x release find what else applies to them under <a class="reference internal" href="#coming-from-1x"><span class="std std-ref">Coming from 1.x</span></a>.</p>
+<p>This page lists every incompatibility with <strong>v2.4.0</strong>, the release before v3.0.0, and
+what to do about it, with the command-line options, file formats and Python functions
+involved. It is meant for people who run BirdNET-Analyzer from scripts or pipelines;
+<a class="reference internal" href="upgrading.html"><span class="doc">Upgrading from 2.4</span></a> describes the changes that matter in daily use in plain words.
+<a class="reference internal" href="#changes-since-v3-0-0">Changes since v3.0.0</a> lists what changed for scripts since then, and
+<a class="reference internal" href="upgrading-3-0.html"><span class="doc">Upgrading from 3.0</span></a> what changed for results and files. Users of a 1.x release find
+what else applies to them under <a class="reference internal" href="#coming-from-1x"><span class="std std-ref">Coming from 1.x</span></a>.</p>
 <nav class="contents local" id="contents">
 <ul class="simple">
 <li><p><a class="reference internal" href="#default-model-is-now-birdnet-3-0" id="id1">Default model is now BirdNET 3.0</a></p></li>
@@ -158,7 +160,8 @@ a 1.x release find what else applies to them under <a class="reference internal"
 <li><p><a class="reference internal" href="#evaluation-reads-tables-differently" id="id19">Evaluation reads tables differently</a></p></li>
 <li><p><a class="reference internal" href="#removed-options-and-parameters" id="id20">Removed options and parameters</a></p></li>
 <li><p><a class="reference internal" href="#other-changes" id="id21">Other changes</a></p></li>
-<li><p><a class="reference internal" href="#coming-from-1-x" id="id22">Coming from 1.x</a></p></li>
+<li><p><a class="reference internal" href="#changes-since-v3-0-0" id="id22">Changes since v3.0.0</a></p></li>
+<li><p><a class="reference internal" href="#coming-from-1-x" id="id23">Coming from 1.x</a></p></li>
 </ul>
 </nav>
 <section id="default-model-is-now-birdnet-3-0">
@@ -592,7 +595,8 @@ functions of <code class="docutils literal notranslate"><span class="pre">birdne
 <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.config</span></code> such as <code class="docutils literal notranslate"><span class="pre">cfg.MIN_CONFIDENCE</span></code>. <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.audio</span></code>
 lost <code class="docutils literal notranslate"><span class="pre">get_audio_file_length</span></code> and <code class="docutils literal notranslate"><span class="pre">get_sample_rate</span></code>; use <code class="docutils literal notranslate"><span class="pre">get_audio_info</span></code>, which
 returns both. <code class="docutils literal notranslate"><span class="pre">analyze()</span></code> returns the result of the birdnet library instead of
-<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">None</span></code>; for a folder, that result names the files but holds no detections: read them
+from the result files.</p>
 <p><strong>What to do.</strong> Update scripts as listed.</p>
 </section>
 <section id="other-changes">
@@ -639,8 +643,10 @@ folder name cannot hold (<code class="docutils literal notranslate"><span class=
 space dropped. v2.4.0 used the name as it was, which nested the folders of a name with
 <code class="docutils literal notranslate"><span class="pre">/</span></code> (<code class="docutils literal notranslate"><span class="pre">Eurasian/Green-winged</span> <span class="pre">Teal</span></code>) and failed on Windows for a name with <code class="docutils literal notranslate"><span class="pre">?</span></code>.
 Segments extracted again into an existing output folder land in the new folder.</p></li>
-<li><p><strong>A command that fails</strong> prints <code class="docutils literal notranslate"><span class="pre">Error:</span></code> with the reason and ends with exit status
-1; the stacktrace is in the error log file and, with <code class="docutils literal notranslate"><span class="pre">--verbose</span></code>, on the console.
+<li><p><strong>A command that fails</strong> prints <code class="docutils literal notranslate"><span class="pre">Error:</span></code> with the reason, or
+<code class="docutils literal notranslate"><span class="pre">Unexpected</span> <span class="pre">error,</span> <span class="pre">a</span> <span class="pre">fault</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">program:</span></code> for a fault in the program itself, and
+ends with exit status 1; the stacktrace is in the error log file and, with
+<code class="docutils literal notranslate"><span class="pre">--verbose</span></code>, on the console.
 v2.4.0 printed the stacktrace. Error messages are printed to the standard error
 stream, all other messages to the standard output; v2.4.0 printed both to the
 standard output.</p></li>
@@ -649,8 +655,45 @@ standard output.</p></li>
 raised a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> with the message and the key as its two arguments.</p></li>
 </ul>
 </section>
+<section id="changes-since-v3-0-0">
+<span id="breaking-changes-3-0"></span><h2><a class="toc-backref" href="#id22" role="doc-backlink">Changes since v3.0.0</a><a class="headerlink" href="#changes-since-v3-0-0" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>The birdnet library</strong> brings some of the changes that <a class="reference internal" href="upgrading-3-0.html"><span class="doc">Upgrading from 3.0</span></a>
+describes: the exact end time of a recording’s last segment, the cuts at some overlaps
+and audio speeds and <code class="docutils literal notranslate"><span class="pre">.aif</span></code> recordings came with birdnet 1.7.0, the reading of MP3
+recordings with 1.8.0, which this version requires. A pip installation of v3.0.0 that
+installed such a version of the library has these changes already, and its location
+filters and species lists for a location stop with an <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code>, except with
+BirdNET 2.4.</p></li>
+<li><p><strong>Described above</strong> and new since v3.0.0: a location keeps the non-event classes
+(<a class="reference internal" href="#locations-and-species-lists">Locations and species lists</a>); <code class="docutils literal notranslate"><span class="pre">analyze()</span></code> returns no detections for a folder,
+and <code class="docutils literal notranslate"><span class="pre">birdnet_analyzer.audio</span></code> lost <code class="docutils literal notranslate"><span class="pre">get_audio_file_length</span></code> and <code class="docutils literal notranslate"><span class="pre">get_sample_rate</span></code>
+(<a class="reference internal" href="#removed-options-and-parameters">Removed options and parameters</a>); a fault in the program is announced as
+<code class="docutils literal notranslate"><span class="pre">Unexpected</span> <span class="pre">error,</span> <span class="pre">a</span> <span class="pre">fault</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">program:</span></code> (<a class="reference internal" href="#other-changes">Other changes</a>).</p></li>
+<li><p><strong>The parameters file</strong> <code class="docutils literal notranslate"><span class="pre">birdnet.analyze-params.csv</span></code> has two more lines, <code class="docutils literal notranslate"><span class="pre">Device</span></code>
+and <code class="docutils literal notranslate"><span class="pre">Minimum</span> <span class="pre">confidence</span> <span class="pre">per</span> <span class="pre">species</span> <span class="pre">file</span></code>.</p></li>
+<li><p><strong>Helper processes</strong> start clean: the GUI and the command-line tools set
+<code class="docutils literal notranslate"><span class="pre">BIRDNET_START_METHOD</span></code> to <code class="docutils literal notranslate"><span class="pre">spawn</span></code> unless it is set. Results stay the same, and
+nothing changes on Windows and macOS. In a pip installation on Linux with Python 3.11
+to 3.13, later jobs need more memory, and with Python 3.11 and 3.12 a single analysis
+with a custom classifier as well: in a test, the helper processes of a BirdNET 2.4 job
+used 1.3 GB instead of 0.4 GB.</p></li>
+<li><p><strong>The CSV export of an embeddings database</strong> (<code class="docutils literal notranslate"><span class="pre">--file_output</span></code>) is sorted by the path
+of the recording and the start of the segment. v3.0.0 wrote the rows in the order the
+database stored them, which can differ for a database filled in several runs.</p></li>
+<li><p><strong>The evaluation package</strong> stores annotation columns and labels as <code class="docutils literal notranslate"><span class="pre">int8</span></code> instead of
+<code class="docutils literal notranslate"><span class="pre">int64</span></code>. <code class="docutils literal notranslate"><span class="pre">EvaluationResult.sample_data</span></code> is the processor’s table, not a copy; with
+about 50 classes or more, adding a column to it gives a pandas <code class="docutils literal notranslate"><span class="pre">PerformanceWarning</span></code>
+unless you copy it first. <code class="docutils literal notranslate"><span class="pre">DataProcessor</span></code> lost the methods <code class="docutils literal notranslate"><span class="pre">create_tensors</span></code>,
+<code class="docutils literal notranslate"><span class="pre">initialize_samples</span></code>, <code class="docutils literal notranslate"><span class="pre">process_recording</span></code>, <code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">update_samples_with_annotations</span></span></code> and
+<code class="docutils literal notranslate"><span class="bn-wrap"><span class="pre">update_samples_with_predictions</span></span></code>, and the attributes <code class="docutils literal notranslate"><span class="pre">prediction_tensors</span></code> and
+<code class="docutils literal notranslate"><span class="pre">label_tensors</span></code>.</p></li>
+<li><p><strong>The GUI’s window</strong> listens on this computer only and opens no public link:
+<code class="docutils literal notranslate"><span class="pre">GRADIO_SERVER_NAME</span></code> and <code class="docutils literal notranslate"><span class="pre">GRADIO_SHARE</span></code> no longer change it.</p></li>
+</ul>
+</section>
 <section id="coming-from-1-x">
-<span id="coming-from-1x"></span><h2><a class="toc-backref" href="#id22" role="doc-backlink">Coming from 1.x</a><a class="headerlink" href="#coming-from-1-x" title="Link to this heading">#</a></h2>
+<span id="coming-from-1x"></span><h2><a class="toc-backref" href="#id23" role="doc-backlink">Coming from 1.x</a><a class="headerlink" href="#coming-from-1-x" title="Link to this heading">#</a></h2>
 <p>The 2.x releases changed more for users of 1.0.2 to 1.5.1 than this release does.
 Everything above applies to them as well, and so does the following.</p>
 <p><strong>Carried over.</strong> The Windows installer keeps the GUI language and the last used
@@ -751,6 +794,7 @@ as <code class="docutils literal notranslate"><span class="pre">--overlap</span>
 <li><a class="reference internal" href="#evaluation-reads-tables-differently">Evaluation reads tables differently</a></li>
 <li><a class="reference internal" href="#removed-options-and-parameters">Removed options and parameters</a></li>
 <li><a class="reference internal" href="#other-changes">Other changes</a></li>
+<li><a class="reference internal" href="#changes-since-v3-0-0">Changes since v3.0.0</a></li>
 <li><a class="reference internal" href="#coming-from-1-x">Coming from 1.x</a></li>
 </ul>
 </li>

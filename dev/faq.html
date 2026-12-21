@@ -71,7 +71,7 @@
     </a>
     <span class="bn-version-slot" title="Documentation version">dev</span>
     <nav class="bn-topnav" aria-label="Sections">
-      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.1</span></a>
       <a class="bn-topnav-link" href="get-started.html">Get started</a>
       <a class="bn-topnav-link" href="best-practices.html">Guides</a>
       <a class="bn-topnav-link" href="reference.html">Reference</a>
@@ -152,7 +152,11 @@
 <p>Mostly yes. We compared versions 1.2.0, 1.5.0, 2.4.0 and 3.0.0. They all use the same
 BirdNET 2.4 model file. With a sensitivity of 1, no overlap and recordings at 44.1 kHz or
 more, they found the same detections in our tests. The scores differed by less than 0.004,
-so a detection right at the minimum confidence can appear in one version and not in another.</p>
+so a detection right at the minimum confidence can appear in one version and not in another.
+Version 3.1 was not part of this comparison. It changes some results of BirdNET 2.4 from
+those of version 3.0.0, for example for MP3 recordings with a low bitrate, with a location
+and with a species list that names a split species; <a class="reference internal" href="upgrading-3-0.html"><span class="doc">Upgrading from 3.0</span></a> describes these
+changes.</p>
 <p>The results differ in these cases:</p>
 <table class="docutils align-default">
 <colgroup>

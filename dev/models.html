@@ -71,7 +71,7 @@
     </a>
     <span class="bn-version-slot" title="Documentation version">dev</span>
     <nav class="bn-topnav" aria-label="Sections">
-      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link" href="whats-new.html">What’s new<span class="bn-badge">3.1</span></a>
       <a class="bn-topnav-link" href="get-started.html">Get started</a>
       <a class="bn-topnav-link" href="best-practices.html">Guides</a>
       <a class="bn-topnav-link active" href="reference.html" aria-current="true">Reference</a>
@@ -206,7 +206,7 @@ selected model below the choice. In BirdNET 3.0, people are a species among the 
 <section id="birdnet-3-0">
 <h2>BirdNET 3.0<a class="headerlink" href="#birdnet-3-0" title="Link to this heading">#</a></h2>
 <p>The default model. The BirdNET team publishes it as <em>BirdNET+ V3.0 Global 12K</em>;
-<a class="reference internal" href="whats-new.html"><span class="doc">What’s new in BirdNET-Analyzer 3.0</span></a> compares it with BirdNET 2.4.</p>
+<a class="reference internal" href="whats-new.html"><span class="doc">What’s new in BirdNET-Analyzer 3.1</span></a> compares it with BirdNET 2.4.</p>
 <ul class="simple">
 <li><p>32 kHz sampling rate and 3-second segments; recordings with another sampling rate are
 resampled</p></li>
@@ -249,8 +249,19 @@ describes it and its limits</p></li>
 <li><p>the second with fmin = 500 Hz and fmax = 15 kHz; nfft = 1024; hop size = 280; 96 mel bins</p></li>
 </ul>
 <p>Both have a final resolution of 96x511 pixels. The audio is normalized between -1 and 1
-before, and the magnitudes are scaled non-linearly as described by
+before, and the spectrogram values are scaled non-linearly as described by
 <a class="reference external" href="http://ceur-ws.org/Vol-2125/paper_181.pdf">Schlüter 2018</a>.</p>
+<p id="birdnet-2-4-shift">The scores of BirdNET 2.4 depend on the exact start of each segment. The model file
+computes the spectrograms from only the real part of the Fourier transform, and the real
+part changes when the audio is shifted by a single sample. Every version of
+BirdNET-Analyzer is therefore affected. On 155 annotated recordings (18.8 hours), 19 % of
+the detections above a confidence of 0.25 were found in only one of two runs, with and
+without the first sample. Precision and recall were nearly unchanged. On 45 minutes of
+these recordings, the same test gave 10 % with BirdNET 2.4 and 0.8 % with BirdNET 3.0. A
+classifier trained on BirdNET 2.4 is affected as well.</p>
+<p>Do not rely on a single detection near the minimum confidence, above all with BirdNET 2.4.
+Such a detection can appear or disappear when a recording is cut, decoded or resampled in
+another way.</p>
 <p>Where it comes from:</p>
 <ul class="simple">
 <li><p>Model files: <a class="reference external" href="https://doi.org/10.5281/zenodo.15050749">Zenodo, DOI 10.5281/zenodo.15050749</a></p></li>

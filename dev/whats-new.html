@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>What’s new in BirdNET-Analyzer 3.0 &#8212; BirdNET-Analyzer documentation</title>
+    <title>What’s new in BirdNET-Analyzer 3.1 &#8212; BirdNET-Analyzer documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=c309799c" />
     <link rel="stylesheet" type="text/css" href="_static/birdnet.css?v=c80a922c" />
     <script src="_static/documentation_options.js?v=3ce10a4d"></script>
@@ -71,7 +71,7 @@
     </a>
     <span class="bn-version-slot" title="Documentation version">dev</span>
     <nav class="bn-topnav" aria-label="Sections">
-      <a class="bn-topnav-link active" href="" aria-current="true">What’s new<span class="bn-badge">3.0</span></a>
+      <a class="bn-topnav-link active" href="" aria-current="true">What’s new<span class="bn-badge">3.1</span></a>
       <a class="bn-topnav-link" href="get-started.html">Get started</a>
       <a class="bn-topnav-link" href="best-practices.html">Guides</a>
       <a class="bn-topnav-link" href="reference.html">Reference</a>
@@ -110,23 +110,25 @@
     <div class="bn-banner-slot"></div>
     <div class="body bn-article" role="main">
       
-  <section id="what-s-new-in-birdnet-analyzer-3-0">
-<h1>What’s new in BirdNET-Analyzer 3.0<a class="headerlink" href="#what-s-new-in-birdnet-analyzer-3-0" title="Link to this heading">#</a></h1>
+  <section id="what-s-new-in-birdnet-analyzer-3-1">
+<h1>What’s new in BirdNET-Analyzer 3.1<a class="headerlink" href="#what-s-new-in-birdnet-analyzer-3-1" title="Link to this heading">#</a></h1>
 <div class="bn-intro">
   <div class="bn-intro-text">
-    <p class="bn-label">Release 3.0.0</p>
-    <p class="bn-display">BirdNET-Analyzer 3.0</p>
-    <p class="bn-lead">Version 3.0 analyzes recordings with BirdNET 3.0 by default.
-      BirdNET 2.4 and Perch v2 remain available. This page compares version 3.0.0 with
-      version 2.4.0.</p>
+    <p class="bn-label">Release 3.1.0</p>
+    <p class="bn-display">BirdNET-Analyzer 3.1</p>
+    <p class="bn-lead">Version 3.1 keeps BirdNET 3.0 as the default model and changes
+      some results, for example with a location and for MP3 recordings with a low
+      bitrate. After the list of what is new in version 3.1, this page compares version
+      3.0.0 with version 2.4.0.</p>
     <div class="bn-buttons">
-      <a class="bn-btn bn-btn-primary" href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download 3.0</a>
+      <a class="bn-btn bn-btn-primary" href="download.html"><svg class="bn-icon" aria-hidden="true"><use href="#bi-download"/></svg>Download</a>
+      <a class="bn-btn bn-btn-outline" href="upgrading-3-0.html">Upgrading from 3.0</a>
       <a class="bn-btn bn-btn-outline" href="upgrading.html">Upgrading from 2.4</a>
     </div>
   </div>
   <figure class="bn-facts">
     <table class="bn-data">
-      <thead><tr><th>Version</th><th>2.4.0</th><th>3.0.0</th></tr></thead>
+      <thead><tr><th>Version</th><th>2.4.0</th><th>3.0.0 and 3.1.0</th></tr></thead>
       <tbody>
         <tr><td>Default model</td><td>BirdNET 2.4</td><td>BirdNET 3.0</td></tr>
         <tr><td>Classes of the default model</td><td>6,522</td><td>11,725</td></tr>
@@ -140,6 +142,48 @@
     <figcaption class="bn-note">Average precision of the default model on 945 bird
       species at 66 sites, see <a href="#accuracy">Accuracy on the WABAD benchmark</a>.</figcaption>
   </figure>
+</div>
+
+<div class="bn-band" id="features-3-1">
+  <div class="bn-band-head">
+    <h2>New in version 3.1</h2>
+    <p>Additions since version 3.0.0.</p>
+  </div>
+  <dl class="bn-points">
+    <div><dt><a href="usage/gui.html#settings-of-an-analysis">Minimum confidence per species</a></dt>
+      <dd>Analyses and the Segments tab can take the minimum confidence of individual
+        species from a file, for example the thresholds found in the Review tab.</dd></div>
+    <div><dt><a href="best-practices/segment-review.html#setting-parameters">Segments for review</a></dt>
+      <dd>The Segments tab can extract a percentage of each species' detections instead
+        of a maximum number, and the detections of chosen species only.</dd></div>
+    <div><dt><a href="best-practices/training.html#training-data-from-annotations">Training data from annotations</a></dt>
+      <dd>The Train tab cuts recordings annotated in Raven selection tables, or in other
+        tables with a begin, an end and a class column, into training data.</dd></div>
+    <div><dt><a href="usage/gui.html#analyze-one-recording">Spectrogram player</a></dt>
+      <dd>With <span class="guilabel">Show spectrogram</span> ticked, the Single analysis
+        tab shows the recording as a spectrogram that you can zoom and play, with the
+        detections on it.</dd></div>
+    <div><dt><a href="usage/gui.html#analyze-a-folder-of-recordings">Which files a run replaces and writes</a></dt>
+      <dd>Before a run, a box says when it would replace earlier files. After a run, the
+        tab says what it wrote where, and <span class="guilabel">Open folder</span> opens
+        that folder.</dd></div>
+    <div><dt>Less memory for large folders</dt>
+      <dd>With the default settings and the installers of version 3.0.0, a folder analysis
+        needed more than 3 MB for each recording of 2 minutes, so large folders could run
+        out of memory.
+        In version 3.1 the memory hardly grows with the number of recordings.</dd></div>
+    <div><dt><a href="report-a-problem.html">Report a problem</a></dt>
+      <dd><span class="guilabel">Report a problem</span> in the Settings tab opens the
+        problem form in your browser, with the version and your system filled in.</dd></div>
+    <div><dt><a href="usage/gpu.html">NVIDIA graphics cards</a></dt>
+      <dd>With BirdNET-Analyzer installed as a Python package, an NVIDIA graphics card
+        can run analyses with BirdNET 3.0 and compute the embeddings of a training on
+        BirdNET 3.0. The GUI, the installers, the Linux packages and the Docker image
+        use the processor only.</dd></div>
+  </dl>
+  <p class="bn-note"><a href="upgrading-3-0.html">Upgrading from 3.0</a> says what
+    changes in results and files. All changes are listed in the
+    <a href="https://github.com/birdnet-team/BirdNET-Analyzer/releases/tag/v3.1.0">release notes</a>.</p>
 </div>
 
 <div class="bn-band" id="classes">
@@ -292,7 +336,7 @@
 
 <div class="bn-band" id="features">
   <div class="bn-band-head">
-    <h2>New in BirdNET-Analyzer 3.0</h2>
+    <h2>New in version 3.0</h2>
     <p>The changes to the application itself that matter most in everyday work.</p>
   </div>
   <dl class="bn-points">
@@ -334,34 +378,36 @@
 <li><p><a class="reference internal" href="#species-lists" id="id7">Species lists</a></p></li>
 <li><p><a class="reference internal" href="#an-embeddings-database" id="id8">An embeddings database</a></p></li>
 <li><p><a class="reference internal" href="#scripts-or-spreadsheets-that-read-the-result-tables" id="id9">Scripts or spreadsheets that read the result tables</a></p></li>
-<li><p><a class="reference internal" href="#version-2-4-0-installed" id="id10">Version 2.4.0 installed</a></p></li>
-<li><p><a class="reference internal" href="#a-mac-with-macos-14-or-older" id="id11">A Mac with macOS 14 or older</a></p></li>
-<li><p><a class="reference internal" href="#a-1-x-version-installed" id="id12">A 1.x version installed</a></p></li>
-<li><p><a class="reference internal" href="#a-python-pip-installation" id="id13">A Python (pip) installation</a></p></li>
-<li><p><a class="reference internal" href="#no-administrator-rights" id="id14">No administrator rights</a></p></li>
-<li><p><a class="reference internal" href="#no-internet-connection" id="id15">No internet connection</a></p></li>
+<li><p><a class="reference internal" href="#version-3-0-0-installed" id="id10">Version 3.0.0 installed</a></p></li>
+<li><p><a class="reference internal" href="#version-2-4-0-installed" id="id11">Version 2.4.0 installed</a></p></li>
+<li><p><a class="reference internal" href="#a-mac-with-macos-14-or-older" id="id12">A Mac with macOS 14 or older</a></p></li>
+<li><p><a class="reference internal" href="#a-1-x-version-installed" id="id13">A 1.x version installed</a></p></li>
+<li><p><a class="reference internal" href="#a-python-pip-installation" id="id14">A Python (pip) installation</a></p></li>
+<li><p><a class="reference internal" href="#no-administrator-rights" id="id15">No administrator rights</a></p></li>
+<li><p><a class="reference internal" href="#no-internet-connection" id="id16">No internet connection</a></p></li>
 </ul>
 </li>
-<li><p><a class="reference internal" href="#about-version-3-0" id="id16">About version 3.0</a></p>
+<li><p><a class="reference internal" href="#about-versions-3-0-and-3-1" id="id17">About versions 3.0 and 3.1</a></p>
 <ul>
-<li><p><a class="reference internal" href="#can-i-keep-version-2-4-0-installed-next-to-3-0" id="id17">Can I keep version 2.4.0 installed next to 3.0?</a></p></li>
-<li><p><a class="reference internal" href="#what-computer-do-i-need" id="id18">What computer do I need?</a></p></li>
-<li><p><a class="reference internal" href="#does-the-update-change-birdnet-pi-birdnet-go-or-the-birdnet-app" id="id19">Does the update change BirdNET-Pi, BirdNET-Go or the BirdNET app?</a></p></li>
-<li><p><a class="reference internal" href="#are-my-recordings-sent-anywhere" id="id20">Are my recordings sent anywhere?</a></p></li>
-<li><p><a class="reference internal" href="#is-birdnet-analyzer-free-to-use" id="id21">Is BirdNET-Analyzer free to use?</a></p></li>
-<li><p><a class="reference internal" href="#how-do-i-cite-it-and-what-belongs-in-a-methods-section" id="id22">How do I cite it, and what belongs in a methods section?</a></p></li>
-<li><p><a class="reference internal" href="#where-can-i-get-help" id="id23">Where can I get help?</a></p></li>
+<li><p><a class="reference internal" href="#can-i-keep-version-2-4-0-installed-next-to-3-0" id="id18">Can I keep version 2.4.0 installed next to 3.0?</a></p></li>
+<li><p><a class="reference internal" href="#what-computer-do-i-need" id="id19">What computer do I need?</a></p></li>
+<li><p><a class="reference internal" href="#does-the-update-change-birdnet-pi-birdnet-go-or-the-birdnet-app" id="id20">Does the update change BirdNET-Pi, BirdNET-Go or the BirdNET app?</a></p></li>
+<li><p><a class="reference internal" href="#are-my-recordings-sent-anywhere" id="id21">Are my recordings sent anywhere?</a></p></li>
+<li><p><a class="reference internal" href="#is-birdnet-analyzer-free-to-use" id="id22">Is BirdNET-Analyzer free to use?</a></p></li>
+<li><p><a class="reference internal" href="#how-do-i-cite-it-and-what-belongs-in-a-methods-section" id="id23">How do I cite it, and what belongs in a methods section?</a></p></li>
+<li><p><a class="reference internal" href="#where-can-i-get-help" id="id24">Where can I get help?</a></p></li>
 </ul>
 </li>
 </ul>
 </nav>
 <section id="can-i-update-if-i-have">
 <h3><a class="toc-backref" href="#id1" role="doc-backlink">Can I update if I have …</a><a class="headerlink" href="#can-i-update-if-i-have" title="Link to this heading">#</a></h3>
-<p>Short answers for common situations. <a class="reference internal" href="upgrading.html#upgrading"><span class="std std-ref">Upgrading from 2.4</span></a> explains every change, and
-<a class="reference internal" href="breaking-changes.html"><span class="doc">Breaking changes in detail</span></a> has the technical details.</p>
+<p>Short answers for common situations. <a class="reference internal" href="upgrading-3-0.html"><span class="doc">Upgrading from 3.0</span></a> and
+<a class="reference internal" href="upgrading.html#upgrading"><span class="std std-ref">Upgrading from 2.4</span></a> explain every change, and <a class="reference internal" href="breaking-changes.html"><span class="doc">Breaking changes in detail</span></a> has the technical
+details.</p>
 <section id="a-project-that-is-only-partly-analyzed">
 <span id="faq-update-project"></span><h4><a class="toc-backref" href="#id2" role="doc-backlink">A project that is only partly analyzed</a><a class="headerlink" href="#a-project-that-is-only-partly-analyzed" title="Link to this heading">#</a></h4>
-<p>Yes, if you either keep analyzing the project with BirdNET 2.4, which version 3.0 still
+<p>Yes, if you either keep analyzing the project with BirdNET 2.4, which version 3.1 still
 offers, or analyze all of its recordings again with BirdNET 3.0. Results of the two models
 should not be mixed. There is one exception: BirdNET 2.4 scores differently than it did
 in 2.4.0 in each of these cases:</p>
@@ -370,7 +416,10 @@ in 2.4.0 in each of these cases:</p>
 <li><p>you use an audio speed modification;</p></li>
 <li><p>you use a minimum bandpass frequency.</p></li>
 </ul>
-<p>Finish such a project with 2.4.0 before you update. See <a class="reference internal" href="upgrading.html#upgrade-2-4-scores"><span class="std std-ref">BirdNET 2.4 scores some recordings differently than in 2.4.0</span></a>.</p>
+<p>Finish such a project with 2.4.0 before you update. See <a class="reference internal" href="upgrading.html#upgrade-2-4-scores"><span class="std std-ref">BirdNET 2.4 scores some recordings differently than in 2.4.0</span></a>. With a
+location, the results now also contain the <a class="reference internal" href="faq.html#faq-non-event-classes"><span class="std std-ref">non-event classes</span></a>,
+such as <em>Engine</em> and <em>Dog</em>, which 2.4.0 removed. For a project started with version 3.0.0,
+see <a class="reference internal" href="#faq-update-3-0-0"><span class="std std-ref">Version 3.0.0 installed</span></a>.</p>
 </section>
 <section id="confidence-thresholds-chosen-with-birdnet-2-4">
 <span id="faq-update-thresholds"></span><h4><a class="toc-backref" href="#id3" role="doc-backlink">Confidence thresholds chosen with BirdNET 2.4</a><a class="headerlink" href="#confidence-thresholds-chosen-with-birdnet-2-4" title="Link to this heading">#</a></h4>
@@ -391,7 +440,7 @@ results afterwards. See <a class="reference internal" href="upgrading.html#upgra
 <span id="faq-update-human-voices"></span><h4><a class="toc-backref" href="#id5" role="doc-backlink">A project that looks for human voices</a><a class="headerlink" href="#a-project-that-looks-for-human-voices" title="Link to this heading">#</a></h4>
 <p>Yes. BirdNET 3.0 has one class for people, <em>Human</em>, where BirdNET 2.4 has <em>Human vocal</em>,
 <em>Human whistle</em> and <em>Human non-vocal</em>; look for the new name, or keep analyzing with
-BirdNET 2.4, which version 3.0 still offers. See <a class="reference internal" href="upgrading.html#upgrade-human-voices"><span class="std std-ref">BirdNET 3.0 has one class for people</span></a>.</p>
+BirdNET 2.4, which version 3.1 still offers. See <a class="reference internal" href="upgrading.html#upgrade-human-voices"><span class="std std-ref">BirdNET 3.0 has one class for people</span></a>.</p>
 </section>
 <section id="custom-classifiers">
 <span id="faq-update-classifiers"></span><h4><a class="toc-backref" href="#id6" role="doc-backlink">Custom classifiers</a><a class="headerlink" href="#custom-classifiers" title="Link to this heading">#</a></h4>
@@ -418,8 +467,19 @@ recording (one table per recording remains an option), Raven selection tables ha
 additional column and another column order, and some command-line options were removed.
 <a class="reference internal" href="upgrading.html#upgrading"><span class="std std-ref">Upgrading from 2.4</span></a> lists what changed, <a class="reference internal" href="breaking-changes.html"><span class="doc">Breaking changes in detail</span></a> every detail.</p>
 </section>
+<section id="version-3-0-0-installed">
+<span id="faq-update-3-0-0"></span><h4><a class="toc-backref" href="#id10" role="doc-backlink">Version 3.0.0 installed</a><a class="headerlink" href="#version-3-0-0-installed" title="Link to this heading">#</a></h4>
+<p>Yes. On Windows the installer replaces version 3.0.0. On a Mac, open the disk image, drag
+BirdNET-Analyzer-GUI onto the Applications folder and choose <span class="guilabel">Replace</span> when the
+Finder asks. On Linux, install the new Debian package the way you installed the old one,
+or replace the AppImage file with the new one. Your settings and the models you downloaded
+are kept and stay in use.</p>
+<p>Some results change. If a project uses a location, either finish it before you update or
+analyze all of its recordings again. Analyze MP3 recordings with a low bitrate again.
+<a class="reference internal" href="upgrading-3-0.html"><span class="doc">Upgrading from 3.0</span></a> lists each change and what to do.</p>
+</section>
 <section id="version-2-4-0-installed">
-<span id="faq-update-2-4-0"></span><h4><a class="toc-backref" href="#id10" role="doc-backlink">Version 2.4.0 installed</a><a class="headerlink" href="#version-2-4-0-installed" title="Link to this heading">#</a></h4>
+<span id="faq-update-2-4-0"></span><h4><a class="toc-backref" href="#id11" role="doc-backlink">Version 2.4.0 installed</a><a class="headerlink" href="#version-2-4-0-installed" title="Link to this heading">#</a></h4>
 <p>Yes. On Windows the installer replaces version 2.4.0 and keeps its BirdNET 2.4 model. On a
 Mac, open the disk image, drag BirdNET-Analyzer-GUI onto the Applications folder and choose
 <span class="guilabel">Replace</span> when the Finder asks; the Mac app contains BirdNET 2.4. Either way,
@@ -434,32 +494,32 @@ The packages do not read the settings of that installation and start with the de
 BirdNET 2.4 is downloaded the first time you use it.</p>
 </section>
 <section id="a-mac-with-macos-14-or-older">
-<span id="faq-update-macos"></span><h4><a class="toc-backref" href="#id11" role="doc-backlink">A Mac with macOS 14 or older</a><a class="headerlink" href="#a-mac-with-macos-14-or-older" title="Link to this heading">#</a></h4>
-<p>Not until you update macOS. The Mac app of version 3.0 needs macOS 15 or later and, like
-version 2.4.0, a Mac with Apple silicon. Until then, keep using version 2.4.0.</p>
+<span id="faq-update-macos"></span><h4><a class="toc-backref" href="#id12" role="doc-backlink">A Mac with macOS 14 or older</a><a class="headerlink" href="#a-mac-with-macos-14-or-older" title="Link to this heading">#</a></h4>
+<p>Not until you update macOS. The Mac app of version 3.0 and later needs macOS 15 or later
+and, like version 2.4.0, a Mac with Apple silicon. Until then, keep using version 2.4.0.</p>
 </section>
 <section id="a-1-x-version-installed">
-<span id="faq-update-1x"></span><h4><a class="toc-backref" href="#id12" role="doc-backlink">A 1.x version installed</a><a class="headerlink" href="#a-1-x-version-installed" title="Link to this heading">#</a></h4>
+<span id="faq-update-1x"></span><h4><a class="toc-backref" href="#id13" role="doc-backlink">A 1.x version installed</a><a class="headerlink" href="#a-1-x-version-installed" title="Link to this heading">#</a></h4>
 <p>Yes. The Windows installer keeps the interface language, the folders you used last and the
 BirdNET 2.4 model of a 1.x installation. Versions 2.0 to 2.4 changed more than this release
 does; <a class="reference internal" href="breaking-changes.html#coming-from-1x"><span class="std std-ref">Coming from 1.x</span></a> lists what else applies to you.</p>
 </section>
 <section id="a-python-pip-installation">
-<span id="faq-update-pip"></span><h4><a class="toc-backref" href="#id13" role="doc-backlink">A Python (pip) installation</a><a class="headerlink" href="#a-python-pip-installation" title="Link to this heading">#</a></h4>
+<span id="faq-update-pip"></span><h4><a class="toc-backref" href="#id14" role="doc-backlink">A Python (pip) installation</a><a class="headerlink" href="#a-python-pip-installation" title="Link to this heading">#</a></h4>
 <p>Yes, with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--upgrade</span> <span class="pre">birdnet_analyzer</span></code> (add the extras you use, such as
-<code class="docutils literal notranslate"><span class="pre">&quot;birdnet_analyzer[gui]&quot;</span></code>) on Python 3.11 to 3.13. The models are downloaded again the
-first time they are used; the ones version 2.4.0 kept inside the package folder are no
-longer read.</p>
+<code class="docutils literal notranslate"><span class="pre">&quot;birdnet_analyzer[gui]&quot;</span></code>) on Python 3.11 to 3.14. After an update from version 2.4.0,
+the models are downloaded again the first time they are used; the ones 2.4.0 kept inside
+the package folder are no longer read.</p>
 </section>
 <section id="no-administrator-rights">
-<span id="faq-update-admin"></span><h4><a class="toc-backref" href="#id14" role="doc-backlink">No administrator rights</a><a class="headerlink" href="#no-administrator-rights" title="Link to this heading">#</a></h4>
+<span id="faq-update-admin"></span><h4><a class="toc-backref" href="#id15" role="doc-backlink">No administrator rights</a><a class="headerlink" href="#no-administrator-rights" title="Link to this heading">#</a></h4>
 <p>Yes. The Windows installer installs for your own user account and needs no administrator
 rights. If an earlier version was installed for all users of the computer, replacing it
 asks for an administrator. On Linux the AppImage runs without installation and needs no
 administrator rights; installing the Debian package does (<code class="docutils literal notranslate"><span class="pre">sudo</span></code>).</p>
 </section>
 <section id="no-internet-connection">
-<span id="faq-update-offline"></span><h4><a class="toc-backref" href="#id15" role="doc-backlink">No internet connection</a><a class="headerlink" href="#no-internet-connection" title="Link to this heading">#</a></h4>
+<span id="faq-update-offline"></span><h4><a class="toc-backref" href="#id16" role="doc-backlink">No internet connection</a><a class="headerlink" href="#no-internet-connection" title="Link to this heading">#</a></h4>
 <p>Yes. The installers contain BirdNET 3.0 and its model for species by location, so analyses
 with the default model need no connection. Other models are downloaded the first time they
 are used: BirdNET 2.4 (77 MB, already part of the Mac app), its model for species by
@@ -467,10 +527,10 @@ location (46 MB) and Perch v2 (379 MB), as well as the model a training needs fo
 export formats. To bring them to a computer that stays offline, see <a class="reference internal" href="installation.html#install-offline"><span class="std std-ref">Computers without internet access</span></a>.</p>
 </section>
 </section>
-<section id="about-version-3-0">
-<h3><a class="toc-backref" href="#id16" role="doc-backlink">About version 3.0</a><a class="headerlink" href="#about-version-3-0" title="Link to this heading">#</a></h3>
+<section id="about-versions-3-0-and-3-1">
+<h3><a class="toc-backref" href="#id17" role="doc-backlink">About versions 3.0 and 3.1</a><a class="headerlink" href="#about-versions-3-0-and-3-1" title="Link to this heading">#</a></h3>
 <section id="can-i-keep-version-2-4-0-installed-next-to-3-0">
-<span id="faq-side-by-side"></span><h4><a class="toc-backref" href="#id17" role="doc-backlink">Can I keep version 2.4.0 installed next to 3.0?</a><a class="headerlink" href="#can-i-keep-version-2-4-0-installed-next-to-3-0" title="Link to this heading">#</a></h4>
+<span id="faq-side-by-side"></span><h4><a class="toc-backref" href="#id18" role="doc-backlink">Can I keep version 2.4.0 installed next to 3.0?</a><a class="headerlink" href="#can-i-keep-version-2-4-0-installed-next-to-3-0" title="Link to this heading">#</a></h4>
 <p>On Windows, the installer replaces an installation of 2.4.0. Most people do not need
 2.4.0 any more, because version 3.0 includes the BirdNET 2.4 model. If you need 2.4.0
 itself, for example to finish a project of recordings below 44.1 kHz, postpone the update
@@ -489,46 +549,46 @@ share neither settings nor models. Inside an activated Python environment,
 is installed.</p>
 </section>
 <section id="what-computer-do-i-need">
-<span id="faq-requirements"></span><h4><a class="toc-backref" href="#id18" role="doc-backlink">What computer do I need?</a><a class="headerlink" href="#what-computer-do-i-need" title="Link to this heading">#</a></h4>
+<span id="faq-requirements"></span><h4><a class="toc-backref" href="#id19" role="doc-backlink">What computer do I need?</a><a class="headerlink" href="#what-computer-do-i-need" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><strong>Windows:</strong> Windows 10 or 11, 64-bit.</p></li>
 <li><p><strong>macOS:</strong> a Mac with Apple silicon (M1 or newer) and macOS 15 or later.</p></li>
 <li><p><strong>Linux:</strong> a 64-bit x86 system with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12
 or Fedora 36 and later.</p></li>
-<li><p><strong>Python package:</strong> Python 3.11 to 3.13.</p></li>
+<li><p><strong>Python package:</strong> Python 3.11 to 3.14.</p></li>
 </ul>
 <p>BirdNET 3.0 needs more memory and computing time than BirdNET 2.4. The program chooses how
 many analyses run side by side from the memory and the processor cores of your computer, so
 a computer with less memory takes longer.</p>
 </section>
 <section id="does-the-update-change-birdnet-pi-birdnet-go-or-the-birdnet-app">
-<span id="faq-other-birdnet-tools"></span><h4><a class="toc-backref" href="#id19" role="doc-backlink">Does the update change BirdNET-Pi, BirdNET-Go or the BirdNET app?</a><a class="headerlink" href="#does-the-update-change-birdnet-pi-birdnet-go-or-the-birdnet-app" title="Link to this heading">#</a></h4>
+<span id="faq-other-birdnet-tools"></span><h4><a class="toc-backref" href="#id20" role="doc-backlink">Does the update change BirdNET-Pi, BirdNET-Go or the BirdNET app?</a><a class="headerlink" href="#does-the-update-change-birdnet-pi-birdnet-go-or-the-birdnet-app" title="Link to this heading">#</a></h4>
 <p>No. They are separate projects with their own releases. This page is about
 BirdNET-Analyzer, the program for analyzing recordings on a computer; the <a class="reference internal" href="showroom.html"><span class="doc">Showroom</span></a>
 links to the others.</p>
 </section>
 <section id="are-my-recordings-sent-anywhere">
-<span id="faq-privacy"></span><h4><a class="toc-backref" href="#id20" role="doc-backlink">Are my recordings sent anywhere?</a><a class="headerlink" href="#are-my-recordings-sent-anywhere" title="Link to this heading">#</a></h4>
+<span id="faq-privacy"></span><h4><a class="toc-backref" href="#id21" role="doc-backlink">Are my recordings sent anywhere?</a><a class="headerlink" href="#are-my-recordings-sent-anywhere" title="Link to this heading">#</a></h4>
 <p>No. The analysis runs on your computer, and recordings and results stay there. The program
-connects to the internet to download models and to show the OpenStreetMap map of the
-location settings, and it switches off the usage statistics that some of the libraries it
-uses would otherwise send.</p>
+connects to the internet to download models, to show the OpenStreetMap map of the location
+settings and, when the GUI starts, to check whether a newer version exists. It switches off
+the usage statistics that some of the libraries it uses would otherwise send.</p>
 </section>
 <section id="is-birdnet-analyzer-free-to-use">
-<span id="faq-free"></span><h4><a class="toc-backref" href="#id21" role="doc-backlink">Is BirdNET-Analyzer free to use?</a><a class="headerlink" href="#is-birdnet-analyzer-free-to-use" title="Link to this heading">#</a></h4>
+<span id="faq-free"></span><h4><a class="toc-backref" href="#id22" role="doc-backlink">Is BirdNET-Analyzer free to use?</a><a class="headerlink" href="#is-birdnet-analyzer-free-to-use" title="Link to this heading">#</a></h4>
 <p>Yes. The program is open source under the MIT License. The BirdNET 3.0 models are licensed
 under the Apache License 2.0 with an acceptable use policy; BirdNET 2.4 and older models
 under CC BY-NC-SA 4.0, which allows research and education. See <a class="reference internal" href="index.html#license"><span class="std std-ref">License</span></a>.</p>
 </section>
 <section id="how-do-i-cite-it-and-what-belongs-in-a-methods-section">
-<span id="faq-cite"></span><h4><a class="toc-backref" href="#id22" role="doc-backlink">How do I cite it, and what belongs in a methods section?</a><a class="headerlink" href="#how-do-i-cite-it-and-what-belongs-in-a-methods-section" title="Link to this heading">#</a></h4>
+<span id="faq-cite"></span><h4><a class="toc-backref" href="#id23" role="doc-backlink">How do I cite it, and what belongs in a methods section?</a><a class="headerlink" href="#how-do-i-cite-it-and-what-belongs-in-a-methods-section" title="Link to this heading">#</a></h4>
 <p>Cite the BirdNET paper given under <a class="reference internal" href="index.html#citing"><span class="std std-ref">Citing BirdNET-Analyzer</span></a>. In the methods, state the version of the
 program and the model, which are two different numbers, for example “BirdNET-Analyzer 3.0.0
 with the BirdNET 3.0 model”, and the settings that differ from the defaults, such as the
 minimum confidence, the overlap and the species list.</p>
 </section>
 <section id="where-can-i-get-help">
-<span id="faq-help"></span><h4><a class="toc-backref" href="#id23" role="doc-backlink">Where can I get help?</a><a class="headerlink" href="#where-can-i-get-help" title="Link to this heading">#</a></h4>
+<span id="faq-help"></span><h4><a class="toc-backref" href="#id24" role="doc-backlink">Where can I get help?</a><a class="headerlink" href="#where-can-i-get-help" title="Link to this heading">#</a></h4>
 <p>Ask questions in the <a class="reference external" href="https://github.com/birdnet-team/BirdNET-Analyzer/discussions">discussions</a> or on <a class="reference external" href="https://www.reddit.com/r/BirdNET_Analyzer/">Reddit</a>, and report problems as described under
 <a class="reference internal" href="report-a-problem.html"><span class="doc">Report a problem</span></a>. For large projects, write to <a class="reference external" href="mailto:ccb-birdnet&#37;&#52;&#48;cornell&#46;edu">ccb-birdnet<span>&#64;</span>cornell<span>&#46;</span>edu</a>. The
 <a class="reference internal" href="faq.html"><span class="doc">FAQ</span></a> answers more general questions about BirdNET.</p>

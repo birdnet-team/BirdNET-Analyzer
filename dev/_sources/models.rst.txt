@@ -106,8 +106,23 @@ The model computes two mel spectrograms of each segment as its input:
 * the second with fmin = 500 Hz and fmax = 15 kHz; nfft = 1024; hop size = 280; 96 mel bins
 
 Both have a final resolution of 96x511 pixels. The audio is normalized between -1 and 1
-before, and the magnitudes are scaled non-linearly as described by
+before, and the spectrogram values are scaled non-linearly as described by
 `Schlüter 2018 <http://ceur-ws.org/Vol-2125/paper_181.pdf>`_.
+
+.. _birdnet-2-4-shift:
+
+The scores of BirdNET 2.4 depend on the exact start of each segment. The model file
+computes the spectrograms from only the real part of the Fourier transform, and the real
+part changes when the audio is shifted by a single sample. Every version of
+BirdNET-Analyzer is therefore affected. On 155 annotated recordings (18.8 hours), 19 % of
+the detections above a confidence of 0.25 were found in only one of two runs, with and
+without the first sample. Precision and recall were nearly unchanged. On 45 minutes of
+these recordings, the same test gave 10 % with BirdNET 2.4 and 0.8 % with BirdNET 3.0. A
+classifier trained on BirdNET 2.4 is affected as well.
+
+Do not rely on a single detection near the minimum confidence, above all with BirdNET 2.4.
+Such a detection can appear or disappear when a recording is cut, decoded or resampled in
+another way.
 
 Where it comes from:
 
