@@ -1069,7 +1069,7 @@ def test_a_recording_is_not_decoded_as_a_whole_for_its_clips(tmp_path, monkeypat
     monkeypatch.setattr(sf.SoundFile, "read", counted)
 
     assert segments(str(audio_dir), str(out), str(results_dir)) == [(str(audio), True)]
-    assert 3 * 48000 <= sum(decoded) <= 5 * 48000
+    assert 3 * 48000 <= sum(decoded) <= 6 * 48000
 
 
 def test_a_detection_after_the_end_of_its_recording_gets_no_clip(tmp_path):

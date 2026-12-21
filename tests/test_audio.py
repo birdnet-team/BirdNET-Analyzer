@@ -11,6 +11,7 @@ import pytest
 import soundfile as sf
 
 from birdnet_analyzer import audio
+from birdnet_analyzer.segments.utils import cut_segments
 
 
 @pytest.mark.parametrize(
@@ -116,6 +117,39 @@ def test_an_mp3_is_read_in_one_go(tmp_path):
     sig, _ = audio.open_audio_file(path, sample_rate=None)
 
     assert np.array_equal(sig, sf.read(path, dtype="float32")[0].mean(axis=1))
+
+
+def _read_from_4_to_7_s(path):
+    return audio.open_audio_file(path, sample_rate=None, offset=4.0, duration=3.0)[0]
+
+
+def _cut_from_4_to_7_s(path):
+    clips = Path(path).parent / "clips"
+    detection = {"start": 4.0, "end": 7.0, "species": "Sci_Common", "confidence": 0.9}
+    rate = sf.info(path).samplerate
+    cut_segments(path, str(clips), 3.0, [detection], sample_rate=rate)
+    (clip,) = clips.rglob("*.wav")
+
+    return sf.read(clip, dtype="float32")[0]
+
+
+@pytest.mark.parametrize(
+    "from_4_to_7_s",
+    [_read_from_4_to_7_s, _cut_from_4_to_7_s],
+    ids=["read by open_audio_file", "cut by the segment extraction"],
+)
+def test_a_part_of_a_low_bitrate_mp3_is_that_part_of_the_whole_recording(
+    tmp_path, from_4_to_7_s
+):
+    pytest.importorskip("soundfile", minversion="0.13.0")
+    path = str(tmp_path / "8kbps.mp3")
+    noise = 0.1 * np.random.default_rng(0).standard_normal((12 * 24000, 2))
+    sf.write(path, noise, 24000, compression_level=0.99, bitrate_mode="CONSTANT")
+
+    part = from_4_to_7_s(path)
+
+    whole = sf.read(path, dtype="float32")[0].mean(axis=1)
+    np.testing.assert_allclose(part, whole[4 * 24000 : 7 * 24000], rtol=0, atol=1e-4)
 
 
 @pytest.mark.parametrize(
