@@ -59,7 +59,7 @@ The model files are on Zenodo: [BirdNET 3.0](https://zenodo.org/records/24362980
 
 ## Download
 
-Installers and packages are attached to each release on the [releases page](https://github.com/birdnet-team/BirdNET-Analyzer/releases/latest):
+The [download page](https://birdnet-team.github.io/BirdNET-Analyzer/stable/download.html) has the installer or package for each system:
 
 | System | File | Needs |
 | --- | --- | --- |
