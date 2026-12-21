@@ -1701,7 +1701,6 @@ a.bn-feature:hover .bn-tile {
   font-weight: 600;
   line-height: 1.5;
   cursor: pointer;
-  transition: background-color 0.2s var(--bn-ease), border-color 0.2s var(--bn-ease), box-shadow 0.2s var(--bn-ease), color 0.2s var(--bn-ease);
 }
 
 .bn-dl-tab:hover {
