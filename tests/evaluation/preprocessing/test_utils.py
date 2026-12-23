@@ -23,6 +23,7 @@ from birdnet_analyzer.evaluation.preprocessing.utils import (
         ("rec.birdnet.selection.table.txt", "rec"),
         ("rec.wav.BirdNET.selection.table.txt", "rec"),
         ("2023.05.01_dawn.txt", "2023.05.01_dawn"),
+        ("2023.05.01_dawn", "2023.05.01_dawn"),
         ("S19_20180214.Table.1.selections.txt", "S19_20180214"),
         ("rec.Table.12.selections.txt", "rec"),
         ("rec.wav.Table.1.selections.txt", "rec"),
