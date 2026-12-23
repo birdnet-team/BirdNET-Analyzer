@@ -27,6 +27,8 @@ _TABLE_SUFFIX = re.compile(
 _AUDIO_EXTENSIONS = frozenset(
     {".wav", ".wave", ".flac", ".mp3", ".ogg", ".aiff", ".aif", ".m4a", ".aac"}
 )
+# Letters and digits, at least one letter: ".w4v" is one, ".30_dawn" or ".30" is not.
+_EXTENSION = re.compile(r"\.[0-9]*[A-Za-z][A-Za-z0-9]*")
 
 _REQUIRED_FIELDS = {
     "annotation": ("Start Time", "End Time", "Class"),
@@ -134,7 +136,10 @@ def recording_key(name):
         return name
 
     # ntpath splits on both separators: a table written on Windows is read anywhere.
-    key = os.path.splitext(ntpath.basename(name))[0]
+    key = ntpath.basename(name)
+    root, ext = os.path.splitext(key)
+    if _EXTENSION.fullmatch(ext):
+        key = root
     key = _TABLE_SUFFIX.sub("", key, count=1)
 
     root, ext = os.path.splitext(key)
