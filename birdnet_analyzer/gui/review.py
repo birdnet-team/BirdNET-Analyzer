@@ -1,6 +1,8 @@
+import csv
 import os
 import random
 from functools import partial
+from html import escape
 from typing import TYPE_CHECKING
 
 import gradio as gr
@@ -186,6 +188,10 @@ def build_review_tab() -> None:
                     buttons=[],
                     elem_id="segments-results-grid",
                 )
+
+            export_csv_btn = gr.Button(
+                loc.localize("review-tab-download-csv-button-label"), size="sm"
+            )
 
             with gr.Column() as review_item_col, gr.Row():
                 with gr.Column(), gr.Group():
@@ -522,6 +528,58 @@ def build_review_tab() -> None:
         def download_plot(plot, filename):
             if plot is not None:
                 gu.download_plot(plot, filename)
+
+        @gu.gui_runtime_error_handler
+        def export_review_csv(next_review_state):
+            directory = next_review_state["input_directory"]
+
+            if not directory:
+                return
+
+            filename = gu.save_file_dialog(
+                filetypes=("CSV (*.csv)",),
+                state_key="review-results-csv",
+                default_filename="review_results.csv",
+            )
+
+            if not filename:
+                return
+
+            try:
+                with open(filename, "x", encoding="utf-8", newline="") as file:
+                    writer = csv.writer(file)
+                    writer.writerow(
+                        ["Review folder", "Segment", "Confidence", "Validation status"]
+                    )
+
+                    for species in sorted(next_review_state["species_list"] or [""]):
+                        folder = os.path.join(directory, species)
+                        name = os.path.basename(os.path.normpath(folder))
+
+                        for label in (POSITIVE_LABEL_DIR, NEGATIVE_LABEL_DIR):
+                            for path in sorted(
+                                collect_segments(os.path.join(folder, label))
+                            ):
+                                writer.writerow(
+                                    [
+                                        name,
+                                        os.path.basename(path),
+                                        _confidence(path),
+                                        label,
+                                    ]
+                                )
+            except FileExistsError as e:
+                folder, name = os.path.split(os.path.abspath(filename))
+                raise gr.Error(
+                    loc.localize("review-tab-export-file-exists-error").format(
+                        name=escape(name, quote=False),
+                        folder=escape(folder, quote=False),
+                    )
+                ) from e
+
+        export_csv_btn.click(
+            export_review_csv, inputs=review_state, show_progress="minimal"
+        )
 
         spectrogram_dl_btn.click(
             download_plot,

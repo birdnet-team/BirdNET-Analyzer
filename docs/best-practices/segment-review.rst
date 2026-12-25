@@ -117,6 +117,13 @@ The "Undo" button allows you to revert the last action if needed.
 
 All of the plots including the spectrogram can be downloaded as PNG files for further analysis or documentation.
 
+Use :guilabel:`Download CSV` to save the manual review results as a separate UTF-8 CSV file. Choose a new filename: the export never replaces an existing file.
+If you opened a parent directory, the export includes the labels for every species in it, not only the species currently shown.
+Each row contains the review folder name, the segment filename, its confidence (blank when no valid confidence can be read from the filename), and its validation status (``Positive`` or ``Negative``).
+Unreviewed and skipped segments have no label yet and are not included; undoing a label removes it from the next export.
+The original analysis results and the segment files are not changed.
+An export before any segments have been labelled contains only the column headers.
+
 .. note::
 
     The review tab can be used on any directory containing audio files, not just those created by the segments tool. This allows you to review any set of audio files, including those from other sources.
