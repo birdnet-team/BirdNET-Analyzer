@@ -121,7 +121,8 @@ the analysis does. In the installed program and in pip installations with the ``
 there now give an error, such as broken WAV and AIFF files, damaged FLAC and MP3 files
 and, with ffmpeg installed, M4A and WMA files.
 
-**What to do:** Convert such files to WAV or FLAC.
+**What to do:** Convert such files to WAV or FLAC. For a FLAC recording,
+see :ref:`recover-flac` for a way to check the converted audio.
 
 .. _upgrade-3-0-split-species:
 
