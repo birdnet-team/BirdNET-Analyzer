@@ -216,7 +216,8 @@ def analyze(
             with ``slist``, ``classifier`` is a folder or combined with ``model``
             "perch", ``lat``, ``lon``, ``week`` or ``min_conf`` is out of range,
             ``model`` is unknown, ``audio_input`` does not exist or holds no supported
-            audio file, ``device`` is unknown, a model other than BirdNET 3.0 is to
+            audio file, no input could be read when writing results,
+            ``device`` is unknown, a model other than BirdNET 3.0 is to
             run on a GPU, BirdNET 3.0 is to run on a GPU that the installed ONNX
             Runtime cannot use, none of the species in an ``slist`` file (with
             ``strict_species_list``, not all of them) are in the model, or
@@ -348,6 +349,11 @@ def analyze(
         except OSError as e:
             raise OSError(e.errno, e.strerror, output) from e
         completed = journal.completed_subset(input_files)
+        # If the previous run could not read a single file, retry them all.
+        if len(completed) == len(input_files) and completed == journal.invalid_subset(
+            input_files
+        ):
+            completed.clear()
         inference_input = [f for f in input_files if f not in completed]
 
         if completed:
@@ -431,6 +437,11 @@ def analyze(
 
     inputs, unreadable = _analysed_inputs(predictions, journal, input_files)
     warn_about_unreadable_files(unreadable, len(inputs) + len(unreadable))
+
+    if unreadable and not inputs:
+        raise ValueError(
+            "None of the audio files could be read. No results were written."
+        )
 
     if journal is None:
         pieces = [(predictions.to_dataframe(), inputs)]
