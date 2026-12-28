@@ -19,6 +19,28 @@ BirdNET-Analyzer can be installed using different methods, including:
 - | **From source**: Clone the repository and install it with pip, as described under :ref:`installation`.
 - | **Docker**: Run the analysis and the other tools of the base package in the image described under :doc:`usage/docker`.
 
+.. _recover-flac:
+
+How can I recover a FLAC recording the analysis skips?
+------------------------------------------------------
+
+Some recorders write a FLAC file that FFmpeg can decode but the analysis cannot
+read. With the Python package and ``ffmpeg`` on your path, try making a new copy
+outside the folder you analyzed:
+
+.. code-block:: console
+
+   python -m birdnet_analyzer.recover_flac "recordings/site 1.flac" "site 1.flac"
+
+The command leaves the original alone and refuses to overwrite an existing file.
+It checks the entire copy with the reader the analysis uses, including the sample
+rate, channels, sample count and decoded audio. It needs a native FLAC with a
+known sample count and an output folder that supports hard links. Keep the
+original for recorder metadata that may not survive conversion.
+
+Analyze the copy separately. If your source folder includes both files, a folder
+analysis may count the same recording twice.
+
 Where do I report a problem?
 ----------------------------
 
