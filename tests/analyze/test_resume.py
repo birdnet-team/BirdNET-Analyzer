@@ -765,6 +765,26 @@ def test_a_3_0_0_journal_continues_unless_filtered_by_location(
     assert len(read_combined_csv(env)) == 8
 
 
+def test_when_no_file_can_be_read_the_previous_results_survive_and_a_retry_works(env):
+    table = env["output_dir"] / "BirdNET_CombinedTable.csv"
+    table.write_text("previous results")
+    failed, _ = make_fake_run_inference(invalid_files=env["files"])
+
+    with (
+        patch("birdnet_analyzer.model_utils.run_inference", failed),
+        pytest.raises(ValueError, match="None of the audio files could be read"),
+    ):
+        run_analyze(env)
+
+    assert table.read_text() == "previous results"
+
+    retry, _ = make_fake_run_inference()
+    with patch("birdnet_analyzer.model_utils.run_inference", retry):
+        run_analyze(env)
+
+    assert set(read_combined_csv(env)["File"]) == {str(f) for f in env["files"]}
+
+
 def test_analyze_with_invalid_file_completes_and_cleans_up(env):
     invalid = env["files"][1]
     fake, _ = make_fake_run_inference(invalid_files=[invalid])
