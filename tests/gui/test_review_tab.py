@@ -72,6 +72,20 @@ def test_out_of_range_confidences_are_left_out_of_the_regression(
     assert fitted == [expected]
 
 
+def test_segments_with_an_uppercase_extension_are_reviewed(
+    appdir, handler, monkeypatch, tmp_path
+):
+    axes = _regression_axes(
+        handler,
+        monkeypatch,
+        tmp_path / "segments",
+        ["0.900_a.WAV"],
+        ["0.100_b.wav"],
+    )
+
+    assert len(axes.collections[-1].get_offsets()) == 2
+
+
 def test_no_thresholds_are_marked_when_higher_confidences_are_more_often_wrong(
     appdir, handler, monkeypatch, tmp_path
 ):
