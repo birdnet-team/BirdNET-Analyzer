@@ -41,7 +41,7 @@ def build_review_tab() -> None:
                 if (
                     entry.is_file()
                     and not entry.name.startswith(".")
-                    and entry.name.rsplit(".", 1)[-1] in cfg.ALLOWED_FILETYPES
+                    and entry.name.rsplit(".", 1)[-1].lower() in cfg.ALLOWED_FILETYPES
                 )
             ]
             if os.path.isdir(directory)
